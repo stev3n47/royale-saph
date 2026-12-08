@@ -372,6 +372,11 @@ skeleton, draw-call, triangle and texture counts per file.
 
 ### 8a. Clips (blocker)
 
+> **⏸ ON HOLD (Steve, 2026-12-08):** don't retarget anything yet. Claude is checking whether there's
+> a better animation source than KayKit, for the trainers *and* the Pokémon. The decision will land
+> in `docs/ANIMATION_PLAN.md`, and this section will be updated. The bone-family table below stays
+> valid whichever library wins.
+
 No trainer has any clips, and the KayKit rig packs that held them were deleted. Devin's commit says
 "bone names can't drive Pokemon rigs", which is true for playing them directly, but they can be
 **retargeted** once in Blender. They are CC0 and still in git history:
