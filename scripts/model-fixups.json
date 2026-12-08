@@ -1,9 +1,14 @@
 {
   "_doc": [
-    "Per-model corrections applied by scripts/fix-models.mjs. Lossless: only the glTF JSON is edited (a wrapper root node + material flags); Draco/WebP data is untouched.",
-    "rotate: Euler degrees [x,y,z] applied to the whole model. height: 'preserve' rescales so the final height equals the height the model had before rotating (its Pok\u00c3\u00a9dex height); 'keep-scale' leaves scale alone (serpents, whose Pok\u00c3\u00a9dex height is body length).",
-    "materials: material name -> fields merged into that glTF material (alphaMode, baseColorFactor). Only for effect meshes: most SV body textures carry non-transparency data in their alpha channel, so never blanket-apply BLEND.",
-    "These are interim fixes for the static models. The skeleton re-export (docs/ASSET_FIXES.md) must produce the same final orientation natively, after which entries here can be deleted."
+    "Per-species post-export corrections applied by scripts/fix-models.mjs (after its contract rules, which run on every model). Lossless: only the glTF JSON is edited.",
+    "materials: material name -> fields merged into that glTF material (alphaMode, baseColorFactor). For effect meshes only: body materials must stay OPAQUE.",
+    "baseColorFactor lives here rather than in tools/build_jobs.py MATFIX because Blender exports the Base Color input's default value only when no texture is linked to it, and these materials are textured.",
+    "rotate/height: legacy wrapper for static (unskinned) models only. Skinned exports must come out oriented correctly; the script refuses to rotate them."
   ],
-  "pokemon": {}
+  "pokemon": {
+    "gastly": {
+      "why": "Gas shell: its texture is a 32 px white swatch, so the tint is the only colour. The game will replace it with a ghost-gas shader.",
+      "materials": { "smoke": { "alphaMode": "BLEND", "baseColorFactor": [0.24, 0.13, 0.34, 0.42] } }
+    }
+  }
 }

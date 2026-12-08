@@ -28,7 +28,9 @@ for f in staging/pokemon/*.glb; do
     --compress draco --texture-compress webp
 done
 
-# 4. Manifest + QA
+# 4. Post-export fixes + manifest + QA
+npm run assets:fix           # contract rules (metallic 0, BLEND only on effects, no COLOR_0
+                             # except fire) + scripts/model-fixups.json; lossless, idempotent
 npm run assets:manifest
 npm run assets:validate      # heuristics; expect 0 errors / 0 static
 npm run assets:audit         # render contact sheet -> audit-out/pokemon.png (the real check)

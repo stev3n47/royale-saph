@@ -24,6 +24,55 @@ export function writeGlb(file, { json, rest }) {
   writeFileSync(file, Buffer.concat([head, jsonBuf, rest]));
 }
 
+/**
+ * Effect meshes/materials (flames, smoke, auras): the only ones allowed to be BLEND, and the ones the
+ * game swaps to additive/ghost shaders. Same rule as is_eff_mesh() in tools/normalize_glb.py.
+ */
+export const isEffectName = s =>
+  /fire|smoke|eff|flame|fireball|projection/i.test(s) && !/eye|body|head|vine|leaf|wing|tail/i.test(s);
+
+/** Fire effect materials: their COLOR_0 red channel is the flame mask/colour, so it is kept. */
+export const isFireName = s => isEffectName(s) && /fire|flame/i.test(s);
+
+/**
+ * Remove a vertex attribute (e.g. COLOR_0) from every primitive (or those `keep` doesn't protect),
+ * then drop accessors nothing uses. JSON-only: Draco payloads keep their bytes, but the decoder is no
+ * longer asked for the attribute. Returns the number of primitives changed.
+ */
+export function dropAttribute(g, attr, keep = () => false) {
+  let n = 0;
+  for (const mesh of g.meshes ?? []) for (const p of mesh.primitives) {
+    if (p.attributes?.[attr] === undefined || keep(p)) continue;
+    delete p.attributes[attr];
+    delete p.extensions?.KHR_draco_mesh_compression?.attributes?.[attr];
+    n++;
+  }
+  if (n) compactAccessors(g);
+  return n;
+}
+
+/** Drop unreferenced accessors and renumber every accessor reference (core glTF 2.0 + GPU instancing). */
+function compactAccessors(g) {
+  const refs = [];
+  const ref = (o, k) => { if (o?.[k] !== undefined) refs.push([o, k]); };
+  for (const mesh of g.meshes ?? []) for (const p of mesh.primitives) {
+    for (const k of Object.keys(p.attributes ?? {})) ref(p.attributes, k);
+    ref(p, 'indices');
+    for (const t of p.targets ?? []) for (const k of Object.keys(t)) ref(t, k);
+  }
+  for (const s of g.skins ?? []) ref(s, 'inverseBindMatrices');
+  for (const a of g.animations ?? []) for (const s of a.samplers ?? []) { ref(s, 'input'); ref(s, 'output'); }
+  for (const node of g.nodes ?? []) {
+    const inst = node.extensions?.EXT_mesh_gpu_instancing?.attributes;
+    for (const k of Object.keys(inst ?? {})) ref(inst, k);
+  }
+  const used = [...new Set(refs.map(([o, k]) => o[k]))].sort((a, b) => a - b);
+  if (used.length === (g.accessors ?? []).length) return;
+  const remap = new Map(used.map((old, i) => [old, i]));
+  g.accessors = used.map(i => g.accessors[i]);
+  for (const [o, k] of refs) o[k] = remap.get(o[k]);
+}
+
 // --- column-major mat4 ---
 export const identity = () => [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
 export function mul(a, b) {
