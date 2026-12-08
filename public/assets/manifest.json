@@ -1,0 +1,3426 @@
+{
+  "generated": "2026-12-08T01:33:06.798Z",
+  "categories": {
+    "pokemon": [
+      {
+        "path": "/models/pokemon/bulbasaur.glb",
+        "fileSizeKB": 96,
+        "animations": [],
+        "bounds": {
+          "width": 0.263,
+          "height": 0.7,
+          "depth": 0.401,
+          "min": [
+            -0.132,
+            0,
+            -0.201
+          ],
+          "max": [
+            0.132,
+            0.7,
+            0.201
+          ]
+        }
+      },
+      {
+        "path": "/models/pokemon/charizard.glb",
+        "fileSizeKB": 96,
+        "animations": [],
+        "bounds": {
+          "width": 2.609,
+          "height": 1.7,
+          "depth": 3.309,
+          "min": [
+            -1.305,
+            0,
+            -1.654
+          ],
+          "max": [
+            1.305,
+            1.7,
+            1.654
+          ]
+        }
+      },
+      {
+        "path": "/models/pokemon/eevee.glb",
+        "fileSizeKB": 73,
+        "animations": [],
+        "bounds": {
+          "width": 0.358,
+          "height": 0.3,
+          "depth": 0.4,
+          "min": [
+            -0.179,
+            0,
+            -0.2
+          ],
+          "max": [
+            0.179,
+            0.3,
+            0.2
+          ]
+        }
+      },
+      {
+        "path": "/models/pokemon/gengar.glb",
+        "fileSizeKB": 53,
+        "animations": [],
+        "bounds": {
+          "width": 1.956,
+          "height": 1.5,
+          "depth": 1.774,
+          "min": [
+            -0.978,
+            0,
+            -0.887
+          ],
+          "max": [
+            0.978,
+            1.5,
+            0.887
+          ]
+        }
+      },
+      {
+        "path": "/models/pokemon/lucario.glb",
+        "fileSizeKB": 121,
+        "animations": [],
+        "bounds": {
+          "width": 1.003,
+          "height": 1.195,
+          "depth": 0.918,
+          "min": [
+            -0.502,
+            0.005,
+            -0.459
+          ],
+          "max": [
+            0.502,
+            1.2,
+            0.459
+          ]
+        }
+      },
+      {
+        "path": "/models/pokemon/pikachu.glb",
+        "fileSizeKB": 196,
+        "animations": [],
+        "bounds": {
+          "width": 0.266,
+          "height": 0.4,
+          "depth": 0.363,
+          "min": [
+            -0.133,
+            0,
+            -0.182
+          ],
+          "max": [
+            0.133,
+            0.4,
+            0.182
+          ]
+        }
+      },
+      {
+        "path": "/models/pokemon/snorlax.glb",
+        "fileSizeKB": 73,
+        "animations": [],
+        "bounds": {
+          "width": 2.664,
+          "height": 2.1,
+          "depth": 1.474,
+          "min": [
+            -1.332,
+            0,
+            -0.737
+          ],
+          "max": [
+            1.332,
+            2.1,
+            0.737
+          ]
+        }
+      },
+      {
+        "path": "/models/pokemon/squirtle.glb",
+        "fileSizeKB": 221,
+        "animations": [],
+        "bounds": {
+          "width": 0.423,
+          "height": 0.5,
+          "depth": 0.54,
+          "min": [
+            -0.211,
+            0,
+            -0.27
+          ],
+          "max": [
+            0.211,
+            0.5,
+            0.27
+          ]
+        }
+      }
+    ],
+    "trainers": [
+      {
+        "path": "/models/trainers/barbarian.glb",
+        "fileSizeKB": 2492,
+        "animations": [
+          "1H_Melee_Attack_Chop",
+          "1H_Melee_Attack_Slice_Diagonal",
+          "1H_Melee_Attack_Slice_Horizontal",
+          "1H_Melee_Attack_Stab",
+          "1H_Ranged_Aiming",
+          "1H_Ranged_Reload",
+          "1H_Ranged_Shoot",
+          "1H_Ranged_Shooting",
+          "2H_Melee_Attack_Chop",
+          "2H_Melee_Attack_Slice",
+          "2H_Melee_Attack_Spin",
+          "2H_Melee_Attack_Spinning",
+          "2H_Melee_Attack_Stab",
+          "2H_Melee_Idle",
+          "2H_Ranged_Aiming",
+          "2H_Ranged_Reload",
+          "2H_Ranged_Shoot",
+          "2H_Ranged_Shooting",
+          "Block",
+          "Block_Attack",
+          "Block_Hit",
+          "Blocking",
+          "Cheer",
+          "Death_A",
+          "Death_A_Pose",
+          "Death_B",
+          "Death_B_Pose",
+          "Dodge_Backward",
+          "Dodge_Forward",
+          "Dodge_Left",
+          "Dodge_Right",
+          "Dualwield_Melee_Attack_Chop",
+          "Dualwield_Melee_Attack_Slice",
+          "Dualwield_Melee_Attack_Stab",
+          "Hit_A",
+          "Hit_B",
+          "Idle",
+          "Interact",
+          "Jump_Full_Long",
+          "Jump_Full_Short",
+          "Jump_Idle",
+          "Jump_Land",
+          "Jump_Start",
+          "Lie_Down",
+          "Lie_Idle",
+          "Lie_Pose",
+          "Lie_StandUp",
+          "PickUp",
+          "Running_A",
+          "Running_B",
+          "Running_Strafe_Left",
+          "Running_Strafe_Right",
+          "Sit_Chair_Down",
+          "Sit_Chair_Idle",
+          "Sit_Chair_Pose",
+          "Sit_Chair_StandUp",
+          "Sit_Floor_Down",
+          "Sit_Floor_Idle",
+          "Sit_Floor_Pose",
+          "Sit_Floor_StandUp",
+          "Spellcast_Long",
+          "Spellcast_Raise",
+          "Spellcast_Shoot",
+          "Spellcasting",
+          "T-Pose",
+          "Throw",
+          "Unarmed_Idle",
+          "Unarmed_Melee_Attack_Kick",
+          "Unarmed_Melee_Attack_Punch_A",
+          "Unarmed_Melee_Attack_Punch_B",
+          "Unarmed_Pose",
+          "Use_Item",
+          "Walking_A",
+          "Walking_B",
+          "Walking_Backwards",
+          "Walking_C"
+        ],
+        "bounds": {
+          "width": 2.171,
+          "height": 1.75,
+          "depth": 1.35,
+          "min": [
+            -1.097,
+            0,
+            -0.383
+          ],
+          "max": [
+            1.074,
+            1.75,
+            0.967
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/knight.glb",
+        "fileSizeKB": 2496,
+        "animations": [
+          "1H_Melee_Attack_Chop",
+          "1H_Melee_Attack_Slice_Diagonal",
+          "1H_Melee_Attack_Slice_Horizontal",
+          "1H_Melee_Attack_Stab",
+          "1H_Ranged_Aiming",
+          "1H_Ranged_Reload",
+          "1H_Ranged_Shoot",
+          "1H_Ranged_Shooting",
+          "2H_Melee_Attack_Chop",
+          "2H_Melee_Attack_Slice",
+          "2H_Melee_Attack_Spin",
+          "2H_Melee_Attack_Spinning",
+          "2H_Melee_Attack_Stab",
+          "2H_Melee_Idle",
+          "2H_Ranged_Aiming",
+          "2H_Ranged_Reload",
+          "2H_Ranged_Shoot",
+          "2H_Ranged_Shooting",
+          "Block",
+          "Block_Attack",
+          "Block_Hit",
+          "Blocking",
+          "Cheer",
+          "Death_A",
+          "Death_A_Pose",
+          "Death_B",
+          "Death_B_Pose",
+          "Dodge_Backward",
+          "Dodge_Forward",
+          "Dodge_Left",
+          "Dodge_Right",
+          "Dualwield_Melee_Attack_Chop",
+          "Dualwield_Melee_Attack_Slice",
+          "Dualwield_Melee_Attack_Stab",
+          "Hit_A",
+          "Hit_B",
+          "Idle",
+          "Interact",
+          "Jump_Full_Long",
+          "Jump_Full_Short",
+          "Jump_Idle",
+          "Jump_Land",
+          "Jump_Start",
+          "Lie_Down",
+          "Lie_Idle",
+          "Lie_Pose",
+          "Lie_StandUp",
+          "PickUp",
+          "Running_A",
+          "Running_B",
+          "Running_Strafe_Left",
+          "Running_Strafe_Right",
+          "Sit_Chair_Down",
+          "Sit_Chair_Idle",
+          "Sit_Chair_Pose",
+          "Sit_Chair_StandUp",
+          "Sit_Floor_Down",
+          "Sit_Floor_Idle",
+          "Sit_Floor_Pose",
+          "Sit_Floor_StandUp",
+          "Spellcast_Long",
+          "Spellcast_Raise",
+          "Spellcast_Shoot",
+          "Spellcasting",
+          "T-Pose",
+          "Throw",
+          "Unarmed_Idle",
+          "Unarmed_Melee_Attack_Kick",
+          "Unarmed_Melee_Attack_Punch_A",
+          "Unarmed_Melee_Attack_Punch_B",
+          "Unarmed_Pose",
+          "Use_Item",
+          "Walking_A",
+          "Walking_B",
+          "Walking_Backwards",
+          "Walking_C"
+        ],
+        "bounds": {
+          "width": 1.908,
+          "height": 1.75,
+          "depth": 1.828,
+          "min": [
+            -0.924,
+            0,
+            -0.411
+          ],
+          "max": [
+            0.984,
+            1.75,
+            1.417
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/mage.glb",
+        "fileSizeKB": 2487,
+        "animations": [
+          "1H_Melee_Attack_Chop",
+          "1H_Melee_Attack_Slice_Diagonal",
+          "1H_Melee_Attack_Slice_Horizontal",
+          "1H_Melee_Attack_Stab",
+          "1H_Ranged_Aiming",
+          "1H_Ranged_Reload",
+          "1H_Ranged_Shoot",
+          "1H_Ranged_Shooting",
+          "2H_Melee_Attack_Chop",
+          "2H_Melee_Attack_Slice",
+          "2H_Melee_Attack_Spin",
+          "2H_Melee_Attack_Spinning",
+          "2H_Melee_Attack_Stab",
+          "2H_Melee_Idle",
+          "2H_Ranged_Aiming",
+          "2H_Ranged_Reload",
+          "2H_Ranged_Shoot",
+          "2H_Ranged_Shooting",
+          "Block",
+          "Block_Attack",
+          "Block_Hit",
+          "Blocking",
+          "Cheer",
+          "Death_A",
+          "Death_A_Pose",
+          "Death_B",
+          "Death_B_Pose",
+          "Dodge_Backward",
+          "Dodge_Forward",
+          "Dodge_Left",
+          "Dodge_Right",
+          "Dualwield_Melee_Attack_Chop",
+          "Dualwield_Melee_Attack_Slice",
+          "Dualwield_Melee_Attack_Stab",
+          "Hit_A",
+          "Hit_B",
+          "Idle",
+          "Interact",
+          "Jump_Full_Long",
+          "Jump_Full_Short",
+          "Jump_Idle",
+          "Jump_Land",
+          "Jump_Start",
+          "Lie_Down",
+          "Lie_Idle",
+          "Lie_Pose",
+          "Lie_StandUp",
+          "PickUp",
+          "Running_A",
+          "Running_B",
+          "Running_Strafe_Left",
+          "Running_Strafe_Right",
+          "Sit_Chair_Down",
+          "Sit_Chair_Idle",
+          "Sit_Chair_Pose",
+          "Sit_Chair_StandUp",
+          "Sit_Floor_Down",
+          "Sit_Floor_Idle",
+          "Sit_Floor_Pose",
+          "Sit_Floor_StandUp",
+          "Spellcast_Long",
+          "Spellcast_Raise",
+          "Spellcast_Shoot",
+          "Spellcasting",
+          "T-Pose",
+          "Throw",
+          "Unarmed_Idle",
+          "Unarmed_Melee_Attack_Kick",
+          "Unarmed_Melee_Attack_Punch_A",
+          "Unarmed_Melee_Attack_Punch_B",
+          "Unarmed_Pose",
+          "Use_Item",
+          "Walking_A",
+          "Walking_B",
+          "Walking_Backwards",
+          "Walking_C"
+        ],
+        "bounds": {
+          "width": 1.563,
+          "height": 1.935,
+          "depth": 1.64,
+          "min": [
+            -0.727,
+            0,
+            -0.832
+          ],
+          "max": [
+            0.836,
+            1.935,
+            0.808
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/combatmelee.glb",
+        "fileSizeKB": 528,
+        "animations": [
+          "Melee_1H_Attack_Chop",
+          "Melee_1H_Attack_Jump_Chop",
+          "Melee_1H_Attack_Slice_Diagonal",
+          "Melee_1H_Attack_Slice_Horizontal",
+          "Melee_1H_Attack_Stab",
+          "Melee_2H_Attack_Chop",
+          "Melee_2H_Attack_Slice",
+          "Melee_2H_Attack_Spin",
+          "Melee_2H_Attack_Spinning",
+          "Melee_2H_Attack_Stab",
+          "Melee_2H_Idle",
+          "Melee_Block",
+          "Melee_Block_Attack",
+          "Melee_Block_Hit",
+          "Melee_Blocking",
+          "Melee_Dualwield_Attack_Chop",
+          "Melee_Dualwield_Attack_Slice",
+          "Melee_Dualwield_Attack_Stab",
+          "Melee_Unarmed_Attack_Kick",
+          "Melee_Unarmed_Attack_Punch_A",
+          "Melee_Unarmed_Idle",
+          "T-Pose"
+        ],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/combatranged.glb",
+        "fileSizeKB": 539,
+        "animations": [
+          "Ranged_1H_Aiming",
+          "Ranged_1H_Reload",
+          "Ranged_1H_Shoot",
+          "Ranged_1H_Shooting",
+          "Ranged_2H_Aiming",
+          "Ranged_2H_Reload",
+          "Ranged_2H_Shoot",
+          "Ranged_2H_Shooting",
+          "Ranged_Bow_Aiming_Idle",
+          "Ranged_Bow_Draw",
+          "Ranged_Bow_Draw_Up",
+          "Ranged_Bow_Idle",
+          "Ranged_Bow_Release",
+          "Ranged_Bow_Release_Up",
+          "Ranged_Magic_Raise",
+          "Ranged_Magic_Shoot",
+          "Ranged_Magic_Spellcasting",
+          "Ranged_Magic_Spellcasting_Long",
+          "Ranged_Magic_Summon",
+          "T-Pose"
+        ],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/general.glb",
+        "fileSizeKB": 369,
+        "animations": [
+          "Death_A",
+          "Death_A_Pose",
+          "Death_B",
+          "Death_B_Pose",
+          "Hit_A",
+          "Hit_B",
+          "Idle_A",
+          "Idle_B",
+          "Interact",
+          "PickUp",
+          "Spawn_Air",
+          "Spawn_Ground",
+          "T-Pose",
+          "Throw",
+          "Use_Item"
+        ],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/mannequin-medium.glb",
+        "fileSizeKB": 67,
+        "animations": [],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/movementadvanced.glb",
+        "fileSizeKB": 318,
+        "animations": [
+          "Crawling",
+          "Crouching",
+          "Dodge_Backward",
+          "Dodge_Forward",
+          "Dodge_Left",
+          "Dodge_Right",
+          "Running_HoldingBow",
+          "Running_HoldingRifle",
+          "Running_Strafe_Left",
+          "Running_Strafe_Right",
+          "Sneaking",
+          "T-Pose",
+          "Walking_Backwards"
+        ],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/movementbasic.glb",
+        "fileSizeKB": 293,
+        "animations": [
+          "Jump_Full_Long",
+          "Jump_Full_Short",
+          "Jump_Idle",
+          "Jump_Land",
+          "Jump_Start",
+          "Running_A",
+          "Running_B",
+          "T-Pose",
+          "Walking_A",
+          "Walking_B",
+          "Walking_C"
+        ],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/simulation.glb",
+        "fileSizeKB": 407,
+        "animations": [
+          "Cheering",
+          "Lie_Down",
+          "Lie_Idle",
+          "Lie_StandUp",
+          "Push_Ups",
+          "Sit_Chair_Down",
+          "Sit_Chair_Idle",
+          "Sit_Chair_StandUp",
+          "Sit_Floor_Down",
+          "Sit_Floor_Idle",
+          "Sit_Floor_StandUp",
+          "Sit_Ups",
+          "T-Pose",
+          "Waving"
+        ],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/special.glb",
+        "fileSizeKB": 489,
+        "animations": [
+          "EXPERIMENTAL_Medium_Transform",
+          "Skeletons_Awaken_Floor",
+          "Skeletons_Awaken_Floor_Long",
+          "Skeletons_Awaken_Standing",
+          "Skeletons_Death",
+          "Skeletons_Death_Pose",
+          "Skeletons_Death_Resurrect",
+          "Skeletons_Idle",
+          "Skeletons_Inactive_Floor_Pose",
+          "Skeletons_Inactive_Standing_Pose",
+          "Skeletons_Spawn_Ground",
+          "Skeletons_Taunt",
+          "Skeletons_Taunt_Longer",
+          "Skeletons_Walking",
+          "T-Pose"
+        ],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rigs/tools.glb",
+        "fileSizeKB": 876,
+        "animations": [
+          "Chop",
+          "Chopping",
+          "Dig",
+          "Digging",
+          "Fishing_Bite",
+          "Fishing_Cast",
+          "Fishing_Catch",
+          "Fishing_Idle",
+          "Fishing_Reeling",
+          "Fishing_Struggling",
+          "Fishing_Tug",
+          "Hammer",
+          "Hammering",
+          "Holding_A",
+          "Holding_B",
+          "Holding_C",
+          "Lockpick",
+          "Lockpicking",
+          "Pickaxe",
+          "Pickaxing",
+          "Saw",
+          "Sawing",
+          "T-Pose",
+          "Work_A",
+          "Work_B",
+          "Work_C",
+          "Working_A",
+          "Working_B",
+          "Working_C"
+        ],
+        "bounds": {
+          "width": 1.571,
+          "height": 1.75,
+          "depth": 0.799,
+          "min": [
+            -0.786,
+            0,
+            -0.373
+          ],
+          "max": [
+            0.786,
+            1.75,
+            0.426
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rogue-hooded.glb",
+        "fileSizeKB": 2487,
+        "animations": [
+          "1H_Melee_Attack_Chop",
+          "1H_Melee_Attack_Slice_Diagonal",
+          "1H_Melee_Attack_Slice_Horizontal",
+          "1H_Melee_Attack_Stab",
+          "1H_Ranged_Aiming",
+          "1H_Ranged_Reload",
+          "1H_Ranged_Shoot",
+          "1H_Ranged_Shooting",
+          "2H_Melee_Attack_Chop",
+          "2H_Melee_Attack_Slice",
+          "2H_Melee_Attack_Spin",
+          "2H_Melee_Attack_Spinning",
+          "2H_Melee_Attack_Stab",
+          "2H_Melee_Idle",
+          "2H_Ranged_Aiming",
+          "2H_Ranged_Reload",
+          "2H_Ranged_Shoot",
+          "2H_Ranged_Shooting",
+          "Block",
+          "Block_Attack",
+          "Block_Hit",
+          "Blocking",
+          "Cheer",
+          "Death_A",
+          "Death_A_Pose",
+          "Death_B",
+          "Death_B_Pose",
+          "Dodge_Backward",
+          "Dodge_Forward",
+          "Dodge_Left",
+          "Dodge_Right",
+          "Dualwield_Melee_Attack_Chop",
+          "Dualwield_Melee_Attack_Slice",
+          "Dualwield_Melee_Attack_Stab",
+          "Hit_A",
+          "Hit_B",
+          "Idle",
+          "Interact",
+          "Jump_Full_Long",
+          "Jump_Full_Short",
+          "Jump_Idle",
+          "Jump_Land",
+          "Jump_Start",
+          "Lie_Down",
+          "Lie_Idle",
+          "Lie_Pose",
+          "Lie_StandUp",
+          "PickUp",
+          "Running_A",
+          "Running_B",
+          "Running_Strafe_Left",
+          "Running_Strafe_Right",
+          "Sit_Chair_Down",
+          "Sit_Chair_Idle",
+          "Sit_Chair_Pose",
+          "Sit_Chair_StandUp",
+          "Sit_Floor_Down",
+          "Sit_Floor_Idle",
+          "Sit_Floor_Pose",
+          "Sit_Floor_StandUp",
+          "Spellcast_Long",
+          "Spellcast_Raise",
+          "Spellcast_Shoot",
+          "Spellcasting",
+          "T-Pose",
+          "Throw",
+          "Unarmed_Idle",
+          "Unarmed_Melee_Attack_Kick",
+          "Unarmed_Melee_Attack_Punch_A",
+          "Unarmed_Melee_Attack_Punch_B",
+          "Unarmed_Pose",
+          "Use_Item",
+          "Walking_A",
+          "Walking_B",
+          "Walking_Backwards",
+          "Walking_C"
+        ],
+        "bounds": {
+          "width": 2.289,
+          "height": 1.75,
+          "depth": 1.204,
+          "min": [
+            -1.509,
+            0,
+            -0.441
+          ],
+          "max": [
+            0.78,
+            1.75,
+            0.763
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/rogue.glb",
+        "fileSizeKB": 2489,
+        "animations": [
+          "1H_Melee_Attack_Chop",
+          "1H_Melee_Attack_Slice_Diagonal",
+          "1H_Melee_Attack_Slice_Horizontal",
+          "1H_Melee_Attack_Stab",
+          "1H_Ranged_Aiming",
+          "1H_Ranged_Reload",
+          "1H_Ranged_Shoot",
+          "1H_Ranged_Shooting",
+          "2H_Melee_Attack_Chop",
+          "2H_Melee_Attack_Slice",
+          "2H_Melee_Attack_Spin",
+          "2H_Melee_Attack_Spinning",
+          "2H_Melee_Attack_Stab",
+          "2H_Melee_Idle",
+          "2H_Ranged_Aiming",
+          "2H_Ranged_Reload",
+          "2H_Ranged_Shoot",
+          "2H_Ranged_Shooting",
+          "Block",
+          "Block_Attack",
+          "Block_Hit",
+          "Blocking",
+          "Cheer",
+          "Death_A",
+          "Death_A_Pose",
+          "Death_B",
+          "Death_B_Pose",
+          "Dodge_Backward",
+          "Dodge_Forward",
+          "Dodge_Left",
+          "Dodge_Right",
+          "Dualwield_Melee_Attack_Chop",
+          "Dualwield_Melee_Attack_Slice",
+          "Dualwield_Melee_Attack_Stab",
+          "Hit_A",
+          "Hit_B",
+          "Idle",
+          "Interact",
+          "Jump_Full_Long",
+          "Jump_Full_Short",
+          "Jump_Idle",
+          "Jump_Land",
+          "Jump_Start",
+          "Lie_Down",
+          "Lie_Idle",
+          "Lie_Pose",
+          "Lie_StandUp",
+          "PickUp",
+          "Running_A",
+          "Running_B",
+          "Running_Strafe_Left",
+          "Running_Strafe_Right",
+          "Sit_Chair_Down",
+          "Sit_Chair_Idle",
+          "Sit_Chair_Pose",
+          "Sit_Chair_StandUp",
+          "Sit_Floor_Down",
+          "Sit_Floor_Idle",
+          "Sit_Floor_Pose",
+          "Sit_Floor_StandUp",
+          "Spellcast_Long",
+          "Spellcast_Raise",
+          "Spellcast_Shoot",
+          "Spellcasting",
+          "T-Pose",
+          "Throw",
+          "Unarmed_Idle",
+          "Unarmed_Melee_Attack_Kick",
+          "Unarmed_Melee_Attack_Punch_A",
+          "Unarmed_Melee_Attack_Punch_B",
+          "Unarmed_Pose",
+          "Use_Item",
+          "Walking_A",
+          "Walking_B",
+          "Walking_Backwards",
+          "Walking_C"
+        ],
+        "bounds": {
+          "width": 2.357,
+          "height": 1.75,
+          "depth": 1.182,
+          "min": [
+            -1.554,
+            0,
+            -0.397
+          ],
+          "max": [
+            0.803,
+            1.75,
+            0.785
+          ]
+        }
+      }
+    ],
+    "pokeballs": [
+      {
+        "path": "/models/pokeballs/dusk-ball.glb",
+        "fileSizeKB": 25,
+        "animations": [],
+        "bounds": {
+          "width": 0.156,
+          "height": 0.15,
+          "depth": 0.156,
+          "min": [
+            -0.078,
+            0,
+            -0.078
+          ],
+          "max": [
+            0.078,
+            0.15,
+            0.078
+          ]
+        }
+      },
+      {
+        "path": "/models/pokeballs/great-ball.glb",
+        "fileSizeKB": 26,
+        "animations": [],
+        "bounds": {
+          "width": 0.156,
+          "height": 0.15,
+          "depth": 0.156,
+          "min": [
+            -0.078,
+            0,
+            -0.078
+          ],
+          "max": [
+            0.078,
+            0.15,
+            0.078
+          ]
+        }
+      },
+      {
+        "path": "/models/pokeballs/luxury-ball.glb",
+        "fileSizeKB": 24,
+        "animations": [],
+        "bounds": {
+          "width": 0.156,
+          "height": 0.15,
+          "depth": 0.149,
+          "min": [
+            -0.078,
+            0,
+            -0.074
+          ],
+          "max": [
+            0.078,
+            0.15,
+            0.074
+          ]
+        }
+      },
+      {
+        "path": "/models/pokeballs/master-ball.glb",
+        "fileSizeKB": 27,
+        "animations": [],
+        "bounds": {
+          "width": 0.156,
+          "height": 0.15,
+          "depth": 0.157,
+          "min": [
+            -0.078,
+            0,
+            -0.078
+          ],
+          "max": [
+            0.078,
+            0.15,
+            0.078
+          ]
+        }
+      },
+      {
+        "path": "/models/pokeballs/poke-ball.glb",
+        "fileSizeKB": 25,
+        "animations": [],
+        "bounds": {
+          "width": 0.156,
+          "height": 0.15,
+          "depth": 0.156,
+          "min": [
+            -0.078,
+            0,
+            -0.078
+          ],
+          "max": [
+            0.078,
+            0.15,
+            0.078
+          ]
+        }
+      },
+      {
+        "path": "/models/pokeballs/premier-ball.glb",
+        "fileSizeKB": 24,
+        "animations": [],
+        "bounds": {
+          "width": 0.156,
+          "height": 0.15,
+          "depth": 0.156,
+          "min": [
+            -0.078,
+            0,
+            -0.078
+          ],
+          "max": [
+            0.078,
+            0.15,
+            0.078
+          ]
+        }
+      },
+      {
+        "path": "/models/pokeballs/timer-ball.glb",
+        "fileSizeKB": 29,
+        "animations": [],
+        "bounds": {
+          "width": 0.156,
+          "height": 0.15,
+          "depth": 0.161,
+          "min": [
+            -0.078,
+            0,
+            -0.081
+          ],
+          "max": [
+            0.078,
+            0.15,
+            0.081
+          ]
+        }
+      },
+      {
+        "path": "/models/pokeballs/ultra-ball.glb",
+        "fileSizeKB": 24,
+        "animations": [],
+        "bounds": {
+          "width": 0.156,
+          "height": 0.15,
+          "depth": 0.156,
+          "min": [
+            -0.078,
+            0,
+            -0.078
+          ],
+          "max": [
+            0.078,
+            0.15,
+            0.078
+          ]
+        }
+      }
+    ],
+    "world": [
+      {
+        "path": "/models/world/barrel-large.glb",
+        "fileSizeKB": 13,
+        "animations": [],
+        "bounds": {
+          "width": 1.8,
+          "height": 2,
+          "depth": 1.8,
+          "min": [
+            -0.9,
+            0,
+            -0.9
+          ],
+          "max": [
+            0.9,
+            2,
+            0.9
+          ]
+        }
+      },
+      {
+        "path": "/models/world/bridge-wood.glb",
+        "fileSizeKB": 3,
+        "animations": [],
+        "bounds": {
+          "width": 1.04,
+          "height": 0.4,
+          "depth": 1.04,
+          "min": [
+            -0.52,
+            -0.05,
+            -0.52
+          ],
+          "max": [
+            0.52,
+            0.35,
+            0.52
+          ]
+        }
+      },
+      {
+        "path": "/models/world/bush-1-a.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 0.267,
+          "height": 0.227,
+          "depth": 0.234,
+          "min": [
+            -0.134,
+            0,
+            -0.117
+          ],
+          "max": [
+            0.134,
+            0.227,
+            0.117
+          ]
+        }
+      },
+      {
+        "path": "/models/world/bush-2-a.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 0.528,
+          "height": 0.528,
+          "depth": 0.528,
+          "min": [
+            -0.264,
+            0,
+            -0.264
+          ],
+          "max": [
+            0.264,
+            0.528,
+            0.264
+          ]
+        }
+      },
+      {
+        "path": "/models/world/bush-3-a.glb",
+        "fileSizeKB": 16,
+        "animations": [],
+        "bounds": {
+          "width": 1.033,
+          "height": 0.485,
+          "depth": 1.033,
+          "min": [
+            -0.517,
+            0,
+            -0.517
+          ],
+          "max": [
+            0.517,
+            0.485,
+            0.517
+          ]
+        }
+      },
+      {
+        "path": "/models/world/bush-4-a.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 0.577,
+          "height": 0.434,
+          "depth": 0.577,
+          "min": [
+            -0.288,
+            0,
+            -0.288
+          ],
+          "max": [
+            0.288,
+            0.434,
+            0.288
+          ]
+        }
+      },
+      {
+        "path": "/models/world/campfire-logs.glb",
+        "fileSizeKB": 2,
+        "animations": [],
+        "bounds": {
+          "width": 0.292,
+          "height": 0.063,
+          "depth": 0.292,
+          "min": [
+            -0.146,
+            -0.05,
+            -0.146
+          ],
+          "max": [
+            0.146,
+            0.013,
+            0.146
+          ]
+        }
+      },
+      {
+        "path": "/models/world/candle-triple.glb",
+        "fileSizeKB": 10,
+        "animations": [],
+        "bounds": {
+          "width": 0.501,
+          "height": 0.873,
+          "depth": 0.39,
+          "min": [
+            -0.167,
+            0,
+            -0.16
+          ],
+          "max": [
+            0.334,
+            0.873,
+            0.23
+          ]
+        }
+      },
+      {
+        "path": "/models/world/canoe.glb",
+        "fileSizeKB": 3,
+        "animations": [],
+        "bounds": {
+          "width": 0.3,
+          "height": 0.183,
+          "depth": 1.15,
+          "min": [
+            -0.15,
+            -0.05,
+            -0.575
+          ],
+          "max": [
+            0.15,
+            0.133,
+            0.575
+          ]
+        }
+      },
+      {
+        "path": "/models/world/cart.glb",
+        "fileSizeKB": 6,
+        "animations": [],
+        "bounds": {
+          "width": 0.893,
+          "height": 0.536,
+          "depth": 1.34,
+          "min": [
+            -0.447,
+            0,
+            -0.645
+          ],
+          "max": [
+            0.447,
+            0.536,
+            0.695
+          ]
+        }
+      },
+      {
+        "path": "/models/world/chest-gold.glb",
+        "fileSizeKB": 21,
+        "animations": [],
+        "bounds": {
+          "width": 1.7,
+          "height": 1.3,
+          "depth": 1.446,
+          "min": [
+            -0.85,
+            0,
+            -0.7
+          ],
+          "max": [
+            0.85,
+            1.3,
+            0.746
+          ]
+        }
+      },
+      {
+        "path": "/models/world/chest.glb",
+        "fileSizeKB": 16,
+        "animations": [],
+        "bounds": {
+          "width": 1.7,
+          "height": 1.3,
+          "depth": 1.446,
+          "min": [
+            -0.85,
+            0,
+            -0.7
+          ],
+          "max": [
+            0.85,
+            1.3,
+            0.746
+          ]
+        }
+      },
+      {
+        "path": "/models/world/cliff-waterfall-rock.glb",
+        "fileSizeKB": 3,
+        "animations": [],
+        "bounds": {
+          "width": 1,
+          "height": 1,
+          "depth": 0.169,
+          "min": [
+            -0.5,
+            -0.05,
+            0.331
+          ],
+          "max": [
+            0.5,
+            0.95,
+            0.5
+          ]
+        }
+      },
+      {
+        "path": "/models/world/clover-1.glb",
+        "fileSizeKB": 176,
+        "animations": [],
+        "bounds": {
+          "width": 0.796,
+          "height": 1.145,
+          "depth": 0.764,
+          "min": [
+            -0.398,
+            0,
+            -0.382
+          ],
+          "max": [
+            0.398,
+            1.145,
+            0.382
+          ]
+        }
+      },
+      {
+        "path": "/models/world/coin-stack-large.glb",
+        "fileSizeKB": 21,
+        "animations": [],
+        "bounds": {
+          "width": 1.436,
+          "height": 1.157,
+          "depth": 1.659,
+          "min": [
+            -0.719,
+            0,
+            -0.816
+          ],
+          "max": [
+            0.717,
+            1.157,
+            0.843
+          ]
+        }
+      },
+      {
+        "path": "/models/world/coin-stack-medium.glb",
+        "fileSizeKB": 16,
+        "animations": [],
+        "bounds": {
+          "width": 0.993,
+          "height": 0.641,
+          "depth": 1.034,
+          "min": [
+            -0.446,
+            0,
+            -0.507
+          ],
+          "max": [
+            0.547,
+            0.641,
+            0.527
+          ]
+        }
+      },
+      {
+        "path": "/models/world/coin.glb",
+        "fileSizeKB": 10,
+        "animations": [],
+        "bounds": {
+          "width": 0.36,
+          "height": 0.125,
+          "depth": 0.36,
+          "min": [
+            -0.18,
+            -0.063,
+            -0.18
+          ],
+          "max": [
+            0.18,
+            0.063,
+            0.18
+          ]
+        }
+      },
+      {
+        "path": "/models/world/common-tree-1.glb",
+        "fileSizeKB": 404,
+        "animations": [],
+        "bounds": {
+          "width": 3.858,
+          "height": 6.5,
+          "depth": 4.096,
+          "min": [
+            -1.929,
+            0,
+            -2.048
+          ],
+          "max": [
+            1.929,
+            6.5,
+            2.048
+          ]
+        }
+      },
+      {
+        "path": "/models/world/copper-nuggets.glb",
+        "fileSizeKB": 16,
+        "animations": [],
+        "bounds": {
+          "width": 0.929,
+          "height": 0.475,
+          "depth": 0.85,
+          "min": [
+            -0.464,
+            0,
+            -0.425
+          ],
+          "max": [
+            0.464,
+            0.475,
+            0.425
+          ]
+        }
+      },
+      {
+        "path": "/models/world/crates-stacked.glb",
+        "fileSizeKB": 20,
+        "animations": [],
+        "bounds": {
+          "width": 2.089,
+          "height": 2.142,
+          "depth": 2.249,
+          "min": [
+            -1.09,
+            0,
+            -1.157
+          ],
+          "max": [
+            0.999,
+            2.142,
+            1.092
+          ]
+        }
+      },
+      {
+        "path": "/models/world/dead-tree-1.glb",
+        "fileSizeKB": 438,
+        "animations": [],
+        "bounds": {
+          "width": 3.885,
+          "height": 6,
+          "depth": 3.632,
+          "min": [
+            -1.943,
+            0,
+            -1.816
+          ],
+          "max": [
+            1.943,
+            6,
+            1.816
+          ]
+        }
+      },
+      {
+        "path": "/models/world/fence-gate.glb",
+        "fileSizeKB": 6,
+        "animations": [],
+        "bounds": {
+          "width": 0.075,
+          "height": 0.38,
+          "depth": 1,
+          "min": [
+            0.425,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.38,
+            0.5
+          ]
+        }
+      },
+      {
+        "path": "/models/world/fence.glb",
+        "fileSizeKB": 4,
+        "animations": [],
+        "bounds": {
+          "width": 0.075,
+          "height": 0.38,
+          "depth": 1,
+          "min": [
+            0.425,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.38,
+            0.5
+          ]
+        }
+      },
+      {
+        "path": "/models/world/fern-1.glb",
+        "fileSizeKB": 176,
+        "animations": [],
+        "bounds": {
+          "width": 2.827,
+          "height": 0.84,
+          "depth": 2.652,
+          "min": [
+            -1.413,
+            0,
+            -1.326
+          ],
+          "max": [
+            1.413,
+            0.84,
+            1.326
+          ]
+        }
+      },
+      {
+        "path": "/models/world/flower-3-group.glb",
+        "fileSizeKB": 238,
+        "animations": [],
+        "bounds": {
+          "width": 1.488,
+          "height": 2.055,
+          "depth": 1.591,
+          "min": [
+            -0.744,
+            0,
+            -0.796
+          ],
+          "max": [
+            0.744,
+            2.055,
+            0.796
+          ]
+        }
+      },
+      {
+        "path": "/models/world/fountain-round.glb",
+        "fileSizeKB": 8,
+        "animations": [],
+        "bounds": {
+          "width": 2,
+          "height": 0.28,
+          "depth": 2,
+          "min": [
+            -1,
+            0,
+            -1
+          ],
+          "max": [
+            1,
+            0.28,
+            1
+          ]
+        }
+      },
+      {
+        "path": "/models/world/gold-bar.glb",
+        "fileSizeKB": 12,
+        "animations": [],
+        "bounds": {
+          "width": 0.4,
+          "height": 0.25,
+          "depth": 0.8,
+          "min": [
+            -0.2,
+            0,
+            -0.4
+          ],
+          "max": [
+            0.2,
+            0.25,
+            0.4
+          ]
+        }
+      },
+      {
+        "path": "/models/world/gold-nugget-large.glb",
+        "fileSizeKB": 13,
+        "animations": [],
+        "bounds": {
+          "width": 0.427,
+          "height": 0.466,
+          "depth": 0.395,
+          "min": [
+            -0.214,
+            0,
+            -0.197
+          ],
+          "max": [
+            0.214,
+            0.466,
+            0.197
+          ]
+        }
+      },
+      {
+        "path": "/models/world/gold-nuggets.glb",
+        "fileSizeKB": 16,
+        "animations": [],
+        "bounds": {
+          "width": 0.929,
+          "height": 0.475,
+          "depth": 0.85,
+          "min": [
+            -0.464,
+            0,
+            -0.425
+          ],
+          "max": [
+            0.464,
+            0.475,
+            0.425
+          ]
+        }
+      },
+      {
+        "path": "/models/world/grass-1-a.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 0.339,
+          "height": 0.559,
+          "depth": 0.152,
+          "min": [
+            -0.17,
+            0,
+            -0.076
+          ],
+          "max": [
+            0.17,
+            0.559,
+            0.076
+          ]
+        }
+      },
+      {
+        "path": "/models/world/grass-2-a.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 0.155,
+          "height": 0.919,
+          "depth": 0.254,
+          "min": [
+            -0.078,
+            0,
+            -0.127
+          ],
+          "max": [
+            0.078,
+            0.919,
+            0.127
+          ]
+        }
+      },
+      {
+        "path": "/models/world/hedge-gate.glb",
+        "fileSizeKB": 4,
+        "animations": [],
+        "bounds": {
+          "width": 0.25,
+          "height": 0.25,
+          "depth": 1,
+          "min": [
+            0.25,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.25,
+            0.5
+          ]
+        }
+      },
+      {
+        "path": "/models/world/hedge.glb",
+        "fileSizeKB": 4,
+        "animations": [],
+        "bounds": {
+          "width": 0.25,
+          "height": 0.25,
+          "depth": 1,
+          "min": [
+            0.25,
+            0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            0.25,
+            0.5
+          ]
+        }
+      },
+      {
+        "path": "/models/world/iron-nuggets.glb",
+        "fileSizeKB": 16,
+        "animations": [],
+        "bounds": {
+          "width": 0.929,
+          "height": 0.475,
+          "depth": 0.85,
+          "min": [
+            -0.464,
+            0,
+            -0.425
+          ],
+          "max": [
+            0.464,
+            0.475,
+            0.425
+          ]
+        }
+      },
+      {
+        "path": "/models/world/keg.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 1.8,
+          "height": 2.051,
+          "depth": 2,
+          "min": [
+            -0.9,
+            0,
+            -0.976
+          ],
+          "max": [
+            0.9,
+            2.051,
+            1.024
+          ]
+        }
+      },
+      {
+        "path": "/models/world/key.glb",
+        "fileSizeKB": 10,
+        "animations": [],
+        "bounds": {
+          "width": 0.896,
+          "height": 0.403,
+          "depth": 0.142,
+          "min": [
+            -0.195,
+            -0.201,
+            -0.071
+          ],
+          "max": [
+            0.701,
+            0.201,
+            0.071
+          ]
+        }
+      },
+      {
+        "path": "/models/world/lantern.glb",
+        "fileSizeKB": 5,
+        "animations": [],
+        "bounds": {
+          "width": 0.216,
+          "height": 1.556,
+          "depth": 0.224,
+          "min": [
+            -0.108,
+            0,
+            -0.112
+          ],
+          "max": [
+            0.108,
+            1.556,
+            0.112
+          ]
+        }
+      },
+      {
+        "path": "/models/world/log-large.glb",
+        "fileSizeKB": 2,
+        "animations": [],
+        "bounds": {
+          "width": 1,
+          "height": 0.417,
+          "depth": 0.549,
+          "min": [
+            -0.5,
+            -0.05,
+            -0.253
+          ],
+          "max": [
+            0.5,
+            0.367,
+            0.297
+          ]
+        }
+      },
+      {
+        "path": "/models/world/mushroom-common.glb",
+        "fileSizeKB": 92,
+        "animations": [],
+        "bounds": {
+          "width": 0.564,
+          "height": 0.463,
+          "depth": 0.779,
+          "min": [
+            -0.282,
+            0,
+            -0.39
+          ],
+          "max": [
+            0.282,
+            0.463,
+            0.39
+          ]
+        }
+      },
+      {
+        "path": "/models/world/mushroom-laetiporus.glb",
+        "fileSizeKB": 102,
+        "animations": [],
+        "bounds": {
+          "width": 1.366,
+          "height": 0.767,
+          "depth": 1.103,
+          "min": [
+            -0.683,
+            0,
+            -0.552
+          ],
+          "max": [
+            0.683,
+            0.767,
+            0.552
+          ]
+        }
+      },
+      {
+        "path": "/models/world/pebble-round-1.glb",
+        "fileSizeKB": 49,
+        "animations": [],
+        "bounds": {
+          "width": 0.5,
+          "height": 0.095,
+          "depth": 0.367,
+          "min": [
+            -0.25,
+            0,
+            -0.184
+          ],
+          "max": [
+            0.25,
+            0.095,
+            0.184
+          ]
+        }
+      },
+      {
+        "path": "/models/world/pillar-decorated.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 2.232,
+          "height": 4,
+          "depth": 1.71,
+          "min": [
+            -1.116,
+            0,
+            -0.75
+          ],
+          "max": [
+            1.116,
+            4,
+            0.96
+          ]
+        }
+      },
+      {
+        "path": "/models/world/pillar-stone.glb",
+        "fileSizeKB": 4,
+        "animations": [],
+        "bounds": {
+          "width": 0.16,
+          "height": 1,
+          "depth": 0.16,
+          "min": [
+            -0.08,
+            0,
+            -0.08
+          ],
+          "max": [
+            0.08,
+            1,
+            0.08
+          ]
+        }
+      },
+      {
+        "path": "/models/world/pillar.glb",
+        "fileSizeKB": 10,
+        "animations": [],
+        "bounds": {
+          "width": 1.5,
+          "height": 4,
+          "depth": 1.5,
+          "min": [
+            -0.75,
+            0,
+            -0.75
+          ],
+          "max": [
+            0.75,
+            4,
+            0.75
+          ]
+        }
+      },
+      {
+        "path": "/models/world/pine-1.glb",
+        "fileSizeKB": 325,
+        "animations": [],
+        "bounds": {
+          "width": 4.393,
+          "height": 6.5,
+          "depth": 4.032,
+          "min": [
+            -2.196,
+            0,
+            -2.016
+          ],
+          "max": [
+            2.196,
+            6.5,
+            2.016
+          ]
+        }
+      },
+      {
+        "path": "/models/world/pine-2.glb",
+        "fileSizeKB": 324,
+        "animations": [],
+        "bounds": {
+          "width": 5.436,
+          "height": 7,
+          "depth": 4.955,
+          "min": [
+            -2.718,
+            0,
+            -2.477
+          ],
+          "max": [
+            2.718,
+            7,
+            2.477
+          ]
+        }
+      },
+      {
+        "path": "/models/world/rock-1-a.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 0.578,
+          "height": 0.54,
+          "depth": 0.608,
+          "min": [
+            -0.289,
+            0,
+            -0.304
+          ],
+          "max": [
+            0.289,
+            0.54,
+            0.304
+          ]
+        }
+      },
+      {
+        "path": "/models/world/rock-2-a.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 0.216,
+          "height": 0.216,
+          "depth": 0.216,
+          "min": [
+            -0.108,
+            0,
+            -0.108
+          ],
+          "max": [
+            0.108,
+            0.216,
+            0.108
+          ]
+        }
+      },
+      {
+        "path": "/models/world/rock-3-a.glb",
+        "fileSizeKB": 15,
+        "animations": [],
+        "bounds": {
+          "width": 0.956,
+          "height": 0.859,
+          "depth": 0.807,
+          "min": [
+            -0.478,
+            0,
+            -0.404
+          ],
+          "max": [
+            0.478,
+            0.859,
+            0.404
+          ]
+        }
+      },
+      {
+        "path": "/models/world/rock-large.glb",
+        "fileSizeKB": 5,
+        "animations": [],
+        "bounds": {
+          "width": 1.67,
+          "height": 1.163,
+          "depth": 1.549,
+          "min": [
+            -0.871,
+            0,
+            -0.725
+          ],
+          "max": [
+            0.799,
+            1.163,
+            0.824
+          ]
+        }
+      },
+      {
+        "path": "/models/world/rock-medium-1.glb",
+        "fileSizeKB": 139,
+        "animations": [],
+        "bounds": {
+          "width": 3.225,
+          "height": 2.26,
+          "depth": 2.989,
+          "min": [
+            -1.613,
+            0,
+            -1.495
+          ],
+          "max": [
+            1.613,
+            2.26,
+            1.495
+          ]
+        }
+      },
+      {
+        "path": "/models/world/rock-small.glb",
+        "fileSizeKB": 5,
+        "animations": [],
+        "bounds": {
+          "width": 0.998,
+          "height": 1.02,
+          "depth": 1.326,
+          "min": [
+            -0.527,
+            0,
+            -0.785
+          ],
+          "max": [
+            0.471,
+            1.02,
+            0.542
+          ]
+        }
+      },
+      {
+        "path": "/models/world/sign.glb",
+        "fileSizeKB": 3,
+        "animations": [],
+        "bounds": {
+          "width": 0.3,
+          "height": 0.409,
+          "depth": 0.07,
+          "min": [
+            -0.15,
+            -0.05,
+            -0.052
+          ],
+          "max": [
+            0.15,
+            0.359,
+            0.017
+          ]
+        }
+      },
+      {
+        "path": "/models/world/statue-head.glb",
+        "fileSizeKB": 3,
+        "animations": [],
+        "bounds": {
+          "width": 0.726,
+          "height": 1,
+          "depth": 0.554,
+          "min": [
+            -0.363,
+            -0.05,
+            -0.314
+          ],
+          "max": [
+            0.363,
+            0.95,
+            0.24
+          ]
+        }
+      },
+      {
+        "path": "/models/world/statue-obelisk.glb",
+        "fileSizeKB": 2,
+        "animations": [],
+        "bounds": {
+          "width": 0.307,
+          "height": 0.875,
+          "depth": 0.307,
+          "min": [
+            -0.154,
+            -0.05,
+            -0.154
+          ],
+          "max": [
+            0.154,
+            0.825,
+            0.154
+          ]
+        }
+      },
+      {
+        "path": "/models/world/stump-old.glb",
+        "fileSizeKB": 2,
+        "animations": [],
+        "bounds": {
+          "width": 0.357,
+          "height": 0.266,
+          "depth": 0.371,
+          "min": [
+            -0.161,
+            -0.05,
+            -0.185
+          ],
+          "max": [
+            0.196,
+            0.216,
+            0.185
+          ]
+        }
+      },
+      {
+        "path": "/models/world/tent-detailed-open.glb",
+        "fileSizeKB": 3,
+        "animations": [],
+        "bounds": {
+          "width": 0.875,
+          "height": 0.561,
+          "depth": 0.666,
+          "min": [
+            -0.437,
+            -0.05,
+            -0.348
+          ],
+          "max": [
+            0.437,
+            0.511,
+            0.318
+          ]
+        }
+      },
+      {
+        "path": "/models/world/tree-1-a.glb",
+        "fileSizeKB": 18,
+        "animations": [],
+        "bounds": {
+          "width": 3.181,
+          "height": 4.161,
+          "depth": 3.251,
+          "min": [
+            -1.59,
+            0,
+            -1.626
+          ],
+          "max": [
+            1.59,
+            4.161,
+            1.626
+          ]
+        }
+      },
+      {
+        "path": "/models/world/tree-2-a.glb",
+        "fileSizeKB": 16,
+        "animations": [],
+        "bounds": {
+          "width": 2.6,
+          "height": 4.675,
+          "depth": 2,
+          "min": [
+            -1.3,
+            0,
+            -1
+          ],
+          "max": [
+            1.3,
+            4.675,
+            1
+          ]
+        }
+      },
+      {
+        "path": "/models/world/tree-3-a.glb",
+        "fileSizeKB": 20,
+        "animations": [],
+        "bounds": {
+          "width": 3.093,
+          "height": 3.507,
+          "depth": 3.093,
+          "min": [
+            -1.547,
+            0,
+            -1.547
+          ],
+          "max": [
+            1.547,
+            3.507,
+            1.547
+          ]
+        }
+      },
+      {
+        "path": "/models/world/tree-4-a.glb",
+        "fileSizeKB": 17,
+        "animations": [],
+        "bounds": {
+          "width": 2.007,
+          "height": 5.274,
+          "depth": 2.004,
+          "min": [
+            -1.004,
+            0,
+            -1.002
+          ],
+          "max": [
+            1.004,
+            5.274,
+            1.002
+          ]
+        }
+      },
+      {
+        "path": "/models/world/tree-bare-1-a.glb",
+        "fileSizeKB": 17,
+        "animations": [],
+        "bounds": {
+          "width": 1.129,
+          "height": 2.857,
+          "depth": 1.034,
+          "min": [
+            -0.564,
+            0,
+            -0.517
+          ],
+          "max": [
+            0.564,
+            2.857,
+            0.517
+          ]
+        }
+      },
+      {
+        "path": "/models/world/twisted-tree-1.glb",
+        "fileSizeKB": 559,
+        "animations": [],
+        "bounds": {
+          "width": 6.061,
+          "height": 7.5,
+          "depth": 5.179,
+          "min": [
+            -3.03,
+            0,
+            -2.589
+          ],
+          "max": [
+            3.03,
+            7.5,
+            2.589
+          ]
+        }
+      },
+      {
+        "path": "/models/world/wood-log-stack.glb",
+        "fileSizeKB": 38,
+        "animations": [],
+        "bounds": {
+          "width": 1.677,
+          "height": 1.498,
+          "depth": 1.5,
+          "min": [
+            -0.839,
+            0,
+            -0.75
+          ],
+          "max": [
+            0.839,
+            1.498,
+            0.75
+          ]
+        }
+      }
+    ],
+    "vfx": [
+      {
+        "path": "/vfx/ambient-aurora.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-bubbles.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-dust-motes.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-embers-ambient.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-falling-leaves.png",
+        "fileSizeKB": 3,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-fireflies.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-lava-bubble.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-puddle-splash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-rain.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-snow.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-sparkles-ambient.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-stars-twinkle.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-water-drip.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-waterfall-mist.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/ambient-wind-lines.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-barrel-blast.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-big-boom.png",
+        "fileSizeKB": 3,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-blast.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-bomb.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-chain-blast.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-fireball-burst.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-ice-shatter.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-mine-pop.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-nuke-mini.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-plasma-blast.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-rock-burst.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-sci-fi-blast.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-shockwave.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-small-pop.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/explosions-smoke-burst.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-blue-flame.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-burning-ground.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-campfire.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-candle.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-ember-rise.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-fire-orb.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-fire-puff.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-fire-ring.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-fire-shield.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-fire-trail.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-flame-loop.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-flamethrower.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-ignite.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-phoenix-flare.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/fire-torch.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-block-spark.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-blunt-thud.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-critical-star.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-fire-hit.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-heavy-hit.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-hit-spark.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-ice-hit.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-multi-hit.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-parry-flash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-pierce-spark.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-poison-hit.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-punch-impact.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-shock-hit.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-slash-hit.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/hit-sparks-weak-hit.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-bolt-strike.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-chain-lightning.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-charge-up.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-electric-shock.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-emp.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-overload.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-plasma-orb.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-shock-aura.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-spark-burst.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-spark-trail.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-static-loop.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-storm-flash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-tesla-arc.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-thunder-impact.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/lightning-zap-ring.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-arcane-orb.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-buff-up.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-cast-circle.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-dark-curse.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-debuff-down.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-frost-nova.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-heal.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-holy-light.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-poison-cloud.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-portal.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-shield-bubble.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-summon.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-teleport.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-water-splash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/magic-wind-gust.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-chest-open.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-coin-sparkle.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-damage-pop.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-exp-gain.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-heal-cross.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-item-glow.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-key-shine.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-level-up.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-mana-orb.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-notify-ping.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-plus-sign.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-rank-up.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-save-sparkle.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-star-burst.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/pickups-and-ui-unlock.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-arrow-trail.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-boomerang.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-bullet-tracer.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-cannonball.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-energy-bolt.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-fireball-shot.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-homing-orb.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-ice-shard-shot.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-laser-beam.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-magic-missile.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-plasma-shot.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-poison-dart.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-rock-throw.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-shuriken.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/projectiles-spear-throw.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-cross-slash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-dagger-flick.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-dark-slash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-double-slash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-fire-slash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-ice-slash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-katana-draw.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-slash-down.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-slash-left.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-slash-right.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-slash-up.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-spin-slash.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-thrust.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-triple-claw.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/slashes-wide-cleave.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-ash-fall.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-dirt-kick.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-dissipate.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-dust-cloud.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-dust-devil.png",
+        "fileSizeKB": 2,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-exhaust.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-fog-drift.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-footstep.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-jump-puff.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-landing-dust.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-run-dust.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-sand-burst.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-smoke-column.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-smoke-puff.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      },
+      {
+        "path": "/vfx/smoke-and-dust-steam.png",
+        "fileSizeKB": 1,
+        "kind": "spritesheet"
+      }
+    ],
+    "music": [
+      {
+        "path": "/audio/music/battle-chiptune.ogg",
+        "fileSizeKB": 1383
+      },
+      {
+        "path": "/audio/music/battle-theme-1.mp3",
+        "fileSizeKB": 2026
+      },
+      {
+        "path": "/audio/music/battle-theme-2.mp3",
+        "fileSizeKB": 2064
+      },
+      {
+        "path": "/audio/music/battle-theme-3.mp3",
+        "fileSizeKB": 2101
+      },
+      {
+        "path": "/audio/music/boss-chiptune.ogg",
+        "fileSizeKB": 2708
+      },
+      {
+        "path": "/audio/music/boss-cursed-citadel.ogg",
+        "fileSizeKB": 3473
+      },
+      {
+        "path": "/audio/music/boss-dread-march.ogg",
+        "fileSizeKB": 3305
+      },
+      {
+        "path": "/audio/music/boss-eclipsed-desolation.ogg",
+        "fileSizeKB": 3805
+      },
+      {
+        "path": "/audio/music/boss-shadowforge-convergence.ogg",
+        "fileSizeKB": 2872
+      },
+      {
+        "path": "/audio/music/boss-veil-of-eternal-nightfall.ogg",
+        "fileSizeKB": 2946
+      },
+      {
+        "path": "/audio/music/boss-whispers-of-the-abyss.ogg",
+        "fileSizeKB": 5141
+      },
+      {
+        "path": "/audio/music/menu-theme.ogg",
+        "fileSizeKB": 1910
+      },
+      {
+        "path": "/audio/music/overworld-1.mp3",
+        "fileSizeKB": 2967
+      },
+      {
+        "path": "/audio/music/overworld-2.mp3",
+        "fileSizeKB": 2967
+      },
+      {
+        "path": "/audio/music/overworld-night.mp3",
+        "fileSizeKB": 3001
+      }
+    ],
+    "sfx": [
+      {
+        "path": "/audio/sfx/high-down.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/high-up.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/laser-1.ogg",
+        "fileSizeKB": 9
+      },
+      {
+        "path": "/audio/sfx/laser-2.ogg",
+        "fileSizeKB": 8
+      },
+      {
+        "path": "/audio/sfx/laser-3.ogg",
+        "fileSizeKB": 8
+      },
+      {
+        "path": "/audio/sfx/laser-4.ogg",
+        "fileSizeKB": 9
+      },
+      {
+        "path": "/audio/sfx/laser-5.ogg",
+        "fileSizeKB": 8
+      },
+      {
+        "path": "/audio/sfx/laser-6.ogg",
+        "fileSizeKB": 9
+      },
+      {
+        "path": "/audio/sfx/low-three-tone.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/pep-sound-1.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/pep-sound-2.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/pep-sound-3.ogg",
+        "fileSizeKB": 5
+      },
+      {
+        "path": "/audio/sfx/phase-jump-1.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/phase-jump-2.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/phase-jump-3.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/phaser-down-1.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/phaser-up-1.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/power-up-1.ogg",
+        "fileSizeKB": 9
+      },
+      {
+        "path": "/audio/sfx/power-up-2.ogg",
+        "fileSizeKB": 5
+      },
+      {
+        "path": "/audio/sfx/power-up-3.ogg",
+        "fileSizeKB": 9
+      },
+      {
+        "path": "/audio/sfx/power-up-4.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/power-up-5.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/power-up-6.ogg",
+        "fileSizeKB": 5
+      },
+      {
+        "path": "/audio/sfx/space-trash-1.ogg",
+        "fileSizeKB": 12
+      },
+      {
+        "path": "/audio/sfx/space-trash-2.ogg",
+        "fileSizeKB": 12
+      },
+      {
+        "path": "/audio/sfx/ui-back-1.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/ui-bong-1.ogg",
+        "fileSizeKB": 5
+      },
+      {
+        "path": "/audio/sfx/ui-click-1.ogg",
+        "fileSizeKB": 5
+      },
+      {
+        "path": "/audio/sfx/ui-close-1.ogg",
+        "fileSizeKB": 10
+      },
+      {
+        "path": "/audio/sfx/ui-confirmation-1.ogg",
+        "fileSizeKB": 9
+      },
+      {
+        "path": "/audio/sfx/ui-confirmation-2.ogg",
+        "fileSizeKB": 14
+      },
+      {
+        "path": "/audio/sfx/ui-drop-1.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/ui-error-1.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/ui-error-2.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/ui-glass-1.ogg",
+        "fileSizeKB": 6
+      },
+      {
+        "path": "/audio/sfx/ui-maximize-1.ogg",
+        "fileSizeKB": 12
+      },
+      {
+        "path": "/audio/sfx/ui-minimize-1.ogg",
+        "fileSizeKB": 12
+      },
+      {
+        "path": "/audio/sfx/ui-open-1.ogg",
+        "fileSizeKB": 10
+      },
+      {
+        "path": "/audio/sfx/ui-question-1.ogg",
+        "fileSizeKB": 11
+      },
+      {
+        "path": "/audio/sfx/ui-scroll-1.ogg",
+        "fileSizeKB": 21
+      },
+      {
+        "path": "/audio/sfx/ui-select-1.ogg",
+        "fileSizeKB": 5
+      },
+      {
+        "path": "/audio/sfx/ui-select-2.ogg",
+        "fileSizeKB": 5
+      },
+      {
+        "path": "/audio/sfx/ui-toggle-1.ogg",
+        "fileSizeKB": 7
+      },
+      {
+        "path": "/audio/sfx/zap-1.ogg",
+        "fileSizeKB": 8
+      },
+      {
+        "path": "/audio/sfx/zap-2.ogg",
+        "fileSizeKB": 10
+      }
+    ]
+  },
+  "cdn": {
+    "cries": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/{id}.ogg  (id = national dex number, e.g. 25 for pikachu)",
+    "itemIcons": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/{name}.png  (e.g. potion, rare-candy)",
+    "notes": "Fetch-and-cache at runtime; not bundled."
+  }
+}
