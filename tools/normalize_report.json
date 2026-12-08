@@ -1,0 +1,1434 @@
+[
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/bulbasaur.glb",
+  "dims": [
+   0.263,
+   0.7,
+   0.401
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/charizard.glb",
+  "dims": [
+   2.609,
+   1.7,
+   3.309
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/squirtle.glb",
+  "dims": [
+   0.423,
+   0.5,
+   0.54
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/pikachu.glb",
+  "dims": [
+   0.266,
+   0.4,
+   0.363
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/eevee.glb",
+  "dims": [
+   0.358,
+   0.3,
+   0.4
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/gengar.glb",
+  "dims": [
+   1.956,
+   1.5,
+   1.774
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/lucario.glb",
+  "dims": [
+   1.008,
+   1.2,
+   0.922
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/snorlax.glb",
+  "dims": [
+   2.664,
+   2.1,
+   1.474
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/charmander.glb",
+  "dims": [
+   0.534,
+   0.6,
+   0.754
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/charmeleon.glb",
+  "dims": [
+   1.074,
+   1.1,
+   1.28
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/ivysaur.glb",
+  "dims": [
+   1.303,
+   1.0,
+   1.301
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/venusaur.glb",
+  "dims": [
+   2.909,
+   2.0,
+   6.958
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/wartortle.glb",
+  "dims": [
+   0.531,
+   1.0,
+   0.926
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/blastoise.glb",
+  "dims": [
+   1.0,
+   1.6,
+   1.183
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/froakie.glb",
+  "dims": [
+   0.299,
+   0.3,
+   0.244
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/frogadier.glb",
+  "dims": [
+   0.853,
+   0.6,
+   0.489
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/greninja.glb",
+  "dims": [
+   1.726,
+   1.5,
+   1.616
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/scorbunny.glb",
+  "dims": [
+   0.169,
+   0.3,
+   0.116
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/raboot.glb",
+  "dims": [
+   0.645,
+   0.6,
+   0.208
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/cinderace.glb",
+  "dims": [
+   0.79,
+   1.525,
+   0.846
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/rowlet.glb",
+  "dims": [
+   0.609,
+   0.3,
+   0.256
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/dartrix.glb",
+  "dims": [
+   1.407,
+   0.7,
+   0.477
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/decidueye.glb",
+  "dims": [
+   2.838,
+   1.6,
+   1.815
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/riolu.glb",
+  "dims": [
+   0.64,
+   0.7,
+   0.517
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/gastly.glb",
+  "dims": [
+   1.922,
+   1.764,
+   2.018
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/haunter.glb",
+  "dims": [
+   1.867,
+   1.6,
+   2.24
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/gardevoir.glb",
+  "dims": [
+   1.328,
+   1.6,
+   0.961
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/garchomp.glb",
+  "dims": [
+   1.838,
+   1.9,
+   1.81
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/dragonite.glb",
+  "dims": [
+   1.861,
+   2.2,
+   2.674
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/tyranitar.glb",
+  "dims": [
+   1.674,
+   2.0,
+   1.972
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/scizor.glb",
+  "dims": [
+   1.042,
+   1.8,
+   1.52
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/mewtwo.glb",
+  "dims": [
+   1.187,
+   2.0,
+   2.141
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/rayquaza.glb",
+  "dims": [
+   1.726,
+   1.006,
+   7.0
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/zapdos.glb",
+  "dims": [
+   2.474,
+   1.6,
+   1.355
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/absol.glb",
+  "dims": [
+   0.519,
+   1.2,
+   1.301
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/zoroark.glb",
+  "dims": [
+   0.948,
+   1.6,
+   1.108
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/sylveon.glb",
+  "dims": [
+   1.851,
+   1.0,
+   1.174
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/umbreon.glb",
+  "dims": [
+   0.554,
+   1.0,
+   1.31
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/espeon.glb",
+  "dims": [
+   0.801,
+   0.9,
+   1.36
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/machamp.glb",
+  "dims": [
+   2.37,
+   1.6,
+   0.711
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/gyarados.glb",
+  "dims": [
+   2.561,
+   3.403,
+   6.5
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/metagross.glb",
+  "dims": [
+   2.583,
+   1.6,
+   1.479
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/tinkaton.glb",
+  "dims": [
+   0.485,
+   0.7,
+   0.53
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/ceruledge.glb",
+  "dims": [
+   1.584,
+   1.6,
+   0.774
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/mimikyu.glb",
+  "dims": [
+   0.756,
+   0.2,
+   0.176
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/treecko.glb",
+  "dims": [
+   0.517,
+   0.5,
+   0.413
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/grovyle.glb",
+  "dims": [
+   0.661,
+   0.9,
+   0.817
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/sceptile.glb",
+  "dims": [
+   1.798,
+   1.7,
+   1.821
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/chikorita.glb",
+  "dims": [
+   2.021,
+   0.9,
+   0.398
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/bayleef.glb",
+  "dims": [
+   0.725,
+   1.2,
+   1.181
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/meganium.glb",
+  "dims": [
+   0.714,
+   1.8,
+   1.49
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/turtwig.glb",
+  "dims": [
+   0.217,
+   0.4,
+   0.399
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/grotle.glb",
+  "dims": [
+   1.169,
+   1.1,
+   1.63
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/torterra.glb",
+  "dims": [
+   1.949,
+   2.2,
+   2.991
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/scyther.glb",
+  "dims": [
+   3.005,
+   1.5,
+   1.657
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/heracross.glb",
+  "dims": [
+   2.164,
+   1.5,
+   0.577
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/shroomish.glb",
+  "dims": [
+   0.54,
+   0.4,
+   0.539
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/breloom.glb",
+  "dims": [
+   0.647,
+   1.2,
+   1.451
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/caterpie.glb",
+  "dims": [
+   0.099,
+   0.3,
+   0.119
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/metapod.glb",
+  "dims": [
+   0.348,
+   0.7,
+   0.853
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/zorua.glb",
+  "dims": [
+   0.524,
+   0.7,
+   0.722
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/mudkip.glb",
+  "dims": [
+   0.283,
+   0.4,
+   0.412
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/marshtomp.glb",
+  "dims": [
+   0.701,
+   0.7,
+   0.368
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/swampert.glb",
+  "dims": [
+   2.18,
+   1.5,
+   1.747
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/piplup.glb",
+  "dims": [
+   0.369,
+   0.4,
+   0.299
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/prinplup.glb",
+  "dims": [
+   0.79,
+   0.8,
+   0.528
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/empoleon.glb",
+  "dims": [
+   1.58,
+   1.7,
+   1.111
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/magikarp.glb",
+  "dims": [
+   0.9,
+   0.579,
+   0.607
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/vaporeon.glb",
+  "dims": [
+   0.785,
+   1.0,
+   2.066
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/buizel.glb",
+  "dims": [
+   0.45,
+   0.7,
+   0.707
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/floatzel.glb",
+  "dims": [
+   0.877,
+   1.1,
+   0.976
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/psyduck.glb",
+  "dims": [
+   0.88,
+   0.8,
+   0.8
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/golduck.glb",
+  "dims": [
+   2.069,
+   1.7,
+   1.569
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/cyndaquil.glb",
+  "dims": [
+   0.473,
+   0.5,
+   0.702
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/quilava.glb",
+  "dims": [
+   0.715,
+   0.9,
+   1.146
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/typhlosion.glb",
+  "dims": [
+   1.519,
+   1.7,
+   1.664
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/torchic.glb",
+  "dims": [
+   0.195,
+   0.4,
+   0.207
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/combusken.glb",
+  "dims": [
+   0.848,
+   0.9,
+   0.47
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/blaziken.glb",
+  "dims": [
+   1.913,
+   1.9,
+   0.82
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/chimchar.glb",
+  "dims": [
+   0.497,
+   0.5,
+   0.357
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/monferno.glb",
+  "dims": [
+   1.214,
+   0.9,
+   1.653
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/infernape.glb",
+  "dims": [
+   1.808,
+   1.392,
+   1.593
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/growlithe.glb",
+  "dims": [
+   0.327,
+   0.7,
+   0.83
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/arcanine.glb",
+  "dims": [
+   1.066,
+   1.9,
+   3.139
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/houndour.glb",
+  "dims": [
+   0.268,
+   0.6,
+   0.66
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/houndoom.glb",
+  "dims": [
+   0.595,
+   1.4,
+   2.356
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/flareon.glb",
+  "dims": [
+   0.717,
+   0.9,
+   1.969
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/pichu.glb",
+  "dims": [
+   0.281,
+   0.3,
+   0.197
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/raichu.glb",
+  "dims": [
+   0.507,
+   0.8,
+   2.295
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/jolteon.glb",
+  "dims": [
+   0.492,
+   0.8,
+   0.83
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/shinx.glb",
+  "dims": [
+   0.482,
+   0.5,
+   0.716
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/luxio.glb",
+  "dims": [
+   0.731,
+   0.9,
+   1.396
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/luxray.glb",
+  "dims": [
+   0.838,
+   1.4,
+   2.321
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/mareep.glb",
+  "dims": [
+   0.53,
+   0.6,
+   1.123
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/flaaffy.glb",
+  "dims": [
+   0.519,
+   0.8,
+   0.843
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/ampharos.glb",
+  "dims": [
+   0.974,
+   1.4,
+   1.122
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/larvitar.glb",
+  "dims": [
+   0.423,
+   0.6,
+   0.399
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/pupitar.glb",
+  "dims": [
+   1.01,
+   1.2,
+   0.737
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/gible.glb",
+  "dims": [
+   0.752,
+   0.7,
+   0.761
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/gabite.glb",
+  "dims": [
+   1.987,
+   1.4,
+   1.478
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/dratini.glb",
+  "dims": [
+   0.307,
+   0.313,
+   1.8
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/dragonair.glb",
+  "dims": [
+   0.391,
+   0.505,
+   4.0
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/axew.glb",
+  "dims": [
+   0.363,
+   0.6,
+   0.568
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/fraxure.glb",
+  "dims": [
+   1.134,
+   1.0,
+   1.203
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/haxorus.glb",
+  "dims": [
+   1.604,
+   1.8,
+   2.109
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/ralts.glb",
+  "dims": [
+   0.289,
+   0.4,
+   0.32
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/kirlia.glb",
+  "dims": [
+   0.689,
+   0.8,
+   0.339
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/sableye.glb",
+  "dims": [
+   0.587,
+   0.5,
+   0.27
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/glaceon.glb",
+  "dims": [
+   0.611,
+   0.8,
+   1.242
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/leafeon.glb",
+  "dims": [
+   0.317,
+   1.0,
+   0.588
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/articuno.glb",
+  "dims": [
+   1.645,
+   1.7,
+   1.783
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/moltres.glb",
+  "dims": [
+   3.691,
+   2.587,
+   2.065
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/lugia.glb",
+  "dims": [
+   9.705,
+   5.2,
+   6.692
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/giratina.glb",
+  "dims": [
+   2.955,
+   4.5,
+   5.068
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/butterfree.glb",
+  "dims": [
+   1.376,
+   1.1,
+   0.362
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/golem.glb",
+  "dims": [
+   2.317,
+   1.4,
+   1.549
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/rhydon.glb",
+  "dims": [
+   2.378,
+   1.9,
+   2.146
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/alakazam.glb",
+  "dims": [
+   2.322,
+   1.5,
+   0.751
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/lapras.glb",
+  "dims": [
+   3.066,
+   2.5,
+   2.906
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/feebas.glb",
+  "dims": [
+   0.438,
+   0.527,
+   0.6
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/milotic.glb",
+  "dims": [
+   1.296,
+   1.889,
+   6.2
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/magmar.glb",
+  "dims": [
+   1.647,
+   1.3,
+   0.952
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/electabuzz.glb",
+  "dims": [
+   1.76,
+   1.1,
+   0.927
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/joltik.glb",
+  "dims": [
+   0.144,
+   0.1,
+   0.12
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/galvantula.glb",
+  "dims": [
+   1.558,
+   0.8,
+   1.498
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/beldum.glb",
+  "dims": [
+   0.25,
+   0.6,
+   0.253
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/metang.glb",
+  "dims": [
+   2.169,
+   1.2,
+   1.491
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/geodude.glb",
+  "dims": [
+   1.884,
+   0.4,
+   0.4
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/graveler.glb",
+  "dims": [
+   2.588,
+   1.0,
+   0.91
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/rhyhorn.glb",
+  "dims": [
+   0.999,
+   1.0,
+   1.56
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/abra.glb",
+  "dims": [
+   0.904,
+   0.9,
+   1.066
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/kadabra.glb",
+  "dims": [
+   2.032,
+   1.3,
+   1.511
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/duskull.glb",
+  "dims": [
+   1.186,
+   0.8,
+   0.665
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/dusclops.glb",
+  "dims": [
+   1.887,
+   1.6,
+   1.534
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/togepi.glb",
+  "dims": [
+   0.283,
+   0.3,
+   0.249
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/togetic.glb",
+  "dims": [
+   0.341,
+   0.6,
+   0.391
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/togekiss.glb",
+  "dims": [
+   2.658,
+   1.5,
+   1.993
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/clefairy.glb",
+  "dims": [
+   0.603,
+   0.6,
+   0.737
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/clefable.glb",
+  "dims": [
+   1.698,
+   1.3,
+   1.265
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokeballs/poke-ball.glb",
+  "dims": [
+   0.156,
+   0.15,
+   0.156
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokeballs/great-ball.glb",
+  "dims": [
+   0.156,
+   0.15,
+   0.156
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokeballs/ultra-ball.glb",
+  "dims": [
+   0.156,
+   0.15,
+   0.156
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokeballs/master-ball.glb",
+  "dims": [
+   0.156,
+   0.15,
+   0.157
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokeballs/premier-ball.glb",
+  "dims": [
+   0.156,
+   0.15,
+   0.156
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokeballs/luxury-ball.glb",
+  "dims": [
+   0.156,
+   0.15,
+   0.149
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokeballs/dusk-ball.glb",
+  "dims": [
+   0.156,
+   0.15,
+   0.156
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokeballs/timer-ball.glb",
+  "dims": [
+   0.156,
+   0.15,
+   0.161
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/tree-1-a.glb",
+  "dims": [
+   3.181,
+   4.161,
+   3.251
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/tree-2-a.glb",
+  "dims": [
+   2.6,
+   4.675,
+   2.0
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/tree-3-a.glb",
+  "dims": [
+   3.093,
+   3.507,
+   3.093
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/tree-4-a.glb",
+  "dims": [
+   2.007,
+   5.274,
+   2.004
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/tree-bare-1-a.glb",
+  "dims": [
+   1.129,
+   2.857,
+   1.034
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/bush-1-a.glb",
+  "dims": [
+   0.267,
+   0.227,
+   0.234
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/bush-2-a.glb",
+  "dims": [
+   0.528,
+   0.528,
+   0.528
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/bush-3-a.glb",
+  "dims": [
+   1.033,
+   0.485,
+   1.033
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/bush-4-a.glb",
+  "dims": [
+   0.577,
+   0.434,
+   0.577
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/grass-1-a.glb",
+  "dims": [
+   0.339,
+   0.559,
+   0.152
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/grass-2-a.glb",
+  "dims": [
+   0.155,
+   0.919,
+   0.254
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/rock-1-a.glb",
+  "dims": [
+   0.578,
+   0.54,
+   0.608
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/rock-2-a.glb",
+  "dims": [
+   0.216,
+   0.216,
+   0.216
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/rock-3-a.glb",
+  "dims": [
+   0.956,
+   0.859,
+   0.807
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/pine-1.glb",
+  "dims": [
+   4.393,
+   6.5,
+   4.032
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/pine-2.glb",
+  "dims": [
+   5.436,
+   7.0,
+   4.955
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/twisted-tree-1.glb",
+  "dims": [
+   6.061,
+   7.5,
+   5.179
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/dead-tree-1.glb",
+  "dims": [
+   3.885,
+   6.0,
+   3.632
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/common-tree-1.glb",
+  "dims": [
+   3.858,
+   6.5,
+   4.096
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/mushroom-common.glb",
+  "dims": [
+   0.564,
+   0.463,
+   0.779
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/mushroom-laetiporus.glb",
+  "dims": [
+   1.366,
+   0.767,
+   1.103
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/fern-1.glb",
+  "dims": [
+   2.827,
+   0.84,
+   2.652
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/flower-3-group.glb",
+  "dims": [
+   1.488,
+   2.055,
+   1.591
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/clover-1.glb",
+  "dims": [
+   0.796,
+   1.145,
+   0.764
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/rock-medium-1.glb",
+  "dims": [
+   3.225,
+   2.26,
+   2.989
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/pebble-round-1.glb",
+  "dims": [
+   0.5,
+   0.095,
+   0.367
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/gold-nugget-large.glb",
+  "dims": [
+   0.427,
+   0.466,
+   0.395
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/gold-nuggets.glb",
+  "dims": [
+   0.929,
+   0.475,
+   0.85
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/gold-bar.glb",
+  "dims": [
+   0.4,
+   0.25,
+   0.8
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/iron-nuggets.glb",
+  "dims": [
+   0.929,
+   0.475,
+   0.85
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/copper-nuggets.glb",
+  "dims": [
+   0.929,
+   0.475,
+   0.85
+  ]
+ },
+ {
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/wood-log-stack.glb",
+  "dims": [
+   1.677,
+   1.498,
+   1.5
+  ]
+ }
+]

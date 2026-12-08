@@ -1,0 +1,472 @@
+[
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/treecko.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/treecko.glb",
+  "height": 0.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/grovyle.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/grovyle.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/sceptile.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/sceptile.glb",
+  "height": 1.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/chikorita.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/chikorita.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/bayleef.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/bayleef.glb",
+  "height": 1.2
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/meganium.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/meganium.glb",
+  "height": 1.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/turtwig.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/turtwig.glb",
+  "height": 0.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/grotle.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/grotle.glb",
+  "height": 1.1
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/torterra.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/torterra.glb",
+  "height": 2.2
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/scyther\\123 Scyther\\pm0123_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/scyther.glb",
+  "height": 1.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/heracross\\214 Heracross\\pm0214_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/heracross.glb",
+  "height": 1.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/shroomish\\0285 Shroomish\\pm0285_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/shroomish.glb",
+  "height": 0.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/breloom\\0286 Breloom\\pm0286_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/breloom.glb",
+  "height": 1.2
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/caterpie.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/caterpie.glb",
+  "height": 0.3
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/metapod.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/metapod.glb",
+  "height": 0.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/zorua\\0570 Zorua\\pm0570_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/zorua.glb",
+  "height": 0.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/mudkip.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/mudkip.glb",
+  "height": 0.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/marshtomp.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/marshtomp.glb",
+  "height": 0.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/swampert.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/swampert.glb",
+  "height": 1.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/piplup.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/piplup.glb",
+  "height": 0.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/prinplup.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/prinplup.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/empoleon.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/empoleon.glb",
+  "height": 1.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/magikarp\\129 Magikarp\\pm0129_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/magikarp.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/vaporeon\\134 Vaporeon\\pm0134_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/vaporeon.glb",
+  "height": 1.0
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/buizel\\0418 Buizel\\pm0418_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/buizel.glb",
+  "height": 0.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/floatzel\\0419 Floatzel\\pm0419_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/floatzel.glb",
+  "height": 1.1
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/psyduck\\054 Psyduck\\pm0054_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/psyduck.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/golduck\\055 Golduck\\pm0055_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/golduck.glb",
+  "height": 1.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/cyndaquil\\155 Cyndaquil\\pm0155_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/cyndaquil.glb",
+  "height": 0.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/quilava\\156 Quilava\\pm0156_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/quilava.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/typhlosion\\157 Typhlosion\\pm0157_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/typhlosion.glb",
+  "height": 1.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/torchic.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/torchic.glb",
+  "height": 0.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/combusken.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/combusken.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/blaziken.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/blaziken.glb",
+  "height": 1.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/chimchar.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/chimchar.glb",
+  "height": 0.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/monferno.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/monferno.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/infernape.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/infernape.glb",
+  "height": 1.2
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/growlithe\\058 Growlithe\\pm0058_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/growlithe.glb",
+  "height": 0.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/arcanine\\059 Arcanine\\pm0059_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/arcanine.glb",
+  "height": 1.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/houndour\\228 Houndour\\pm0228_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/houndour.glb",
+  "height": 0.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/houndoom\\229 Houndoom\\pm0229_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/houndoom.glb",
+  "height": 1.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/flareon\\136 Flareon\\pm0136_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/flareon.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/pichu\\172 Pichu\\pm0172_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/pichu.glb",
+  "height": 0.3
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/raichu\\026 Raichu\\pm0026_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/raichu.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/jolteon\\135 Jolteon\\pm0135_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/jolteon.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/shinx\\0403 Shinx\\pm0403_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/shinx.glb",
+  "height": 0.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/luxio\\0404 Luxio\\pm0404_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/luxio.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/luxray\\0405 Luxray\\pm0405_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/luxray.glb",
+  "height": 1.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/mareep\\179 Mareep\\pm0179_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/mareep.glb",
+  "height": 0.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/flaaffy\\180 Flaaffy\\pm0180_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/flaaffy.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/ampharos\\181 Ampharos\\pm0181_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/ampharos.glb",
+  "height": 1.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/larvitar\\246 Larvitar\\pm0246_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/larvitar.glb",
+  "height": 0.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/pupitar\\247 Pupitar\\pm0247_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/pupitar.glb",
+  "height": 1.2
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/gible\\0443 Gible\\pm0443_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/gible.glb",
+  "height": 0.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/gabite\\0444 Gabite\\pm0444_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/gabite.glb",
+  "height": 1.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/dratini\\147 Dratini\\pm0147_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/dratini.glb",
+  "height": 1.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/dragonair\\148 Dragonair\\pm0148_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/dragonair.glb",
+  "height": 4.0
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/axew\\0610 Axew\\pm0610_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/axew.glb",
+  "height": 0.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/fraxure\\0611 Fraxure\\pm0611_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/fraxure.glb",
+  "height": 1.0
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/haxorus\\0612 Haxorus\\pm0612_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/haxorus.glb",
+  "height": 1.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/ralts\\0280 Ralts\\pm0280_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/ralts.glb",
+  "height": 0.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/kirlia\\0281 Kirlia\\pm0281_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/kirlia.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/sableye\\0302 Sableye\\pm0302_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/sableye.glb",
+  "height": 0.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/glaceon\\0471 Glaceon\\pm0471_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/glaceon.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/leafeon.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/leafeon.glb",
+  "height": 1.0
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/articuno\\144 Articuno\\pm0144_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/articuno.glb",
+  "height": 1.7
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/moltres\\146 Moltres\\pm0146_00_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/moltres.glb",
+  "height": 2.0
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/lugia\\lugia\\lugia.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/lugia.glb",
+  "height": 5.2
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/giratina\\0487 Giratina\\pm0487_11_00.obj",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/giratina.glb",
+  "height": 4.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/butterfree.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/butterfree.glb",
+  "height": 1.1
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/golem.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/golem.glb",
+  "height": 1.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/rhydon.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/rhydon.glb",
+  "height": 1.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/alakazam.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/alakazam.glb",
+  "height": 1.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/lapras.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/lapras.glb",
+  "height": 2.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/feebas.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/feebas.glb",
+  "height": 0.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/milotic.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/milotic.glb",
+  "height": 6.2
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/magmar.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/magmar.glb",
+  "height": 1.3
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/electabuzz.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/electabuzz.glb",
+  "height": 1.1
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/joltik.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/joltik.glb",
+  "height": 0.1
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/galvantula.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/galvantula.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/beldum.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/beldum.glb",
+  "height": 0.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/metang.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/metang.glb",
+  "height": 1.2
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/geodude.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/geodude.glb",
+  "height": 0.4
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/graveler.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/graveler.glb",
+  "height": 1.0
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/rhyhorn.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/rhyhorn.glb",
+  "height": 1.0
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/abra.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/abra.glb",
+  "height": 0.9
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/kadabra.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/kadabra.glb",
+  "height": 1.3
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/duskull.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/duskull.glb",
+  "height": 0.8
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/dusclops.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/dusclops.glb",
+  "height": 1.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/togepi.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/togepi.glb",
+  "height": 0.3
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/togetic.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/togetic.glb",
+  "height": 0.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/togekiss.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/togekiss.glb",
+  "height": 1.5
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/clefairy.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/clefairy.glb",
+  "height": 0.6
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/clefable.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/clefable.glb",
+  "height": 1.3
+ }
+]

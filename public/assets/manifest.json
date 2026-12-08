@@ -1,10 +1,10 @@
 {
-  "generated": "2026-12-08T15:09:54.279Z",
+  "generated": "2026-12-08T16:17:24.423Z",
   "categories": {
     "pokemon": [
       {
         "path": "/models/pokemon/abra.glb",
-        "fileSizeKB": 11,
+        "fileSizeKB": 18,
         "animations": [],
         "bounds": {
           "width": 0.904,
@@ -24,47 +24,87 @@
       },
       {
         "path": "/models/pokemon/absol.glb",
-        "fileSizeKB": 49,
+        "fileSizeKB": 159,
         "animations": [],
         "bounds": {
-          "width": 0.489,
+          "width": 0.519,
           "height": 1.2,
-          "depth": 1.256,
+          "depth": 1.301,
           "min": [
-            -0.244,
+            -0.26,
             0,
-            -0.628
+            -0.65
           ],
           "max": [
-            0.244,
+            0.26,
             1.2,
-            0.628
+            0.65
           ]
         }
       },
       {
         "path": "/models/pokemon/alakazam.glb",
-        "fileSizeKB": 84,
-        "animations": [],
+        "fileSizeKB": 291,
+        "animations": [
+          "fuudin_10|bd_attack_round|Base Layer",
+          "fuudin_10|bd_attack|Base Layer",
+          "fuudin_10|bd_battle|Base Layer",
+          "fuudin_10|bd_charge|Base Layer",
+          "fuudin_10|bd_confuse|Base Layer",
+          "fuudin_10|bd_damage|Base Layer",
+          "fuudin_10|bd_double|Base Layer",
+          "fuudin_10|bd_endure|Base Layer",
+          "fuudin_10|bd_ev100_runfly|Base Layer",
+          "fuudin_10|bd_ev100_wait00fly|Base Layer",
+          "fuudin_10|bd_ev100_wait02fly|Base Layer",
+          "fuudin_10|bd_ev100_walkfly|Base Layer",
+          "fuudin_10|bd_ev106_fryoff|Base Layer",
+          "fuudin_10|bd_ev106_frystandloop|Base Layer",
+          "fuudin_10|bd_ev106_frystand|Base Layer",
+          "fuudin_10|bd_ev108_backsteploop|Base Layer",
+          "fuudin_10|bd_ev108_backstep|Base Layer",
+          "fuudin_10|bd_ev108_pattack|Base Layer",
+          "fuudin_10|bd_ev108_sugomu|Base Layer",
+          "fuudin_10|bd_ev109_downup|Base Layer",
+          "fuudin_10|bd_ev109_down|Base Layer",
+          "fuudin_10|bd_ev109_kamae|Base Layer",
+          "fuudin_10|bd_fall|Base Layer",
+          "fuudin_10|bd_jump|Base Layer",
+          "fuudin_10|bd_landing|Base Layer",
+          "fuudin_10|bd_letsgo|Base Layer",
+          "fuudin_10|bd_push|Base Layer",
+          "fuudin_10|bd_round|Base Layer",
+          "fuudin_10|bd_run|Base Layer",
+          "fuudin_10|bd_sleeploop|Base Layer",
+          "fuudin_10|bd_sleep|Base Layer",
+          "fuudin_10|bd_speak|Base Layer",
+          "fuudin_10|bd_special|Base Layer",
+          "fuudin_10|bd_swell|Base Layer",
+          "fuudin_10|bd_throw|Base Layer",
+          "fuudin_10|bd_victory|Base Layer",
+          "fuudin_10|bd_wait00|Base Layer",
+          "fuudin_10|bd_wait02|Base Layer",
+          "fuudin_10|bd_walk|Base Layer"
+        ],
         "bounds": {
-          "width": 4.636,
+          "width": 2.322,
           "height": 1.5,
-          "depth": 2.995,
+          "depth": 0.751,
           "min": [
-            -2.318,
+            -1.161,
             0,
-            -1.498
+            -0.376
           ],
           "max": [
-            2.318,
+            1.161,
             1.5,
-            1.498
+            0.376
           ]
         }
       },
       {
         "path": "/models/pokemon/ampharos.glb",
-        "fileSizeKB": 85,
+        "fileSizeKB": 104,
         "animations": [],
         "bounds": {
           "width": 0.974,
@@ -84,7 +124,7 @@
       },
       {
         "path": "/models/pokemon/arcanine.glb",
-        "fileSizeKB": 203,
+        "fileSizeKB": 231,
         "animations": [],
         "bounds": {
           "width": 1.066,
@@ -104,7 +144,7 @@
       },
       {
         "path": "/models/pokemon/articuno.glb",
-        "fileSizeKB": 141,
+        "fileSizeKB": 173,
         "animations": [],
         "bounds": {
           "width": 1.645,
@@ -124,7 +164,7 @@
       },
       {
         "path": "/models/pokemon/axew.glb",
-        "fileSizeKB": 52,
+        "fileSizeKB": 66,
         "animations": [],
         "bounds": {
           "width": 0.363,
@@ -144,47 +184,47 @@
       },
       {
         "path": "/models/pokemon/bayleef.glb",
-        "fileSizeKB": 83,
+        "fileSizeKB": 131,
         "animations": [],
         "bounds": {
-          "width": 0.737,
+          "width": 0.725,
           "height": 1.2,
-          "depth": 1.22,
+          "depth": 1.181,
           "min": [
-            -0.369,
+            -0.363,
             0,
-            -0.61
+            -0.59
           ],
           "max": [
-            0.369,
+            0.363,
             1.2,
-            0.61
+            0.59
           ]
         }
       },
       {
         "path": "/models/pokemon/beldum.glb",
-        "fileSizeKB": 9,
+        "fileSizeKB": 14,
         "animations": [],
         "bounds": {
-          "width": 0.592,
+          "width": 0.25,
           "height": 0.6,
-          "depth": 1.421,
+          "depth": 0.253,
           "min": [
-            -0.296,
+            -0.125,
             0,
-            -0.711
+            -0.127
           ],
           "max": [
-            0.296,
+            0.125,
             0.6,
-            0.711
+            0.127
           ]
         }
       },
       {
         "path": "/models/pokemon/blastoise.glb",
-        "fileSizeKB": 177,
+        "fileSizeKB": 274,
         "animations": [],
         "bounds": {
           "width": 1,
@@ -204,27 +244,27 @@
       },
       {
         "path": "/models/pokemon/blaziken.glb",
-        "fileSizeKB": 139,
+        "fileSizeKB": 218,
         "animations": [],
         "bounds": {
-          "width": 4.433,
+          "width": 1.913,
           "height": 1.9,
-          "depth": 4.402,
+          "depth": 0.82,
           "min": [
-            -2.216,
+            -0.957,
             0,
-            -2.201
+            -0.41
           ],
           "max": [
-            2.216,
+            0.957,
             1.9,
-            2.201
+            0.41
           ]
         }
       },
       {
         "path": "/models/pokemon/breloom.glb",
-        "fileSizeKB": 92,
+        "fileSizeKB": 112,
         "animations": [],
         "bounds": {
           "width": 0.647,
@@ -244,7 +284,7 @@
       },
       {
         "path": "/models/pokemon/buizel.glb",
-        "fileSizeKB": 217,
+        "fileSizeKB": 234,
         "animations": [],
         "bounds": {
           "width": 0.45,
@@ -264,7 +304,7 @@
       },
       {
         "path": "/models/pokemon/bulbasaur.glb",
-        "fileSizeKB": 96,
+        "fileSizeKB": 367,
         "animations": [],
         "bounds": {
           "width": 0.263,
@@ -284,59 +324,78 @@
       },
       {
         "path": "/models/pokemon/butterfree.glb",
-        "fileSizeKB": 77,
-        "animations": [],
+        "fileSizeKB": 125,
+        "animations": [
+          "batafurii_10|bd_battle|Base Layer",
+          "batafurii_10|bd_confuse|Base Layer",
+          "batafurii_10|bd_damage|Base Layer",
+          "batafurii_10|bd_ev101_asery|Base Layer",
+          "batafurii_10|bd_ev101_orooro|Base Layer",
+          "batafurii_10|bd_pull|Base Layer",
+          "batafurii_10|bd_push|Base Layer",
+          "batafurii_10|bd_run|Base Layer",
+          "batafurii_10|bd_sleeploop|Base Layer",
+          "batafurii_10|bd_sleep|Base Layer",
+          "batafurii_10|bd_throw|Base Layer",
+          "batafurii_10|bd_victory|Base Layer",
+          "batafurii_10|bd_wait00|Base Layer",
+          "batafurii_10|bd_wait02|Base Layer",
+          "batafurii_10|bd_walk|Base Layer"
+        ],
         "bounds": {
-          "width": 4.186,
+          "width": 1.376,
           "height": 1.1,
-          "depth": 3.346,
+          "depth": 0.362,
           "min": [
-            -2.093,
+            -0.688,
             0,
-            -1.673
+            -0.181
           ],
           "max": [
-            2.093,
+            0.688,
             1.1,
-            1.673
+            0.181
           ]
         }
       },
       {
         "path": "/models/pokemon/caterpie.glb",
-        "fileSizeKB": 11,
+        "fileSizeKB": 50,
         "animations": [],
         "bounds": {
-          "width": 0.061,
+          "width": 0.099,
           "height": 0.3,
-          "depth": 0.079,
+          "depth": 0.119,
           "min": [
-            -0.03,
+            -0.05,
             0,
-            -0.04
+            -0.059
           ],
           "max": [
-            0.03,
+            0.05,
             0.3,
-            0.04
+            0.059
           ]
         }
       },
       {
         "path": "/models/pokemon/ceruledge.glb",
-        "fileSizeKB": 347,
-        "animations": [],
+        "fileSizeKB": 529,
+        "animations": [
+          "Armature|Armature|Armature|ani_idle_lob_093701|Base Layer",
+          "Armature|Armature|Armature|ani_touch_lob_093701|Base Layer"
+        ],
         "bounds": {
-          "width": 1.046,
+          "width": 1.584,
           "height": 1.6,
           "depth": 0.774,
           "min": [
-            -0.523,
+            -0.792,
             0,
             -0.387
           ],
           "max": [
-            0.523,
+            0.792,
             1.6,
             0.387
           ]
@@ -344,7 +403,7 @@
       },
       {
         "path": "/models/pokemon/charizard.glb",
-        "fileSizeKB": 96,
+        "fileSizeKB": 148,
         "animations": [],
         "bounds": {
           "width": 2.609,
@@ -364,7 +423,7 @@
       },
       {
         "path": "/models/pokemon/charmander.glb",
-        "fileSizeKB": 42,
+        "fileSizeKB": 64,
         "animations": [],
         "bounds": {
           "width": 0.534,
@@ -384,7 +443,7 @@
       },
       {
         "path": "/models/pokemon/charmeleon.glb",
-        "fileSizeKB": 60,
+        "fileSizeKB": 80,
         "animations": [],
         "bounds": {
           "width": 1.074,
@@ -404,27 +463,27 @@
       },
       {
         "path": "/models/pokemon/chikorita.glb",
-        "fileSizeKB": 47,
+        "fileSizeKB": 98,
         "animations": [],
         "bounds": {
-          "width": 4.567,
+          "width": 2.021,
           "height": 0.9,
-          "depth": 2.034,
+          "depth": 0.398,
           "min": [
-            -2.283,
+            -1.01,
             0,
-            -1.017
+            -0.199
           ],
           "max": [
-            2.283,
+            1.01,
             0.9,
-            1.017
+            0.199
           ]
         }
       },
       {
         "path": "/models/pokemon/chimchar.glb",
-        "fileSizeKB": 117,
+        "fileSizeKB": 171,
         "animations": [],
         "bounds": {
           "width": 0.497,
@@ -444,27 +503,27 @@
       },
       {
         "path": "/models/pokemon/cinderace.glb",
-        "fileSizeKB": 181,
+        "fileSizeKB": 260,
         "animations": [],
         "bounds": {
-          "width": 0.725,
-          "height": 1.4,
-          "depth": 0.777,
+          "width": 0.79,
+          "height": 1.525,
+          "depth": 0.846,
           "min": [
-            -0.362,
+            -0.395,
             0,
-            -0.388
+            -0.423
           ],
           "max": [
-            0.362,
-            1.4,
-            0.388
+            0.395,
+            1.525,
+            0.423
           ]
         }
       },
       {
         "path": "/models/pokemon/clefable.glb",
-        "fileSizeKB": 12,
+        "fileSizeKB": 20,
         "animations": [],
         "bounds": {
           "width": 1.698,
@@ -484,7 +543,7 @@
       },
       {
         "path": "/models/pokemon/clefairy.glb",
-        "fileSizeKB": 13,
+        "fileSizeKB": 20,
         "animations": [],
         "bounds": {
           "width": 0.603,
@@ -504,7 +563,7 @@
       },
       {
         "path": "/models/pokemon/combusken.glb",
-        "fileSizeKB": 89,
+        "fileSizeKB": 158,
         "animations": [],
         "bounds": {
           "width": 0.848,
@@ -524,7 +583,7 @@
       },
       {
         "path": "/models/pokemon/cyndaquil.glb",
-        "fileSizeKB": 74,
+        "fileSizeKB": 91,
         "animations": [],
         "bounds": {
           "width": 0.473,
@@ -544,7 +603,7 @@
       },
       {
         "path": "/models/pokemon/dartrix.glb",
-        "fileSizeKB": 103,
+        "fileSizeKB": 142,
         "animations": [],
         "bounds": {
           "width": 1.407,
@@ -564,7 +623,7 @@
       },
       {
         "path": "/models/pokemon/decidueye.glb",
-        "fileSizeKB": 145,
+        "fileSizeKB": 204,
         "animations": [],
         "bounds": {
           "width": 2.838,
@@ -584,7 +643,7 @@
       },
       {
         "path": "/models/pokemon/dragonair.glb",
-        "fileSizeKB": 54,
+        "fileSizeKB": 69,
         "animations": [],
         "bounds": {
           "width": 0.391,
@@ -604,7 +663,7 @@
       },
       {
         "path": "/models/pokemon/dragonite.glb",
-        "fileSizeKB": 90,
+        "fileSizeKB": 118,
         "animations": [],
         "bounds": {
           "width": 1.861,
@@ -624,7 +683,7 @@
       },
       {
         "path": "/models/pokemon/dratini.glb",
-        "fileSizeKB": 32,
+        "fileSizeKB": 44,
         "animations": [],
         "bounds": {
           "width": 0.307,
@@ -644,7 +703,7 @@
       },
       {
         "path": "/models/pokemon/dusclops.glb",
-        "fileSizeKB": 12,
+        "fileSizeKB": 18,
         "animations": [],
         "bounds": {
           "width": 1.887,
@@ -664,7 +723,7 @@
       },
       {
         "path": "/models/pokemon/duskull.glb",
-        "fileSizeKB": 8,
+        "fileSizeKB": 14,
         "animations": [],
         "bounds": {
           "width": 1.186,
@@ -684,7 +743,7 @@
       },
       {
         "path": "/models/pokemon/eevee.glb",
-        "fileSizeKB": 73,
+        "fileSizeKB": 100,
         "animations": [],
         "bounds": {
           "width": 0.358,
@@ -704,7 +763,7 @@
       },
       {
         "path": "/models/pokemon/electabuzz.glb",
-        "fileSizeKB": 14,
+        "fileSizeKB": 21,
         "animations": [],
         "bounds": {
           "width": 1.76,
@@ -724,7 +783,7 @@
       },
       {
         "path": "/models/pokemon/empoleon.glb",
-        "fileSizeKB": 83,
+        "fileSizeKB": 153,
         "animations": [],
         "bounds": {
           "width": 1.58,
@@ -744,7 +803,7 @@
       },
       {
         "path": "/models/pokemon/espeon.glb",
-        "fileSizeKB": 141,
+        "fileSizeKB": 165,
         "animations": [],
         "bounds": {
           "width": 0.801,
@@ -764,27 +823,27 @@
       },
       {
         "path": "/models/pokemon/feebas.glb",
-        "fileSizeKB": 12,
+        "fileSizeKB": 18,
         "animations": [],
         "bounds": {
-          "width": 0.499,
-          "height": 0.6,
-          "depth": 0.683,
+          "width": 0.438,
+          "height": 0.527,
+          "depth": 0.6,
           "min": [
-            -0.249,
+            -0.219,
             0,
-            -0.342
+            -0.3
           ],
           "max": [
-            0.249,
-            0.6,
-            0.342
+            0.219,
+            0.527,
+            0.3
           ]
         }
       },
       {
         "path": "/models/pokemon/flaaffy.glb",
-        "fileSizeKB": 85,
+        "fileSizeKB": 108,
         "animations": [],
         "bounds": {
           "width": 0.519,
@@ -804,7 +863,7 @@
       },
       {
         "path": "/models/pokemon/flareon.glb",
-        "fileSizeKB": 148,
+        "fileSizeKB": 177,
         "animations": [],
         "bounds": {
           "width": 0.717,
@@ -824,7 +883,7 @@
       },
       {
         "path": "/models/pokemon/floatzel.glb",
-        "fileSizeKB": 175,
+        "fileSizeKB": 202,
         "animations": [],
         "bounds": {
           "width": 0.877,
@@ -844,7 +903,7 @@
       },
       {
         "path": "/models/pokemon/fraxure.glb",
-        "fileSizeKB": 66,
+        "fileSizeKB": 84,
         "animations": [],
         "bounds": {
           "width": 1.134,
@@ -864,7 +923,7 @@
       },
       {
         "path": "/models/pokemon/froakie.glb",
-        "fileSizeKB": 74,
+        "fileSizeKB": 105,
         "animations": [],
         "bounds": {
           "width": 0.299,
@@ -884,7 +943,7 @@
       },
       {
         "path": "/models/pokemon/frogadier.glb",
-        "fileSizeKB": 87,
+        "fileSizeKB": 119,
         "animations": [],
         "bounds": {
           "width": 0.853,
@@ -904,7 +963,7 @@
       },
       {
         "path": "/models/pokemon/gabite.glb",
-        "fileSizeKB": 122,
+        "fileSizeKB": 142,
         "animations": [],
         "bounds": {
           "width": 1.987,
@@ -924,7 +983,7 @@
       },
       {
         "path": "/models/pokemon/galvantula.glb",
-        "fileSizeKB": 13,
+        "fileSizeKB": 19,
         "animations": [],
         "bounds": {
           "width": 1.558,
@@ -944,7 +1003,7 @@
       },
       {
         "path": "/models/pokemon/garchomp.glb",
-        "fileSizeKB": 103,
+        "fileSizeKB": 124,
         "animations": [],
         "bounds": {
           "width": 1.838,
@@ -964,7 +1023,7 @@
       },
       {
         "path": "/models/pokemon/gardevoir.glb",
-        "fileSizeKB": 89,
+        "fileSizeKB": 122,
         "animations": [],
         "bounds": {
           "width": 1.328,
@@ -984,27 +1043,27 @@
       },
       {
         "path": "/models/pokemon/gastly.glb",
-        "fileSizeKB": 39,
+        "fileSizeKB": 45,
         "animations": [],
         "bounds": {
-          "width": 1.416,
-          "height": 1.3,
-          "depth": 1.487,
+          "width": 1.922,
+          "height": 1.764,
+          "depth": 2.018,
           "min": [
-            -0.708,
+            -0.961,
             0,
-            -0.743
+            -1.009
           ],
           "max": [
-            0.708,
-            1.3,
-            0.743
+            0.961,
+            1.764,
+            1.009
           ]
         }
       },
       {
         "path": "/models/pokemon/gengar.glb",
-        "fileSizeKB": 53,
+        "fileSizeKB": 78,
         "animations": [],
         "bounds": {
           "width": 1.956,
@@ -1024,7 +1083,7 @@
       },
       {
         "path": "/models/pokemon/geodude.glb",
-        "fileSizeKB": 12,
+        "fileSizeKB": 19,
         "animations": [],
         "bounds": {
           "width": 1.884,
@@ -1044,7 +1103,7 @@
       },
       {
         "path": "/models/pokemon/gible.glb",
-        "fileSizeKB": 50,
+        "fileSizeKB": 64,
         "animations": [],
         "bounds": {
           "width": 0.752,
@@ -1064,7 +1123,7 @@
       },
       {
         "path": "/models/pokemon/giratina.glb",
-        "fileSizeKB": 130,
+        "fileSizeKB": 175,
         "animations": [],
         "bounds": {
           "width": 2.955,
@@ -1084,7 +1143,7 @@
       },
       {
         "path": "/models/pokemon/glaceon.glb",
-        "fileSizeKB": 67,
+        "fileSizeKB": 90,
         "animations": [],
         "bounds": {
           "width": 0.611,
@@ -1104,7 +1163,7 @@
       },
       {
         "path": "/models/pokemon/golduck.glb",
-        "fileSizeKB": 120,
+        "fileSizeKB": 149,
         "animations": [],
         "bounds": {
           "width": 2.069,
@@ -1124,27 +1183,55 @@
       },
       {
         "path": "/models/pokemon/golem.glb",
-        "fileSizeKB": 73,
-        "animations": [],
+        "fileSizeKB": 216,
+        "animations": [
+          "goroonya_10|bd_attack_round|Base Layer",
+          "goroonya_10|bd_attack|Base Layer",
+          "goroonya_10|bd_battle|Base Layer",
+          "goroonya_10|bd_charge|Base Layer",
+          "goroonya_10|bd_damage|Base Layer",
+          "goroonya_10|bd_double|Base Layer",
+          "goroonya_10|bd_endure|Base Layer",
+          "goroonya_10|bd_ev109_downloop|Base Layer",
+          "goroonya_10|bd_ev109_downup|Base Layer",
+          "goroonya_10|bd_fall|Base Layer",
+          "goroonya_10|bd_jump|Base Layer",
+          "goroonya_10|bd_landing|Base Layer",
+          "goroonya_10|bd_letsgo|Base Layer",
+          "goroonya_10|bd_pull|Base Layer",
+          "goroonya_10|bd_push|Base Layer",
+          "goroonya_10|bd_round|Base Layer",
+          "goroonya_10|bd_run|Base Layer",
+          "goroonya_10|bd_sleeploop|Base Layer",
+          "goroonya_10|bd_sleep|Base Layer",
+          "goroonya_10|bd_speak|Base Layer",
+          "goroonya_10|bd_special|Base Layer",
+          "goroonya_10|bd_swell|Base Layer",
+          "goroonya_10|bd_throw|Base Layer",
+          "goroonya_10|bd_victory|Base Layer",
+          "goroonya_10|bd_wait00|Base Layer",
+          "goroonya_10|bd_wait02|Base Layer",
+          "goroonya_10|bd_walk|Base Layer"
+        ],
         "bounds": {
-          "width": 2.094,
+          "width": 2.317,
           "height": 1.4,
-          "depth": 1.265,
+          "depth": 1.549,
           "min": [
-            -1.047,
+            -1.158,
             0,
-            -0.633
+            -0.775
           ],
           "max": [
-            1.047,
+            1.158,
             1.4,
-            0.633
+            0.775
           ]
         }
       },
       {
         "path": "/models/pokemon/graveler.glb",
-        "fileSizeKB": 13,
+        "fileSizeKB": 20,
         "animations": [],
         "bounds": {
           "width": 2.588,
@@ -1164,7 +1251,7 @@
       },
       {
         "path": "/models/pokemon/greninja.glb",
-        "fileSizeKB": 119,
+        "fileSizeKB": 152,
         "animations": [],
         "bounds": {
           "width": 1.726,
@@ -1184,7 +1271,7 @@
       },
       {
         "path": "/models/pokemon/grotle.glb",
-        "fileSizeKB": 147,
+        "fileSizeKB": 216,
         "animations": [],
         "bounds": {
           "width": 1.169,
@@ -1204,7 +1291,7 @@
       },
       {
         "path": "/models/pokemon/grovyle.glb",
-        "fileSizeKB": 85,
+        "fileSizeKB": 148,
         "animations": [],
         "bounds": {
           "width": 0.661,
@@ -1224,7 +1311,7 @@
       },
       {
         "path": "/models/pokemon/growlithe.glb",
-        "fileSizeKB": 156,
+        "fileSizeKB": 182,
         "animations": [],
         "bounds": {
           "width": 0.327,
@@ -1244,27 +1331,27 @@
       },
       {
         "path": "/models/pokemon/gyarados.glb",
-        "fileSizeKB": 149,
+        "fileSizeKB": 171,
         "animations": [],
         "bounds": {
-          "width": 4.892,
-          "height": 6.5,
-          "depth": 12.416,
+          "width": 2.561,
+          "height": 3.403,
+          "depth": 6.5,
           "min": [
-            -2.446,
+            -1.28,
             0,
-            -6.208
+            -3.25
           ],
           "max": [
-            2.446,
-            6.5,
-            6.208
+            1.28,
+            3.403,
+            3.25
           ]
         }
       },
       {
         "path": "/models/pokemon/haunter.glb",
-        "fileSizeKB": 43,
+        "fileSizeKB": 67,
         "animations": [],
         "bounds": {
           "width": 1.867,
@@ -1284,7 +1371,7 @@
       },
       {
         "path": "/models/pokemon/haxorus.glb",
-        "fileSizeKB": 135,
+        "fileSizeKB": 156,
         "animations": [],
         "bounds": {
           "width": 1.604,
@@ -1304,7 +1391,7 @@
       },
       {
         "path": "/models/pokemon/heracross.glb",
-        "fileSizeKB": 79,
+        "fileSizeKB": 100,
         "animations": [],
         "bounds": {
           "width": 2.164,
@@ -1324,7 +1411,7 @@
       },
       {
         "path": "/models/pokemon/houndoom.glb",
-        "fileSizeKB": 90,
+        "fileSizeKB": 114,
         "animations": [],
         "bounds": {
           "width": 0.595,
@@ -1344,7 +1431,7 @@
       },
       {
         "path": "/models/pokemon/houndour.glb",
-        "fileSizeKB": 109,
+        "fileSizeKB": 125,
         "animations": [],
         "bounds": {
           "width": 0.268,
@@ -1364,47 +1451,47 @@
       },
       {
         "path": "/models/pokemon/infernape.glb",
-        "fileSizeKB": 181,
+        "fileSizeKB": 254,
         "animations": [],
         "bounds": {
-          "width": 1.361,
-          "height": 1.2,
-          "depth": 1.048,
+          "width": 1.808,
+          "height": 1.392,
+          "depth": 1.593,
           "min": [
-            -0.681,
+            -0.904,
             0,
-            -0.524
+            -0.797
           ],
           "max": [
-            0.681,
-            1.2,
-            0.524
+            0.904,
+            1.392,
+            0.797
           ]
         }
       },
       {
         "path": "/models/pokemon/ivysaur.glb",
-        "fileSizeKB": 107,
+        "fileSizeKB": 193,
         "animations": [],
         "bounds": {
-          "width": 1.002,
+          "width": 1.303,
           "height": 1,
-          "depth": 0.768,
+          "depth": 1.301,
           "min": [
-            -0.501,
+            -0.652,
             0,
-            -0.384
+            -0.651
           ],
           "max": [
-            0.501,
+            0.652,
             1,
-            0.384
+            0.651
           ]
         }
       },
       {
         "path": "/models/pokemon/jolteon.glb",
-        "fileSizeKB": 118,
+        "fileSizeKB": 143,
         "animations": [],
         "bounds": {
           "width": 0.492,
@@ -1424,7 +1511,7 @@
       },
       {
         "path": "/models/pokemon/joltik.glb",
-        "fileSizeKB": 12,
+        "fileSizeKB": 19,
         "animations": [],
         "bounds": {
           "width": 0.144,
@@ -1444,7 +1531,7 @@
       },
       {
         "path": "/models/pokemon/kadabra.glb",
-        "fileSizeKB": 14,
+        "fileSizeKB": 22,
         "animations": [],
         "bounds": {
           "width": 2.032,
@@ -1464,7 +1551,7 @@
       },
       {
         "path": "/models/pokemon/kirlia.glb",
-        "fileSizeKB": 58,
+        "fileSizeKB": 80,
         "animations": [],
         "bounds": {
           "width": 0.689,
@@ -1484,7 +1571,7 @@
       },
       {
         "path": "/models/pokemon/lapras.glb",
-        "fileSizeKB": 15,
+        "fileSizeKB": 22,
         "animations": [],
         "bounds": {
           "width": 3.066,
@@ -1504,7 +1591,7 @@
       },
       {
         "path": "/models/pokemon/larvitar.glb",
-        "fileSizeKB": 71,
+        "fileSizeKB": 88,
         "animations": [],
         "bounds": {
           "width": 0.423,
@@ -1524,27 +1611,27 @@
       },
       {
         "path": "/models/pokemon/leafeon.glb",
-        "fileSizeKB": 171,
+        "fileSizeKB": 174,
         "animations": [],
         "bounds": {
-          "width": 0.538,
+          "width": 0.317,
           "height": 1,
-          "depth": 1.758,
+          "depth": 0.588,
           "min": [
-            -0.269,
+            -0.159,
             0,
-            -0.879
+            -0.294
           ],
           "max": [
-            0.269,
+            0.159,
             1,
-            0.879
+            0.294
           ]
         }
       },
       {
         "path": "/models/pokemon/lucario.glb",
-        "fileSizeKB": 95,
+        "fileSizeKB": 121,
         "animations": [],
         "bounds": {
           "width": 1.008,
@@ -1564,7 +1651,7 @@
       },
       {
         "path": "/models/pokemon/lugia.glb",
-        "fileSizeKB": 62,
+        "fileSizeKB": 104,
         "animations": [],
         "bounds": {
           "width": 9.705,
@@ -1584,7 +1671,7 @@
       },
       {
         "path": "/models/pokemon/luxio.glb",
-        "fileSizeKB": 149,
+        "fileSizeKB": 184,
         "animations": [],
         "bounds": {
           "width": 0.731,
@@ -1604,7 +1691,7 @@
       },
       {
         "path": "/models/pokemon/luxray.glb",
-        "fileSizeKB": 163,
+        "fileSizeKB": 201,
         "animations": [],
         "bounds": {
           "width": 0.838,
@@ -1624,8 +1711,44 @@
       },
       {
         "path": "/models/pokemon/machamp.glb",
-        "fileSizeKB": 131,
-        "animations": [],
+        "fileSizeKB": 1951,
+        "animations": [
+          "Armature|Armature|Armature|ani_atk1_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_atk2_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_atk3_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_back_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_born_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_dead_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_idle_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_idle_lob_006803|Base Layer",
+          "Armature|Armature|Armature|ani_idlefortl_lob_006803|Base Layer",
+          "Armature|Armature|Armature|ani_run_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_score_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_scoreidle_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_show01_lob_006803|Base Layer",
+          "Armature|Armature|Armature|ani_show02_lob_006803|Base Layer",
+          "Armature|Armature|Armature|ani_show03_lob_006803|Base Layer",
+          "Armature|Armature|Armature|ani_show04_lob_006803|Base Layer",
+          "Armature|Armature|Armature|ani_show05_lob_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell1_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell1a1_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell1a1runf_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell1a2_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell1b_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell2a2_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell2b1_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell2b2_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell2b3_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell2b3a_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell2b4_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spell2b5_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spellg1_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spellg21_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spellg2_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_spellg3_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_stun_bat_006803|Base Layer",
+          "Armature|Armature|Armature|ani_touch_lob_006803|Base Layer"
+        ],
         "bounds": {
           "width": 2.37,
           "height": 1.6,
@@ -1644,47 +1767,47 @@
       },
       {
         "path": "/models/pokemon/magikarp.glb",
-        "fileSizeKB": 59,
+        "fileSizeKB": 72,
         "animations": [],
         "bounds": {
-          "width": 1.4,
-          "height": 0.9,
-          "depth": 0.944,
+          "width": 0.9,
+          "height": 0.579,
+          "depth": 0.607,
           "min": [
-            -0.7,
+            -0.45,
             0,
-            -0.472
+            -0.304
           ],
           "max": [
-            0.7,
-            0.9,
-            0.472
+            0.45,
+            0.579,
+            0.304
           ]
         }
       },
       {
         "path": "/models/pokemon/magmar.glb",
-        "fileSizeKB": 25,
+        "fileSizeKB": 32,
         "animations": [],
         "bounds": {
           "width": 1.647,
           "height": 1.3,
-          "depth": 0.953,
+          "depth": 0.952,
           "min": [
             -0.823,
             0,
-            -0.477
+            -0.476
           ],
           "max": [
             0.823,
             1.3,
-            0.477
+            0.476
           ]
         }
       },
       {
         "path": "/models/pokemon/mareep.glb",
-        "fileSizeKB": 74,
+        "fileSizeKB": 97,
         "animations": [],
         "bounds": {
           "width": 0.53,
@@ -1704,7 +1827,7 @@
       },
       {
         "path": "/models/pokemon/marshtomp.glb",
-        "fileSizeKB": 46,
+        "fileSizeKB": 118,
         "animations": [],
         "bounds": {
           "width": 0.701,
@@ -1724,7 +1847,7 @@
       },
       {
         "path": "/models/pokemon/meganium.glb",
-        "fileSizeKB": 109,
+        "fileSizeKB": 174,
         "animations": [],
         "bounds": {
           "width": 0.714,
@@ -1744,8 +1867,27 @@
       },
       {
         "path": "/models/pokemon/metagross.glb",
-        "fileSizeKB": 199,
-        "animations": [],
+        "fileSizeKB": 713,
+        "animations": [
+          "Armature|Armature|ani_goback_bat_037606",
+          "Armature|Armature|ani_idle_bat_037606",
+          "Armature|Armature|ani_idle_lob_037606",
+          "Armature|Armature|ani_score_bat_037606",
+          "Armature|Armature|ani_show_lob_037606",
+          "Armature|Armature|ani_spell1a2_bat_037606",
+          "Armature|Armature|ani_spell1a3_bat_037606",
+          "Armature|Armature|ani_spell1b_bat_037606",
+          "Armature|Armature|ani_spell2a1_bat_037606",
+          "Armature|Armature|ani_spell2a2_bat_037606",
+          "Armature|Armature|ani_spell2b1_bat_037606",
+          "Armature|Armature|ani_spell2b1a1_bat_037606",
+          "Armature|Armature|ani_spell2b1b_bat_037606",
+          "Armature|Armature|ani_spell2b2_bat_037606",
+          "Armature|Armature|ani_spell2b3_bat_037606",
+          "Armature|Armature|ani_spell2b_bat_037606",
+          "Armature|Armature|ani_spell2bstun_bat_037606",
+          "Armature|Armature|ani_touch_lob_037606"
+        ],
         "bounds": {
           "width": 2.583,
           "height": 1.6,
@@ -1764,7 +1906,7 @@
       },
       {
         "path": "/models/pokemon/metang.glb",
-        "fileSizeKB": 11,
+        "fileSizeKB": 17,
         "animations": [],
         "bounds": {
           "width": 2.169,
@@ -1784,27 +1926,27 @@
       },
       {
         "path": "/models/pokemon/metapod.glb",
-        "fileSizeKB": 7,
+        "fileSizeKB": 44,
         "animations": [],
         "bounds": {
-          "width": 0.042,
+          "width": 0.348,
           "height": 0.7,
-          "depth": 2.263,
+          "depth": 0.853,
           "min": [
-            -0.021,
+            -0.174,
             0,
-            -1.132
+            -0.426
           ],
           "max": [
-            0.021,
+            0.174,
             0.7,
-            1.132
+            0.426
           ]
         }
       },
       {
         "path": "/models/pokemon/mewtwo.glb",
-        "fileSizeKB": 76,
+        "fileSizeKB": 110,
         "animations": [],
         "bounds": {
           "width": 1.187,
@@ -1824,7 +1966,7 @@
       },
       {
         "path": "/models/pokemon/milotic.glb",
-        "fileSizeKB": 16,
+        "fileSizeKB": 24,
         "animations": [],
         "bounds": {
           "width": 1.296,
@@ -1844,7 +1986,7 @@
       },
       {
         "path": "/models/pokemon/mimikyu.glb",
-        "fileSizeKB": 220,
+        "fileSizeKB": 258,
         "animations": [],
         "bounds": {
           "width": 0.756,
@@ -1864,47 +2006,47 @@
       },
       {
         "path": "/models/pokemon/moltres.glb",
-        "fileSizeKB": 138,
+        "fileSizeKB": 186,
         "animations": [],
         "bounds": {
-          "width": 2.854,
-          "height": 2,
-          "depth": 1.597,
+          "width": 3.691,
+          "height": 2.587,
+          "depth": 2.065,
           "min": [
-            -1.427,
+            -1.845,
             0,
-            -0.798
+            -1.033
           ],
           "max": [
-            1.427,
-            2,
-            0.798
+            1.845,
+            2.587,
+            1.033
           ]
         }
       },
       {
         "path": "/models/pokemon/monferno.glb",
-        "fileSizeKB": 93,
+        "fileSizeKB": 174,
         "animations": [],
         "bounds": {
-          "width": 0.661,
+          "width": 1.214,
           "height": 0.9,
-          "depth": 0.49,
+          "depth": 1.653,
           "min": [
-            -0.33,
+            -0.607,
             0,
-            -0.245
+            -0.826
           ],
           "max": [
-            0.33,
+            0.607,
             0.9,
-            0.245
+            0.826
           ]
         }
       },
       {
         "path": "/models/pokemon/mudkip.glb",
-        "fileSizeKB": 43,
+        "fileSizeKB": 109,
         "animations": [],
         "bounds": {
           "width": 0.283,
@@ -1924,7 +2066,7 @@
       },
       {
         "path": "/models/pokemon/pichu.glb",
-        "fileSizeKB": 79,
+        "fileSizeKB": 92,
         "animations": [],
         "bounds": {
           "width": 0.281,
@@ -1944,7 +2086,7 @@
       },
       {
         "path": "/models/pokemon/pikachu.glb",
-        "fileSizeKB": 196,
+        "fileSizeKB": 221,
         "animations": [],
         "bounds": {
           "width": 0.266,
@@ -1964,7 +2106,7 @@
       },
       {
         "path": "/models/pokemon/piplup.glb",
-        "fileSizeKB": 113,
+        "fileSizeKB": 157,
         "animations": [],
         "bounds": {
           "width": 0.369,
@@ -1984,7 +2126,7 @@
       },
       {
         "path": "/models/pokemon/prinplup.glb",
-        "fileSizeKB": 100,
+        "fileSizeKB": 161,
         "animations": [],
         "bounds": {
           "width": 0.79,
@@ -2004,7 +2146,7 @@
       },
       {
         "path": "/models/pokemon/psyduck.glb",
-        "fileSizeKB": 78,
+        "fileSizeKB": 95,
         "animations": [],
         "bounds": {
           "width": 0.88,
@@ -2024,7 +2166,7 @@
       },
       {
         "path": "/models/pokemon/pupitar.glb",
-        "fileSizeKB": 51,
+        "fileSizeKB": 57,
         "animations": [],
         "bounds": {
           "width": 1.01,
@@ -2044,7 +2186,7 @@
       },
       {
         "path": "/models/pokemon/quilava.glb",
-        "fileSizeKB": 92,
+        "fileSizeKB": 112,
         "animations": [],
         "bounds": {
           "width": 0.715,
@@ -2064,7 +2206,7 @@
       },
       {
         "path": "/models/pokemon/raboot.glb",
-        "fileSizeKB": 137,
+        "fileSizeKB": 199,
         "animations": [],
         "bounds": {
           "width": 0.645,
@@ -2084,7 +2226,7 @@
       },
       {
         "path": "/models/pokemon/raichu.glb",
-        "fileSizeKB": 128,
+        "fileSizeKB": 149,
         "animations": [],
         "bounds": {
           "width": 0.507,
@@ -2104,7 +2246,7 @@
       },
       {
         "path": "/models/pokemon/ralts.glb",
-        "fileSizeKB": 51,
+        "fileSizeKB": 65,
         "animations": [],
         "bounds": {
           "width": 0.289,
@@ -2124,7 +2266,7 @@
       },
       {
         "path": "/models/pokemon/rayquaza.glb",
-        "fileSizeKB": 106,
+        "fileSizeKB": 126,
         "animations": [],
         "bounds": {
           "width": 1.726,
@@ -2144,8 +2286,24 @@
       },
       {
         "path": "/models/pokemon/rhydon.glb",
-        "fileSizeKB": 73,
-        "animations": [],
+        "fileSizeKB": 166,
+        "animations": [
+          "Armature|bd_attack|Base Layer",
+          "Armature|bd_charge|Base Layer",
+          "Armature|bd_confuse|Base Layer",
+          "Armature|bd_damage|Base Layer",
+          "Armature|bd_endure|Base Layer",
+          "Armature|bd_ev100_letsgoloop|Base Layer",
+          "Armature|bd_fall|Base Layer",
+          "Armature|bd_jump|Base Layer",
+          "Armature|bd_letsgo|Base Layer",
+          "Armature|bd_round|Base Layer",
+          "Armature|bd_run|Base Layer",
+          "Armature|bd_special|Base Layer",
+          "Armature|bd_throw|Base Layer",
+          "Armature|bd_victory|Base Layer",
+          "Armature|bd_walk|Base Layer"
+        ],
         "bounds": {
           "width": 2.378,
           "height": 1.9,
@@ -2164,7 +2322,7 @@
       },
       {
         "path": "/models/pokemon/rhyhorn.glb",
-        "fileSizeKB": 12,
+        "fileSizeKB": 18,
         "animations": [],
         "bounds": {
           "width": 0.999,
@@ -2184,7 +2342,7 @@
       },
       {
         "path": "/models/pokemon/riolu.glb",
-        "fileSizeKB": 79,
+        "fileSizeKB": 98,
         "animations": [],
         "bounds": {
           "width": 0.64,
@@ -2204,7 +2362,7 @@
       },
       {
         "path": "/models/pokemon/rowlet.glb",
-        "fileSizeKB": 89,
+        "fileSizeKB": 118,
         "animations": [],
         "bounds": {
           "width": 0.609,
@@ -2224,7 +2382,7 @@
       },
       {
         "path": "/models/pokemon/sableye.glb",
-        "fileSizeKB": 63,
+        "fileSizeKB": 86,
         "animations": [],
         "bounds": {
           "width": 0.587,
@@ -2244,7 +2402,7 @@
       },
       {
         "path": "/models/pokemon/sceptile.glb",
-        "fileSizeKB": 65,
+        "fileSizeKB": 155,
         "animations": [],
         "bounds": {
           "width": 1.798,
@@ -2264,7 +2422,7 @@
       },
       {
         "path": "/models/pokemon/scizor.glb",
-        "fileSizeKB": 93,
+        "fileSizeKB": 115,
         "animations": [],
         "bounds": {
           "width": 1.042,
@@ -2284,7 +2442,7 @@
       },
       {
         "path": "/models/pokemon/scorbunny.glb",
-        "fileSizeKB": 121,
+        "fileSizeKB": 184,
         "animations": [],
         "bounds": {
           "width": 0.169,
@@ -2304,14 +2462,14 @@
       },
       {
         "path": "/models/pokemon/scyther.glb",
-        "fileSizeKB": 72,
+        "fileSizeKB": 92,
         "animations": [],
         "bounds": {
           "width": 3.005,
           "height": 1.5,
-          "depth": 1.658,
+          "depth": 1.657,
           "min": [
-            -1.502,
+            -1.503,
             0,
             -0.829
           ],
@@ -2324,7 +2482,7 @@
       },
       {
         "path": "/models/pokemon/shinx.glb",
-        "fileSizeKB": 117,
+        "fileSizeKB": 144,
         "animations": [],
         "bounds": {
           "width": 0.482,
@@ -2344,7 +2502,7 @@
       },
       {
         "path": "/models/pokemon/shroomish.glb",
-        "fileSizeKB": 68,
+        "fileSizeKB": 85,
         "animations": [],
         "bounds": {
           "width": 0.54,
@@ -2364,7 +2522,7 @@
       },
       {
         "path": "/models/pokemon/snorlax.glb",
-        "fileSizeKB": 72,
+        "fileSizeKB": 96,
         "animations": [],
         "bounds": {
           "width": 2.664,
@@ -2384,7 +2542,7 @@
       },
       {
         "path": "/models/pokemon/squirtle.glb",
-        "fileSizeKB": 53,
+        "fileSizeKB": 221,
         "animations": [],
         "bounds": {
           "width": 0.423,
@@ -2404,27 +2562,27 @@
       },
       {
         "path": "/models/pokemon/swampert.glb",
-        "fileSizeKB": 52,
+        "fileSizeKB": 151,
         "animations": [],
         "bounds": {
-          "width": 1.871,
+          "width": 2.18,
           "height": 1.5,
-          "depth": 1.288,
+          "depth": 1.747,
           "min": [
-            -0.936,
+            -1.09,
             0,
-            -0.644
+            -0.874
           ],
           "max": [
-            0.936,
+            1.09,
             1.5,
-            0.644
+            0.874
           ]
         }
       },
       {
         "path": "/models/pokemon/sylveon.glb",
-        "fileSizeKB": 146,
+        "fileSizeKB": 177,
         "animations": [],
         "bounds": {
           "width": 1.851,
@@ -2444,27 +2602,61 @@
       },
       {
         "path": "/models/pokemon/tinkaton.glb",
-        "fileSizeKB": 173,
-        "animations": [],
+        "fileSizeKB": 2416,
+        "animations": [
+          "Armature|Armature|Armature|ani_atk1_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_atk2_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_atk3_1_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_atk3_bat_015004_51|Base Layer",
+          "Armature|Armature|Armature|ani_atk3_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_atk4_1_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_atk4_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_dead_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_idle_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_idle_lob_095901|Base Layer",
+          "Armature|Armature|Armature|ani_run_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_score_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_scoreidle_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell1_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell1acharge1_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell1acharge1_loop_bat_095901_he_2b3b92a",
+          "Armature|Armature|Armature|ani_spell1acharge1_walk_bat_095901_he_3897ffb",
+          "Armature|Armature|Armature|ani_spell1ahit1_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell1ahit2_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell1ahit3_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell1bcharge1_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell1bhit1_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell1bhit2_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell2_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell2a_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell2batk_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell2bidle_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spell2brun_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spellu_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_spelluatk_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_stun_bat_095901_hero|Base Layer",
+          "Armature|Armature|Armature|ani_stunu_bat_000613|Base Layer",
+          "Armature|Armature|Armature|ani_touch_lob_095901|Base Layer"
+        ],
         "bounds": {
           "width": 0.485,
           "height": 0.7,
-          "depth": 0.503,
+          "depth": 0.53,
           "min": [
-            -0.242,
+            -0.243,
             0,
-            -0.252
+            -0.265
           ],
           "max": [
-            0.242,
+            0.243,
             0.7,
-            0.252
+            0.265
           ]
         }
       },
       {
         "path": "/models/pokemon/togekiss.glb",
-        "fileSizeKB": 12,
+        "fileSizeKB": 18,
         "animations": [],
         "bounds": {
           "width": 2.658,
@@ -2484,7 +2676,7 @@
       },
       {
         "path": "/models/pokemon/togepi.glb",
-        "fileSizeKB": 14,
+        "fileSizeKB": 20,
         "animations": [],
         "bounds": {
           "width": 0.283,
@@ -2504,7 +2696,7 @@
       },
       {
         "path": "/models/pokemon/togetic.glb",
-        "fileSizeKB": 13,
+        "fileSizeKB": 20,
         "animations": [],
         "bounds": {
           "width": 0.341,
@@ -2524,7 +2716,7 @@
       },
       {
         "path": "/models/pokemon/torchic.glb",
-        "fileSizeKB": 103,
+        "fileSizeKB": 160,
         "animations": [],
         "bounds": {
           "width": 0.195,
@@ -2544,7 +2736,7 @@
       },
       {
         "path": "/models/pokemon/torterra.glb",
-        "fileSizeKB": 134,
+        "fileSizeKB": 206,
         "animations": [],
         "bounds": {
           "width": 1.949,
@@ -2564,7 +2756,7 @@
       },
       {
         "path": "/models/pokemon/treecko.glb",
-        "fileSizeKB": 95,
+        "fileSizeKB": 144,
         "animations": [],
         "bounds": {
           "width": 0.517,
@@ -2584,7 +2776,7 @@
       },
       {
         "path": "/models/pokemon/turtwig.glb",
-        "fileSizeKB": 67,
+        "fileSizeKB": 132,
         "animations": [],
         "bounds": {
           "width": 0.217,
@@ -2604,7 +2796,7 @@
       },
       {
         "path": "/models/pokemon/typhlosion.glb",
-        "fileSizeKB": 86,
+        "fileSizeKB": 109,
         "animations": [],
         "bounds": {
           "width": 1.519,
@@ -2624,7 +2816,7 @@
       },
       {
         "path": "/models/pokemon/tyranitar.glb",
-        "fileSizeKB": 93,
+        "fileSizeKB": 116,
         "animations": [],
         "bounds": {
           "width": 1.674,
@@ -2644,7 +2836,7 @@
       },
       {
         "path": "/models/pokemon/umbreon.glb",
-        "fileSizeKB": 114,
+        "fileSizeKB": 134,
         "animations": [],
         "bounds": {
           "width": 0.554,
@@ -2664,7 +2856,7 @@
       },
       {
         "path": "/models/pokemon/vaporeon.glb",
-        "fileSizeKB": 100,
+        "fileSizeKB": 125,
         "animations": [],
         "bounds": {
           "width": 0.785,
@@ -2684,27 +2876,27 @@
       },
       {
         "path": "/models/pokemon/venusaur.glb",
-        "fileSizeKB": 132,
+        "fileSizeKB": 272,
         "animations": [],
         "bounds": {
-          "width": 0.836,
+          "width": 2.909,
           "height": 2,
-          "depth": 0.575,
+          "depth": 6.958,
           "min": [
-            -0.418,
+            -1.454,
             0,
-            -0.287
+            -3.479
           ],
           "max": [
-            0.418,
+            1.454,
             2,
-            0.287
+            3.479
           ]
         }
       },
       {
         "path": "/models/pokemon/wartortle.glb",
-        "fileSizeKB": 104,
+        "fileSizeKB": 129,
         "animations": [],
         "bounds": {
           "width": 0.531,
@@ -2724,7 +2916,7 @@
       },
       {
         "path": "/models/pokemon/zapdos.glb",
-        "fileSizeKB": 126,
+        "fileSizeKB": 154,
         "animations": [],
         "bounds": {
           "width": 2.474,
@@ -2744,27 +2936,27 @@
       },
       {
         "path": "/models/pokemon/zoroark.glb",
-        "fileSizeKB": 139,
+        "fileSizeKB": 188,
         "animations": [],
         "bounds": {
-          "width": 0.758,
+          "width": 0.948,
           "height": 1.6,
-          "depth": 1.257,
+          "depth": 1.108,
           "min": [
-            -0.379,
+            -0.474,
             0,
-            -0.628
+            -0.554
           ],
           "max": [
-            0.379,
+            0.474,
             1.6,
-            0.628
+            0.554
           ]
         }
       },
       {
         "path": "/models/pokemon/zorua.glb",
-        "fileSizeKB": 79,
+        "fileSizeKB": 102,
         "animations": [],
         "bounds": {
           "width": 0.524,

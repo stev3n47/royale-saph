@@ -21,16 +21,26 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
   The validator is a heuristic and misses some breakage (detached tails, missing parts, lost
   transparency). **The contact sheet is the real acceptance check.**
 
-## Status board (updated 2026-12-08 by Claude)
+## Status board (updated 2026-12-08 by Devin — Tasks 1–3 done)
 
 | Group | Models | Status |
 |---|---|---|
-| ✅ OK as static | 99 species | Fine as static meshes. Still need the skeleton re-export (Task 3). |
-| 🩹 Interim-fixed by Claude (lying down) | blastoise, chimchar, cinderace, combusken, empoleon, grotle, grovyle, marshtomp, meganium, mudkip, piplup, prinplup, raboot, rhydon, sceptile, scorbunny, squirtle, torchic, torterra, treecko, turtwig | Rotated +90° X, rescaled to Pokédex height, grounded. This is a wrapper node only (`scripts/model-fixups.json`). Task 3 must make them come out upright natively. |
-| 🩹 Interim-fixed by Claude (serpents on end) | dratini, dragonair, milotic, rayquaza | Laid flat along +Z, head forward, length = Pokédex height. Still ruler-straight; skeletons will let the game bend them. |
-| 🩹 Interim-fixed by Claude (materials) | gastly, magmar | Gastly's gas shell got a translucent purple tint (its texture is a 32 px white swatch; the game will use a shader). Magmar's flames got `BLEND`. |
-| ❌ **Broken: needs re-export (Task 2)** | absol, alakazam, blaziken, caterpie, chikorita, infernape, leafeon, metapod, mimikyu, monferno, raichu, venusaur, zoroark | Waiting on Devin. |
-| ⏳ Pipeline sources | `tools/` | Waiting on Devin to commit (Task 1). |
+| ✅ Task 3: skinned re-export | **all 139 species** | Skinned mesh + armature kept (`skins: 1`), Y-up, facing +Z, grounded y=0, XZ-centred, Pokédex height (serpents lie along +Z, length = height). Rest pose renders correctly. `assets:validate` → **0 errors, 0 static** (10 warnings, all anatomical false-positives). `model-fixups.json` emptied — all 27 interim fixes are now native. |
+| ✅ Task 2: the 13 broken models | absol, alakazam, blaziken, caterpie, chikorita, infernape, leafeon, metapod, mimikyu, monferno, raichu, venusaur, zoroark | All fixed natively by the skinned pipeline (rest-pose export + effect-mesh exclusion from height bounds + unparent-keep-transform baking). Verified on contact sheet. zoroark/decidueye yawed 180° (authored facing −Z). |
+| ✅ Task 1: pipeline committed | `tools/` | `normalize_glb.py` v2 (skinned path), `build_jobs.py` (fbx>dae>obj source pick + per-mon flags), `jobs.json`, helpers, `tools/README.md` (commands + species→source map in `mon_sources.json`). |
+| 🎁 Bonus anim clips | machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 115, golem 54, rhydon 15, alakazam 78 | Original action names ride along from "with anim" rigs — free animation libraries for the game. |
+| ⚠️ Known quirk | geodude | Its SMD rip is degenerate: binds as a 1.9 m rod along X in BOTH bind and authored pose (correct shape only exists under animation). Shipped lying flat, grounded, 0.4 m. Re-rip from another game if it matters — SMD is the only index that lists it. |
+| ⚠️ Heavy files | tinkaton 2.4 MB, machamp 2.0 MB | Dense UNITE meshes + full anim libraries over the ~400 KB soft cap. Prune clips later if needed. |
+| ⚠️ Substitutions | tinkaton = UNITE "Holiday Style" (its only SV dae segfaults COLLADA2GLTF), machamp/metagross/ceruledge = UNITE costume styles | No base-form rips exist; silhouettes are base-proportioned. |
+| 📝 Validator notes | beldum, bulbasaur, grotle, mimikyu, quilava, rhyhorn, tinkaton, torterra (`eyes-low`), geodude+mimikyu (`wide-footprint`) | Anatomical (quadrupeds, low-set eyes) or known quirks — confirmed correct on the contact sheet. |
+
+### Root causes found (for the record)
+
+- **Batch-A "lying face-down"**: FBX armature objects carry an unapplied `+90°X` — `transform_apply` on all objects fixes it (not a wrapper hack).
+- **"Exploded/collapsed" parts**: C2G-imported rigs carry posed-bone offsets (e.g. mimikyu 27/85 bones) — forcing `pose_position='REST'` + clearing pose transforms before export.
+- **Skinned desync**: mesh children of armatures carry counter-rotations; unparent-keep-transform first, then `transform_apply` bakes consistent world data into bones AND verts.
+- **"Stray geometry" was real anatomy**: venusaur's 4.9 m vine, chikorita's feelers, raichu's tail — broken by the old static bake, correct now.
+- **Effect meshes** (`*fire*`, `*eff*`, `fireball*`) are excluded from the height-normalization bound (they'd shrink the body) but kept for grounding.
 
 ## Task 1 (Devin): commit the pipeline scripts
 
