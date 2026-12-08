@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-08T14:23:46.774Z",
+  "generated": "2026-12-08T15:09:54.279Z",
   "categories": {
     "pokemon": [
       {
@@ -187,18 +187,18 @@
         "fileSizeKB": 177,
         "animations": [],
         "bounds": {
-          "width": 1.353,
+          "width": 1,
           "height": 1.6,
-          "depth": 2.163,
+          "depth": 1.183,
           "min": [
-            -0.676,
+            -0.5,
             0,
-            -1.082
+            -0.592
           ],
           "max": [
-            0.676,
+            0.5,
             1.6,
-            1.082
+            0.592
           ]
         }
       },
@@ -427,38 +427,38 @@
         "fileSizeKB": 117,
         "animations": [],
         "bounds": {
-          "width": 0.696,
+          "width": 0.497,
           "height": 0.5,
-          "depth": 0.699,
+          "depth": 0.357,
           "min": [
-            -0.348,
+            -0.249,
             0,
-            -0.35
+            -0.179
           ],
           "max": [
-            0.348,
+            0.249,
             0.5,
-            0.35
+            0.179
           ]
         }
       },
       {
         "path": "/models/pokemon/cinderace.glb",
-        "fileSizeKB": 180,
+        "fileSizeKB": 181,
         "animations": [],
         "bounds": {
-          "width": 1.306,
+          "width": 0.725,
           "height": 1.4,
-          "depth": 2.524,
+          "depth": 0.777,
           "min": [
-            -0.653,
+            -0.362,
             0,
-            -1.262
+            -0.388
           ],
           "max": [
-            0.653,
+            0.362,
             1.4,
-            1.262
+            0.388
           ]
         }
       },
@@ -504,21 +504,21 @@
       },
       {
         "path": "/models/pokemon/combusken.glb",
-        "fileSizeKB": 88,
+        "fileSizeKB": 89,
         "animations": [],
         "bounds": {
-          "width": 1.626,
+          "width": 0.848,
           "height": 0.9,
-          "depth": 1.725,
+          "depth": 0.47,
           "min": [
-            -0.813,
+            -0.424,
             0,
-            -0.862
+            -0.235
           ],
           "max": [
-            0.813,
+            0.424,
             0.9,
-            0.862
+            0.235
           ]
         }
       },
@@ -588,17 +588,17 @@
         "animations": [],
         "bounds": {
           "width": 0.391,
-          "height": 4,
-          "depth": 0.505,
+          "height": 0.505,
+          "depth": 4,
           "min": [
             -0.195,
             0,
-            -0.252
+            -2
           ],
           "max": [
             0.195,
-            4,
-            0.252
+            0.505,
+            2
           ]
         }
       },
@@ -628,17 +628,17 @@
         "animations": [],
         "bounds": {
           "width": 0.307,
-          "height": 1.8,
-          "depth": 0.313,
+          "height": 0.313,
+          "depth": 1.8,
           "min": [
             -0.153,
             0,
-            -0.156
+            -0.9
           ],
           "max": [
             0.153,
-            1.8,
-            0.156
+            0.313,
+            0.9
           ]
         }
       },
@@ -727,18 +727,18 @@
         "fileSizeKB": 83,
         "animations": [],
         "bounds": {
-          "width": 2.418,
+          "width": 1.58,
           "height": 1.7,
-          "depth": 2.601,
+          "depth": 1.111,
           "min": [
-            -1.209,
+            -0.79,
             0,
-            -1.301
+            -0.555
           ],
           "max": [
-            1.209,
+            0.79,
             1.7,
-            1.301
+            0.555
           ]
         }
       },
@@ -1187,18 +1187,18 @@
         "fileSizeKB": 147,
         "animations": [],
         "bounds": {
-          "width": 0.789,
+          "width": 1.169,
           "height": 1.1,
-          "depth": 0.742,
+          "depth": 1.63,
           "min": [
-            -0.394,
+            -0.584,
             0,
-            -0.371
+            -0.815
           ],
           "max": [
-            0.394,
+            0.584,
             1.1,
-            0.371
+            0.815
           ]
         }
       },
@@ -1207,18 +1207,18 @@
         "fileSizeKB": 85,
         "animations": [],
         "bounds": {
-          "width": 0.728,
+          "width": 0.661,
           "height": 0.9,
-          "depth": 0.991,
+          "depth": 0.817,
           "min": [
-            -0.364,
+            -0.331,
             0,
-            -0.495
+            -0.409
           ],
           "max": [
-            0.364,
+            0.331,
             0.9,
-            0.495
+            0.409
           ]
         }
       },
@@ -1664,7 +1664,7 @@
       },
       {
         "path": "/models/pokemon/magmar.glb",
-        "fileSizeKB": 24,
+        "fileSizeKB": 25,
         "animations": [],
         "bounds": {
           "width": 1.647,
@@ -1707,38 +1707,38 @@
         "fileSizeKB": 46,
         "animations": [],
         "bounds": {
-          "width": 1.334,
+          "width": 0.701,
           "height": 0.7,
-          "depth": 1.333,
+          "depth": 0.368,
           "min": [
-            -0.667,
+            -0.35,
             0,
-            -0.667
+            -0.184
           ],
           "max": [
-            0.667,
+            0.35,
             0.7,
-            0.667
+            0.184
           ]
         }
       },
       {
         "path": "/models/pokemon/meganium.glb",
-        "fileSizeKB": 108,
+        "fileSizeKB": 109,
         "animations": [],
         "bounds": {
-          "width": 0.863,
+          "width": 0.714,
           "height": 1.8,
-          "depth": 2.174,
+          "depth": 1.49,
           "min": [
-            -0.431,
+            -0.357,
             0,
-            -1.087
+            -0.745
           ],
           "max": [
-            0.431,
+            0.357,
             1.8,
-            1.087
+            0.745
           ]
         }
       },
@@ -1828,17 +1828,17 @@
         "animations": [],
         "bounds": {
           "width": 1.296,
-          "height": 6.2,
-          "depth": 1.889,
+          "height": 1.889,
+          "depth": 6.2,
           "min": [
             -0.648,
             0,
-            -0.945
+            -3.1
           ],
           "max": [
             0.648,
-            6.2,
-            0.945
+            1.889,
+            3.1
           ]
         }
       },
@@ -1907,18 +1907,18 @@
         "fileSizeKB": 43,
         "animations": [],
         "bounds": {
-          "width": 0.274,
+          "width": 0.283,
           "height": 0.4,
-          "depth": 0.388,
+          "depth": 0.412,
           "min": [
-            -0.137,
+            -0.141,
             0,
-            -0.194
+            -0.206
           ],
           "max": [
-            0.137,
+            0.141,
             0.4,
-            0.194
+            0.206
           ]
         }
       },
@@ -1964,21 +1964,21 @@
       },
       {
         "path": "/models/pokemon/piplup.glb",
-        "fileSizeKB": 112,
+        "fileSizeKB": 113,
         "animations": [],
         "bounds": {
-          "width": 0.494,
+          "width": 0.369,
           "height": 0.4,
-          "depth": 0.536,
+          "depth": 0.299,
           "min": [
-            -0.247,
+            -0.184,
             0,
-            -0.268
+            -0.149
           ],
           "max": [
-            0.247,
+            0.184,
             0.4,
-            0.268
+            0.149
           ]
         }
       },
@@ -1987,18 +1987,18 @@
         "fileSizeKB": 100,
         "animations": [],
         "bounds": {
-          "width": 1.197,
+          "width": 0.79,
           "height": 0.8,
-          "depth": 1.212,
+          "depth": 0.528,
           "min": [
-            -0.599,
+            -0.395,
             0,
-            -0.606
+            -0.264
           ],
           "max": [
-            0.599,
+            0.395,
             0.8,
-            0.606
+            0.264
           ]
         }
       },
@@ -2067,18 +2067,18 @@
         "fileSizeKB": 137,
         "animations": [],
         "bounds": {
-          "width": 1.861,
+          "width": 0.645,
           "height": 0.6,
-          "depth": 1.731,
+          "depth": 0.208,
           "min": [
-            -0.93,
+            -0.323,
             0,
-            -0.865
+            -0.104
           ],
           "max": [
-            0.93,
+            0.323,
             0.6,
-            0.865
+            0.104
           ]
         }
       },
@@ -2128,37 +2128,37 @@
         "animations": [],
         "bounds": {
           "width": 1.726,
-          "height": 7,
-          "depth": 1.006,
+          "height": 1.006,
+          "depth": 7,
           "min": [
             -0.863,
             0,
-            -0.503
+            -3.5
           ],
           "max": [
             0.863,
-            7,
-            0.503
+            1.006,
+            3.5
           ]
         }
       },
       {
         "path": "/models/pokemon/rhydon.glb",
-        "fileSizeKB": 72,
+        "fileSizeKB": 73,
         "animations": [],
         "bounds": {
-          "width": 2.105,
+          "width": 2.378,
           "height": 1.9,
-          "depth": 1.682,
+          "depth": 2.146,
           "min": [
-            -1.053,
+            -1.189,
             0,
-            -0.841
+            -1.073
           ],
           "max": [
-            1.053,
+            1.189,
             1.9,
-            0.841
+            1.073
           ]
         }
       },
@@ -2244,21 +2244,21 @@
       },
       {
         "path": "/models/pokemon/sceptile.glb",
-        "fileSizeKB": 64,
+        "fileSizeKB": 65,
         "animations": [],
         "bounds": {
-          "width": 1.679,
+          "width": 1.798,
           "height": 1.7,
-          "depth": 1.587,
+          "depth": 1.821,
           "min": [
-            -0.84,
+            -0.899,
             0,
-            -0.794
+            -0.91
           ],
           "max": [
-            0.84,
+            0.899,
             1.7,
-            0.794
+            0.91
           ]
         }
       },
@@ -2284,21 +2284,21 @@
       },
       {
         "path": "/models/pokemon/scorbunny.glb",
-        "fileSizeKB": 120,
+        "fileSizeKB": 121,
         "animations": [],
         "bounds": {
-          "width": 0.438,
+          "width": 0.169,
           "height": 0.3,
-          "depth": 0.775,
+          "depth": 0.116,
           "min": [
-            -0.219,
+            -0.085,
             0,
-            -0.388
+            -0.058
           ],
           "max": [
-            0.219,
+            0.085,
             0.3,
-            0.388
+            0.058
           ]
         }
       },
@@ -2384,21 +2384,21 @@
       },
       {
         "path": "/models/pokemon/squirtle.glb",
-        "fileSizeKB": 52,
+        "fileSizeKB": 53,
         "animations": [],
         "bounds": {
-          "width": 0.391,
+          "width": 0.423,
           "height": 0.5,
-          "depth": 0.463,
+          "depth": 0.54,
           "min": [
-            -0.196,
+            -0.211,
             0,
-            -0.231
+            -0.27
           ],
           "max": [
-            0.196,
+            0.211,
             0.5,
-            0.231
+            0.27
           ]
         }
       },
@@ -2527,18 +2527,18 @@
         "fileSizeKB": 103,
         "animations": [],
         "bounds": {
-          "width": 0.378,
+          "width": 0.195,
           "height": 0.4,
-          "depth": 0.773,
+          "depth": 0.207,
           "min": [
-            -0.189,
+            -0.098,
             0,
-            -0.387
+            -0.103
           ],
           "max": [
-            0.189,
+            0.098,
             0.4,
-            0.387
+            0.103
           ]
         }
       },
@@ -2547,38 +2547,38 @@
         "fileSizeKB": 134,
         "animations": [],
         "bounds": {
-          "width": 1.433,
+          "width": 1.949,
           "height": 2.2,
-          "depth": 1.618,
+          "depth": 2.991,
           "min": [
-            -0.717,
+            -0.974,
             0,
-            -0.809
+            -1.496
           ],
           "max": [
-            0.717,
+            0.974,
             2.2,
-            0.809
+            1.496
           ]
         }
       },
       {
         "path": "/models/pokemon/treecko.glb",
-        "fileSizeKB": 94,
+        "fileSizeKB": 95,
         "animations": [],
         "bounds": {
-          "width": 0.625,
+          "width": 0.517,
           "height": 0.5,
-          "depth": 0.605,
+          "depth": 0.413,
           "min": [
-            -0.313,
+            -0.258,
             0,
-            -0.302
+            -0.207
           ],
           "max": [
-            0.313,
+            0.258,
             0.5,
-            0.302
+            0.207
           ]
         }
       },
@@ -2587,9 +2587,9 @@
         "fileSizeKB": 67,
         "animations": [],
         "bounds": {
-          "width": 0.218,
+          "width": 0.217,
           "height": 0.4,
-          "depth": 0.401,
+          "depth": 0.399,
           "min": [
             -0.109,
             0,

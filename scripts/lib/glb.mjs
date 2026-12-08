@@ -1,0 +1,87 @@
+// Minimal GLB read/write + bounds helpers shared by the asset scripts.
+// Works on the JSON chunk only, so Draco/WebP payloads are never re-encoded (lossless).
+import { readFileSync, writeFileSync } from 'node:fs';
+
+export function readGlb(file) {
+  const buf = readFileSync(file);
+  if (buf.readUInt32LE(0) !== 0x46546c67) throw new Error(`${file}: not a GLB`);
+  const jsonLen = buf.readUInt32LE(12);
+  const json = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+  const rest = buf.subarray(20 + jsonLen); // BIN chunk header + data, untouched
+  return { json, rest, bin: rest.length >= 8 ? rest.subarray(8) : Buffer.alloc(0) };
+}
+
+export function writeGlb(file, { json, rest }) {
+  let text = JSON.stringify(json);
+  while (Buffer.byteLength(text) % 4) text += ' ';
+  const jsonBuf = Buffer.from(text, 'utf8');
+  const head = Buffer.alloc(20);
+  head.writeUInt32LE(0x46546c67, 0); // 'glTF'
+  head.writeUInt32LE(2, 4);
+  head.writeUInt32LE(20 + jsonBuf.length + rest.length, 8);
+  head.writeUInt32LE(jsonBuf.length, 12);
+  head.writeUInt32LE(0x4e4f534a, 16); // 'JSON'
+  writeFileSync(file, Buffer.concat([head, jsonBuf, rest]));
+}
+
+// --- column-major mat4 ---
+export const identity = () => [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+export function mul(a, b) {
+  const o = new Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r] * b[c*4+k]; o[c*4+r] = s;
+  }
+  return o;
+}
+export function trs(n) {
+  if (n.matrix) return n.matrix;
+  const [tx,ty,tz] = n.translation ?? [0,0,0];
+  const [qx,qy,qz,qw] = n.rotation ?? [0,0,0,1];
+  const [sx,sy,sz] = n.scale ?? [1,1,1];
+  const x2=qx+qx, y2=qy+qy, z2=qz+qz;
+  const xx=qx*x2, xy=qx*y2, xz=qx*z2, yy=qy*y2, yz=qy*z2, zz=qz*z2, wx=qw*x2, wy=qw*y2, wz=qw*z2;
+  return [(1-(yy+zz))*sx,(xy+wz)*sx,(xz-wy)*sx,0, (xy-wz)*sy,(1-(xx+zz))*sy,(yz+wx)*sy,0,
+          (xz+wy)*sz,(yz-wx)*sz,(1-(xx+yy))*sz,0, tx,ty,tz,1];
+}
+export const xform = (m, [x,y,z]) =>
+  [m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14]];
+
+/** Euler degrees (applied X, then Y, then Z) -> quaternion [x,y,z,w]. */
+export function quatFromEulerDeg([ax, ay, az]) {
+  const h = Math.PI / 360;
+  const [cx, sx, cy, sy, cz, sz] = [Math.cos(ax*h), Math.sin(ax*h), Math.cos(ay*h), Math.sin(ay*h), Math.cos(az*h), Math.sin(az*h)];
+  // q = qz * qy * qx
+  return [sx*cy*cz - cx*sy*sz, cx*sy*cz + sx*cy*sz, cx*cy*sz - sx*sy*cz, cx*cy*cz + sx*sy*sz];
+}
+
+/**
+ * World-space AABB of every primitive (from accessor min/max corners), plus the overall AABB.
+ * `root` optionally pre-multiplies everything (used to preview a fix before writing it).
+ */
+export function primitiveBounds(g, root = identity()) {
+  const scene = g.scenes[g.scene ?? 0];
+  const prims = [];
+  const visit = (ni, parent) => {
+    const n = g.nodes[ni];
+    const m = mul(parent, trs(n));
+    if (n.mesh != null) {
+      const mesh = g.meshes[n.mesh];
+      mesh.primitives.forEach((p, pi) => {
+        const a = g.accessors[p.attributes?.POSITION];
+        if (!a?.min || !a?.max) return;
+        const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < 8; i++) {
+          const c = xform(m, [i&1 ? a.max[0] : a.min[0], i&2 ? a.max[1] : a.min[1], i&4 ? a.max[2] : a.min[2]]);
+          for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); }
+        }
+        prims.push({ mesh: mesh.name ?? `mesh${n.mesh}`, prim: pi, verts: a.count,
+          material: g.materials?.[p.material]?.name ?? '', min: lo, max: hi });
+      });
+    }
+    (n.children ?? []).forEach(c => visit(c, m));
+  };
+  (scene.nodes ?? []).forEach(n => visit(n, root));
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const p of prims) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], p.min[k]); max[k] = Math.max(max[k], p.max[k]); }
+  return { prims, min, max, size: max.map((v, k) => v - min[k]) };
+}

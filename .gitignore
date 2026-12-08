@@ -23,10 +23,16 @@ dist-ssr
 *.sln
 *.sw?
 
-# Raw asset staging (never commit source art)
+# Raw asset staging (never commit source art: hundreds of MB of ripped files,
+# GitHub rejects files over 100 MB, and every re-download would bloat history forever).
+# The pipeline *scripts* in /tools/ ARE committed so both agents can read and fix them.
 /raw-assets/
 /staging/
-/tools/
+tools/**/__pycache__/
+*.pyc
+
+# Render-audit contact sheets (regenerate with: npm run assets:audit)
+/audit-out/
 
 # Raw/unoptimized formats — only optimized .glb/.webp/.png/.ogg/.mp3 ship
 *.zip

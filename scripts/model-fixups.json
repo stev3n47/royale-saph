@@ -1,0 +1,37 @@
+{
+  "_doc": [
+    "Per-model corrections applied by scripts/fix-models.mjs. Lossless: only the glTF JSON is edited (a wrapper root node + material flags); Draco/WebP data is untouched.",
+    "rotate: Euler degrees [x,y,z] applied to the whole model. height: 'preserve' rescales so the final height equals the height the model had before rotating (its Pokédex height); 'keep-scale' leaves scale alone (serpents, whose Pokédex height is body length).",
+    "materials: material name -> fields merged into that glTF material (alphaMode, baseColorFactor). Only for effect meshes: most SV body textures carry non-transparency data in their alpha channel, so never blanket-apply BLEND.",
+    "These are interim fixes for the static models. The skeleton re-export (docs/ASSET_FIXES.md) must produce the same final orientation natively, after which entries here can be deleted."
+  ],
+  "pokemon": {
+    "blastoise":  { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "chimchar":   { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "cinderace":  { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "combusken":  { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "empoleon":   { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "grotle":     { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "grovyle":    { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "marshtomp":  { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "meganium":   { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "mudkip":     { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "piplup":     { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "prinplup":   { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "raboot":     { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "rhydon":     { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "sceptile":   { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "scorbunny":  { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "squirtle":   { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "torchic":    { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "torterra":   { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "treecko":    { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "turtwig":    { "rotate": [90, 0, 0], "height": "preserve", "why": "lying face-down (batch A)" },
+    "dratini":    { "rotate": [90, 0, 0], "height": "keep-scale", "why": "straight serpent standing on its tail; lay along +Z, head forward" },
+    "dragonair":  { "rotate": [90, 0, 0], "height": "keep-scale", "why": "straight serpent standing on its tail; lay along +Z, head forward" },
+    "milotic":    { "rotate": [90, 0, 0], "height": "keep-scale", "why": "straight serpent standing on its tail; lay along +Z, head forward" },
+    "rayquaza":   { "rotate": [90, 0, 0], "height": "keep-scale", "why": "straight serpent standing on its tail; lay along +Z, head forward" },
+    "gastly":     { "materials": { "smoke": { "alphaMode": "BLEND", "baseColorFactor": [0.24, 0.13, 0.34, 0.42] } }, "why": "gas shell rendered as an opaque white ball: its texture is a 32px opaque white swatch (SV drives the gas with a shader). Interim tint; real fix is a runtime ghost-gas shader" },
+    "magmar":     { "materials": { "fire_a_eff": { "alphaMode": "BLEND" }, "fire_eff": { "alphaMode": "BLEND" } }, "why": "flame textures have real alpha (56-72% transparent) but were exported OPAQUE" }
+  }
+}

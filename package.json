@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "assets:manifest": "node scripts/build-manifest.mjs",
+    "assets:fix": "node scripts/fix-models.mjs",
+    "assets:validate": "node scripts/validate-models.mjs",
+    "assets:audit": "node scripts/audit-models.mjs"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",
