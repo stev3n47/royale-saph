@@ -29,25 +29,36 @@ C2G = r"C:\Users\steve\AppData\Local\Temp\c2g\COLLADA2GLTF-bin.exe"
 
 # Serpents authored standing on their tail: scale on longest axis, then lay along +Z.
 SERPENT_ROT = {"dratini", "dragonair", "milotic", "rayquaza"}
-# Other long-bodied species (fish already swimming horizontally): scale on longest axis only.
-LONG_AXIS = SERPENT_ROT | {"gyarados", "feebas", "magikarp"}
+# Other long-bodied species (fish already swimming horizontally, beldum's
+# floating bullet body): scale on longest axis only.
+LONG_AXIS = SERPENT_ROT | {"gyarados", "feebas", "magikarp", "beldum"}
 # Material patches baked at export (see scripts/model-fixups.json history).
 MATFIX = {
     "gastly": {"smoke": {"blend": True, "rgba": [0.24, 0.13, 0.34, 0.42]}},
     "magmar": {"fire_a_eff": {"blend": True}, "fire_eff": {"blend": True}},
 }
 # Rigs authored lying flat (caught by the render audit): rotate about X to stand.
-ROT_X = {"beldum": 90}
+ROT_X = {}  # beldum ships already-horizontal; no X-rotation needed
 # Rigs authored facing -Z (caught by the render audit): yaw them to +Z.
-ROT_Y = {"zoroark": 180, "decidueye": 180, "beldum": 180}
+ROT_Y = {"zoroark": 180, "decidueye": 180}
 # Oddball orientations: generic [axis, deg] rotations in Blender axes.
 ROT = {}
 # Degenerate bind poses: adopt the authored pose as rest (verts baked to it).
 POSE_AS_REST = set()  # SMD rig binds geodude as a rod along X; pose is correct
+# Extra move-prop patterns per mon (beyond the global vine|tuta|whip|arrow|jet):
+# mimikyu's "feelers" are flat shadow hands on the floor, torterra's "feeler" is
+# a 1.29 m move vine in front of the face — both excluded from bounds + listed.
+EXTRA_PROPS = {"mimikyu": [r"feeler"], "torterra": [r"feeler"]}
 # Non-default variant picks (form/alt daes that must not be grabbed by the generic rules).
 DAE_PREF = {"giratina": "pm0487_11_00", "mimikyu": "pm0819_11_00", "butterfree": "Butterfree"}
 # Source dir overrides: mon -> raw-assets/extracted/<dir> (alt game rip).
 SRC_DIR = {"tinkaton": "tinkaton-unite"}  # SV dae segfaults COLLADA2GLTF; UNITE Holiday Style fbx has rig+anims
+# Rideable mounts: a "saddle" empty goes on the back/spine bone (rider's hips).
+SADDLE = {"charizard", "dragonite", "togekiss", "articuno", "zapdos", "moltres",
+          "lugia", "rayquaza", "pidgeot", "corviknight", "salamence", "altaria",
+          "noivern", "talonflame"}
+# Carriers: a "carry" empty at the talons (where a held trainer hangs).
+CARRY = {"pidgeotto", "corviknight"}
 
 def pick_rig_src(mon):
     """fbx (non-anim rig) > dae (via C2G) > obj (static fallback)."""
@@ -96,6 +107,9 @@ for mon, h in PKM.items():
             if mon in ROT: job["rot"] = ROT[mon]
             if mon in POSE_AS_REST: job["pose_as_rest"] = True
             if mon in MATFIX: job["matfix"] = MATFIX[mon]
+            if mon in SADDLE: job["saddle"] = True
+            if mon in CARRY: job["carry"] = True
+            if mon in EXTRA_PROPS: job["props"] = EXTRA_PROPS[mon]
         jobs.append(job)
     else: print("MISSING mon", mon)
 
