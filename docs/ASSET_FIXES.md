@@ -35,7 +35,11 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
 | ⚠️ **Task 5: flying roster + mount data** | 16 new species → **155 total**; `rig-map.json` | Species and rig map **accepted** (every rig-map bone exists in its model). **Markers missing:** none of the 16 `saddle`/`carry` nodes are in the committed GLBs, because `gltf-transform optimize` prunes empty leaf nodes after Blender exports them. Fix in Task 7a. |
 | ✅ **Task 6: trainer models** | 20 trainers (92880b0 on `main`): 13 Masters EX, 5 Sketchfab, 2 Smash | **Accepted, with fixes in Task 8.** Great picks, and 18 of 20 are upright, facing +Z, grounded, 1.65–1.75 m tall and 5–9k triangles each, at 62–267 KB. Devin went with real rips on their own skeletons (option B), so the clips must now be retargeted onto them. |
 | 🆕 **Task 7: review fixes** | markers (15 mounts), dangling tails/manes (zoroark, articuno, leafeon, noivern, mewtwo), decidueye facing, rig map for all species | Open: not started yet (it was on Claude's branch). Small fixes for the next re-export. See Task 7. |
-| 🆕 **Task 8: trainer fixes** | **clips (blocker)**, korrina + willow upside down, draw calls, Smash/GO rigs, Sketchfab credits | **Do 8a and 8b first**: without clips the trainers can't move. See Task 8. |
+| 🆕 **Task 8: trainer fixes** | **clips (blocker)**, korrina + willow upside down, draw calls, drop Smash red/leaf, Willow → NPC, Sketchfab credits | Clips now come from **Mesh2Motion**, not KayKit (see `docs/ANIMATION_PLAN.md`). See Task 8. |
+| 🆕 **Task 9: Pokémon clips** | 147 species without clips | Tier 1 (real SV game clips) **waits on Steve**: is there a dump of his own SV copy? Tier 2 (Mesh2Motion body-plan retarget) otherwise. See Task 9. |
+
+**Order of work for Devin:** 8b → 8c → 8d → 8e → **8a** (trainer clips) → 7a → 7c → 7d → Task 9
+(route depends on Steve's answer). Task 7b folds into Task 9 for any species that gets a real idle clip.
 | 🎁 Bonus anim clips | clips per GLB: machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 15, golem 27, rhydon 15, alakazam 39 | Thanks! These will be mapped to moves when we build combat. (Corrected: the earlier numbers counted per-bone channels, not clips.) These 8 are the only species with clips: the other 147 are animated procedurally from the rest pose (see contract item 11). |
 | ⚠️ Known quirk | geodude | SMD rip binds as a rod; shipped lying flat. Low priority: re-rip only if another source turns up. |
 | ⚠️ Heavy files | tinkaton 2.4 MB, machamp 2.0 MB, metagross 730 KB, ceruledge 540 KB | Fine for now. We'll prune clips once we know which ones the game uses. |
@@ -326,6 +330,10 @@ bpy.context.scene["markers"] = {
 
 ### 7b. Feet off the ground: dangling tails and manes (contract items 2 and 11)
 
+> **Superseded for species that get real game clips (Task 9, Tier 1):** ground them on the first
+> frame of their `idle` clip instead, and the hanging tails stop mattering. Do 7b only for species
+> that stay on the rest pose.
+
 The pipeline grounds the lowest body vertex. In these SV rest poses a tail or mane hangs straight
 down below the feet, so the model stands on its tail tip with the feet in the air:
 
@@ -370,21 +378,12 @@ mounts. Please run `build_rigmap.py` over every job with the same schema, plus:
 From Claude's review of 92880b0: render audit (`npm run assets:audit -- trainers --pairs`), plus
 skeleton, draw-call, triangle and texture counts per file.
 
-### 8a. Clips (blocker)
+### 8a. Clips (blocker): use Mesh2Motion, not KayKit
 
-> **⏸ ON HOLD (Steve, 2026-12-08):** don't retarget anything yet. Claude is checking whether there's
-> a better animation source than KayKit, for the trainers *and* the Pokémon. The decision will land
-> in `docs/ANIMATION_PLAN.md`, and this section will be updated. The bone-family table below stays
-> valid whichever library wins.
-
-No trainer has any clips, and the KayKit rig packs that held them were deleted. Devin's commit says
-"bone names can't drive Pokemon rigs", which is true for playing them directly, but they can be
-**retargeted** once in Blender. They are CC0 and still in git history:
-
-```bash
-git show 92880b0^:public/assets/models/trainers/rigs/general.glb > general.glb   # also movementbasic,
-# movementadvanced, combatranged, simulation (tools/special/combatmelee aren't needed)
-```
+> **Decided 2026-12-08: see [`docs/ANIMATION_PLAN.md`](ANIMATION_PLAN.md), section 2.** Trainers use
+> the CC0 **Mesh2Motion** human library (about 280 clips, T-pose, Unreal-mannequin bone names). It
+> covers roll, freefall, glide, three-point landing, rope hang, ride, ball throw, eat, chest open,
+> swim and more, which KayKit lacks. Don't restore the KayKit rigs.
 
 The 20 trainers use four skeletons, but 17 of them share two closely related Game Freak rigs:
 
@@ -392,41 +391,31 @@ The 20 trainers use four skeletons, but 17 of them share two closely related Gam
 |---|---|---|
 | **Masters** | ash, elesa, hau, hex-maniac, hilbert, hilda, iris, james, korrina, lyra, red-masters, rosa, serena | `Origin Hips Spine0 Spine1 Neck Head`, `L/R Shoulder Arm ForeArm Hand`, `L/R Thigh Leg Foot Toe` |
 | **SwSh-style** (Sketchfab) | bea, brock, may, tierno | `Origin Waist Spine1 Spine2 Spine3 Neck Head Hips`, arms as Masters (may/tierno: `LArmA`+`LArmB` instead of `LArm`), legs as Masters |
-| Smash | red, leaf | `Trans Rot Hip …` (see 8c) |
-| Pokémon GO | willow | Unity humanoid `Hips Spine Spine1 Spine2 … LeftHand` (see 8c) |
+| Smash | red, leaf | dropped (8c) |
+| Pokémon GO | willow | NPC, own rig (8c) |
 
-Retarget the KayKit clips onto **one representative per family** (e.g. ash and bea), bake them,
-and export one clip library per family: an armature plus actions, no mesh, with the family's exact
-bone names:
+Steps:
 
-- `public/assets/models/trainers/rigs/clips-masters.glb`
-- `public/assets/models/trainers/rigs/clips-swsh.glb`
-
-Bone map (KayKit → Masters / SwSh). Bones not listed stay at rest (fingers, hair, bags, hats, face):
-
-| KayKit | Masters | SwSh-style |
-|---|---|---|
-| `root` | `Origin` | `Origin` |
-| `hips` | `Hips` | `Waist` (it parents both `Spine1` and `Hips`; that `Hips` only carries the legs, so leave it at rest) |
-| `spine` / `chest` | `Spine0` / `Spine1` | `Spine1` / `Spine2` |
-| `head` | `Head` (a little on `Neck` looks better) | `Head` |
-| `upperarm` / `lowerarm` / `wrist` `.l` | `LArm` / `LForeArm` / `LHand` | `LArm` (or `LArmA`) / `LForeArm` / `LHand` |
-| `upperleg` / `lowerleg` / `foot` / `toes` `.l` | `LThigh` / `LLeg` / `LFoot` / `LToe` | same |
-| `.r` side | `R…` | `R…` |
-
-- **Rest pose:** both Game Freak families rest in a T-pose. KayKit ships a `T-Pose` clip: use it as
-  the source reference pose when you align them.
-- **Keep the clips in place.** The game moves the character, so there should be no forward drift
-  on `Origin`/`Hips`. Up-and-down hip bob is fine.
-- **Clip names:** keep the KayKit names, using the Task 6 table. One correction to that table:
-  KayKit's "command a move" clip is `Ranged_Magic_Shoot`, not `Spellcast_Shoot`.
-- **Strip the Sketchfab wrappers:** remove the `_NN` suffixes from bone names and drop the
-  `GLTF_created_0_rootJoint` / `tr0012_00`-style wrapper nodes, so all four SwSh models have
-  identical joint names. The game binds clip tracks by name, so one library then drives all of
-  them.
-- **Check:** load ash with `clips-masters.glb` and bea with `clips-swsh.glb` in Blender (or ping
-  Claude to add clip previews to the audit). Run/Throw/Dodge should look natural and the feet
-  shouldn't slide.
+1. Get the clips from https://github.com/Mesh2Motion/mesh2motion-app
+   (`static/assets/human/animations/*.glb` + `skeleton.glb`). Watch `freefall`, `glide` and
+   `mount-idle` first (they should be belly-down, arms-out and astride).
+2. **Strip the Sketchfab wrappers:** remove the `_NN` suffixes from bone names and drop the
+   `GLTF_created_0_rootJoint` / `tr0012_00`-style wrapper nodes, so all four SwSh models have
+   identical joint names.
+3. Retarget with the free Blender **Retarget** extension (Unreal preset). Use the bone map in
+   ANIMATION_PLAN section 2: `pelvis→Hips` (SwSh: `Waist`), `spine_01→Spine0`, `spine_03→Spine1`,
+   `clavicle→LShoulder`, `upperarm→LArm`, `lowerarm→LForeArm`, `hand→LHand`, `thigh→LThigh`,
+   `calf→LLeg`, `foot→LFoot`, `ball→LToe`, fingers → `LFingerA–E`.
+4. Bake onto one representative per family (ash, bea). Keep the clips **in place** (use the
+   non-`-rm` variants and strip forward root drift). **Rename each clip to the action names** in
+   the ANIMATION_PLAN table (`idle`, `run`, `roll`, `freefall`, `throw`…).
+5. Export clip-only GLBs (armature + actions, no mesh):
+   `public/assets/models/trainers/rigs/clips-masters.glb` and `clips-swsh.glb`.
+6. Gaps (`ride_fly`, `aim`, `mount`, `dismount`, `use_item`, `hit_back`): hand-key the two poses
+   (`ride_fly`, `aim`). The motions can wait for Polish, or come from Rokoko Create (free, 5 FBX a
+   month).
+7. **Check:** play run, roll, throw and glide on ash and bea in Blender (or ping Claude for clip
+   previews in the audit). The feet shouldn't slide and the arms shouldn't clip the body.
 
 ### 8b. Korrina and Willow are upside down
 
@@ -469,7 +458,35 @@ the cloud box, but the network blocks it.
   palm where a Poké Ball sits. Otherwise the game attaches the ball to `RHand` with an offset.
 - Commit as `[devin→claude] …` and update the status board.
 
+## Task 9 (Devin): Pokémon clips
+
+Full plan in [`docs/ANIMATION_PLAN.md`](ANIMATION_PLAN.md), section 3. Short version:
+
+- **Tier 1, if Steve has a RomFS dump of his own Scarlet/Violet** (and optionally Legends: Arceus /
+  Z-A):
+  1. Unpack with gftool, then import `.trmdl` + `.tranm` with ChicoEevee's Blender importer.
+  2. **Pilot on pikachu and charizard.** Try the clips on today's GLBs first. If they don't bind
+     cleanly (we bake the Pokédex scale into the bones), re-export those species fresh with the
+     scale kept as a root/object scale.
+  3. Keep ≤ 15 clips each, renamed to the action names (`idle`, `walk`, `run`, `attack`,
+     `attack_range`, `buff`, `hit`, `faint`, `stun`, `sleep`, `notice`, `eat`, `happy`, `roar`),
+     in place.
+  4. Ground on the first frame of `idle`.
+  5. Then batch all 120 SV species. Check SV DLC, Legends: Arceus and Z-A for the SMD, Sword/Shield
+     and Absol species.
+- **Tier 2 for everything else** (or for all species if there's no dump): retarget the CC0
+  Mesh2Motion animal/monster sets (`human`, `kaiju`, `fox`, `horse`, `bird`, `dragon`, `snake`,
+  `shark`, `spider`) per body plan. Build the chain map from `rig-map.json` (Task 7d; add a
+  `gait`/body-plan field).
+- **Keep** the 8 species that already have clips; just rename their clips to the action names.
+- **Check:** the contact sheet with clips playing (Claude will add an `--anim idle` option to the
+  audit), plus a few close-ups per body plan.
+
 ## Notes for game code (later, not Devin's job)
+
+- **Animation by action name:** the game asks for `run`, `throw`, `faint` and so on, and never for
+  source clip names. A species missing an action falls back to the procedural layer. See
+  `docs/ANIMATION_PLAN.md`.
 
 - **Trainer texture memory:** each Masters trainer has two 1024² textures (~11 MB each as RGBA with
   mips). Use KTX2 plus the 512 tier on phones, and cap the distinct trainer models loaded per match
