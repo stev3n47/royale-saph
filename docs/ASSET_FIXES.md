@@ -437,8 +437,12 @@ say brock needs −90° on X and "the rest +90°". These two most likely need �
 | trainer-leaf (Smash) | 22k tris, 40 draw calls, 6 textures; unique rig | Replace with a Masters EX Leaf rip if one exists, otherwise drop it for now |
 | trainer-willow (GO) | Unity humanoid rig (a third clip library); upside down (8b) | Keep it out of the playable pool; could be a lobby/tutorial NPC later |
 
-That leaves **17 playable trainers on two skeletons**. If Steve wants any of the three kept, they
-need their own retarget plus decimation and merging to fit item 7 of the trainer contract.
+That leaves **17 playable trainers on two skeletons**.
+
+**Decided by Steve (2026-12-08):** drop trainer-red (Smash) and trainer-leaf (Smash). Keep
+trainer-willow as a non-playable NPC (lobby/tutorial professor): move it to
+`public/assets/models/npcs/willow.glb` once 8b is fixed. It needs only an idle and a wave, and
+those can come later.
 
 ### 8d. Draw calls
 
