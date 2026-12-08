@@ -30,6 +30,7 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
 | 🔧 Fixed by Claude after export | 47 models | Materials and vertex colours (details below). Now an automatic step: `npm run assets:fix`, added to `tools/README.md` step 4. Nothing to do on your side unless you want to fix it at the source too. |
 | ❌ **Task 4: round-2 pipeline fixes** | bulbasaur, meganium, venusaur, chikorita, blastoise, decidueye, mimikyu, torterra (move props); moltres, cinderace (grounding); raichu, pikachu, monferno (centring); leafeon, zoroark (LOD copies); beldum (check) | Waiting on Devin. |
 | 🆕 **Task 5: flying roster + mount data** | Pidgey, Rookidee, Bagon, Swablu, Noibat (+ optional Fletchling) lines; saddle/carry markers; rig map | Waiting on Devin. Flying is a core feature now, so this is the next big one after Task 4. |
+| 🆕 **Task 6: trainer models** | new trainers replacing the KayKit adventurers | Devin is sourcing these now. Please follow the trainer contract in Task 6. |
 | 🎁 Bonus anim clips | machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 115, golem 54, rhydon 15, alakazam 78 | Thanks! These will be mapped to moves when we build combat. |
 | ⚠️ Known quirk | geodude | SMD rip binds as a rod; shipped lying flat. Low priority: re-rip only if another source turns up. |
 | ⚠️ Heavy files | tinkaton 2.4 MB, machamp 2.0 MB, metagross 730 KB, ceruledge 540 KB | Fine for now. We'll prune clips once we know which ones the game uses. |
@@ -186,7 +187,59 @@ Leave out keys a species doesn't have.
 If any source for these species ships clips (fly, hover, flap idle, glide), export them under their
 original names. A real flap loop looks much better than a procedural one.
 
+## Task 6 (Devin): trainer models
+
+The player character is a trainer, not a fighter. It runs, dodge-rolls, throws balls, uses items,
+sneaks up on wild Pokémon, rides mounts and free-falls/glides during the drop. The KayKit rig packs
+in `public/assets/models/trainers/rigs/` already cover almost all of that. New trainers should reuse
+them rather than bring a separate animation set.
+
+### Trainer contract
+
+Applies to every `public/assets/models/trainers/<id>.glb` (kebab-case id).
+
+1. **Space:** Y-up, facing +Z, feet at y = 0, origin between the feet, 1 unit = 1 m. Natural height
+   1.55–1.80 m, the same scale for every trainer.
+2. **Rig, option A (preferred): skin the model to the KayKit humanoid skeleton.**
+   - Use the same 23 deform bone names and hierarchy: `root hips spine chest head`,
+     `upperarm/lowerarm/wrist/hand/handslot` `.l/.r`, `upperleg/lowerleg/foot/toes` `.l/.r`.
+   - Move the joints to fit the new body in Edit Mode, but keep each bone's roll/orientation as
+     close to KayKit's as you can. The game will play the shared `rigs/*.glb` clips as rotations
+     only, with position only on `root`/`hips`, so your proportions survive. (KayKit clips key
+     every bone's position, which would otherwise squash any body into KayKit's chibi proportions.)
+   - The IK/control bones (`kneeIK.*`, `IK-foot.*`…) are optional.
+3. **Rig, option B: the model keeps its own skeleton.** Then bake the required clips below onto it,
+   retargeted in Blender, under exactly these names.
+4. **Required clips** (KayKit names; option A gets them all for free):
+
+   | Gameplay | Clip |
+   |---|---|
+   | Idle and moving | `Idle_A`, `Walking_A`, `Running_A`, `Running_Strafe_Left`, `Running_Strafe_Right`, `Walking_Backwards` |
+   | Dodge roll | `Dodge_Forward`, `Dodge_Backward`, `Dodge_Left`, `Dodge_Right` |
+   | Drop and jumps | `Jump_Start`, `Jump_Idle` (free-fall), `Jump_Land`, `Spawn_Air` (landing from the drop) |
+   | Catching and items | `Throw` (ball), `Use_Item`, `PickUp`, `Interact`, `Sneaking`, `Crouching` |
+   | Commanding a move | `Spellcast_Shoot` |
+   | Hit and KO | `Hit_A`, `Death_A` |
+   | Riding (placeholder) | `Sit_Chair_Idle` |
+   | Emotes | `Cheering`, `Waving` |
+
+5. **No clips inside the model under option A.** Clips load once from the shared rig GLBs. Today
+   every KayKit trainer embeds all 76 clips, which is why each file is 2.5 MB.
+6. **Draw calls:** 1 mesh with 1 material (one texture atlas). At most 2, if hair or an accessory
+   needs alpha; use `MASK`, never `BLEND`.
+7. **Budget:** ≤ 12k triangles; base colour atlas ≤ 1024² (we generate the 512/256 phone tiers); no 2048 textures.
+8. **Attachment points:** keep `handslot.r` (ball throw) and `handslot.l`. Optionally add Empties
+   `back` (backpack) and `head_top` (hats) for cosmetics later.
+9. **Variety:** at least 4 distinct trainers (we have 5 KayKit ones now). Mixed genders and outfits.
+   A grey-scale tint mask for outfit colours is a nice-to-have for later cosmetics.
+10. **Check:** `npm run assets:manifest && npm run assets:audit trainers`, then look at `audit-out/trainers.png`.
+    The KayKit trainers stay as the fallback until replacements land; delete them in the same
+    commit that replaces them.
+
 ## Notes for game code (later, not Devin's job)
+
+- **Trainer clips:** play KayKit clips rotation-only, keeping position tracks only on `root`/`hips`.
+  Map clips to actions as in the Task 6 table.
 
 - **Hide props by default:** meshes listed in `scene.extras.props`.
 - **Flames:** use an additive/emissive material that reads the `COLOR_0` red mask. Applies to the fire
