@@ -10,6 +10,9 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
 - **Same commit, update this file:** change the status board below so the current state is always here,
   not scattered across commit messages.
 - **Before you start:** pull the branch and read the latest commits from the other agent.
+- **Which branch:** Claude can only push to `claude/bold-noether-a4pfp9`, and it already contains
+  `main`. Devin: before starting, run `git pull origin claude/bold-noether-a4pfp9` (or merge it into
+  `main`). Tasks 6 and 7 were on that branch, which is why 92880b0 on `main` missed them.
 - **Check every change with:**
   ```bash
   npm ci                                   # once (includes playwright)
@@ -30,8 +33,9 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
 | 🔧 Fixed by Claude after export | 47 models | Also fixed at the source now (metallic 0 + opaque blend on non-effect mats during import). `assets:fix` stays as the safety net; its post-export pass reports zero rewrites on the new files. |
 | ✅ **Task 4: round-2 pipeline fixes** | see below | **Accepted (Claude review).** Vines, arrows and LOD copies are gone; origins sit under the hips; `fix-models --dry-run` changes 0 files; Khronos validator 0 errors. Rest-pose problems on 6 species and one facing regression moved to Task 7b/7c. |
 | ⚠️ **Task 5: flying roster + mount data** | 16 new species → **155 total**; `rig-map.json` | Species and rig map **accepted** (every rig-map bone exists in its model). **Markers missing:** none of the 16 `saddle`/`carry` nodes are in the committed GLBs, because `gltf-transform optimize` prunes empty leaf nodes after Blender exports them. Fix in Task 7a. |
-| 🆕 **Task 6: trainer models** | new trainers replacing the KayKit adventurers | Devin is sourcing these now. Please follow the trainer contract in Task 6. (Added by Claude in a commit that crossed with b53a70b; merged.) |
-| 🆕 **Task 7: review fixes** | markers (15 mounts), dangling tails/manes (zoroark, articuno, leafeon, noivern, mewtwo), decidueye facing, rig map for all species | Small fixes for the next re-export; after Task 6 is fine. See Task 7. |
+| ✅ **Task 6: trainer models** | 20 trainers (92880b0 on `main`): 13 Masters EX, 5 Sketchfab, 2 Smash | **Accepted, with fixes in Task 8.** Great picks, and 18 of 20 are upright, facing +Z, grounded, 1.65–1.75 m tall and 5–9k triangles each, at 62–267 KB. Devin went with real rips on their own skeletons (option B), so the clips must now be retargeted onto them. |
+| 🆕 **Task 7: review fixes** | markers (15 mounts), dangling tails/manes (zoroark, articuno, leafeon, noivern, mewtwo), decidueye facing, rig map for all species | Open: not started yet (it was on Claude's branch). Small fixes for the next re-export. See Task 7. |
+| 🆕 **Task 8: trainer fixes** | **clips (blocker)**, korrina + willow upside down, draw calls, Smash/GO rigs, Sketchfab credits | **Do 8a and 8b first**: without clips the trainers can't move. See Task 8. |
 | 🎁 Bonus anim clips | clips per GLB: machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 15, golem 27, rhydon 15, alakazam 39 | Thanks! These will be mapped to moves when we build combat. (Corrected: the earlier numbers counted per-bone channels, not clips.) These 8 are the only species with clips: the other 147 are animated procedurally from the rest pose (see contract item 11). |
 | ⚠️ Known quirk | geodude | SMD rip binds as a rod; shipped lying flat. Low priority: re-rip only if another source turns up. |
 | ⚠️ Heavy files | tinkaton 2.4 MB, machamp 2.0 MB, metagross 730 KB, ceruledge 540 KB | Fine for now. We'll prune clips once we know which ones the game uses. |
@@ -237,6 +241,10 @@ original names. A real flap loop looks much better than a procedural one.
 
 ## Task 6 (Devin): trainer models
 
+> **Delivered (92880b0):** 20 real trainer rips on their own skeletons, i.e. option B below. The
+> KayKit trainers and rig packs were removed, so the clips now get retargeted: see **Task 8**.
+> Items 1, 4, 6, 7 and 10 still apply.
+
 The player character is a trainer, not a fighter. It runs, dodge-rolls, throws balls, uses items,
 sneaks up on wild Pokémon, rides mounts and free-falls/glides during the drop. The KayKit rig packs
 in `public/assets/models/trainers/rigs/` already cover almost all of that. New trainers should reuse
@@ -357,7 +365,106 @@ mounts. Please run `build_rigmap.py` over every job with the same schema, plus:
 `assets:validate` already checks that every bone named in the rig map exists in the model
 (`rig-map` error).
 
+## Task 8 (Devin): trainer fixes
+
+From Claude's review of 92880b0: render audit (`npm run assets:audit -- trainers --pairs`), plus
+skeleton, draw-call, triangle and texture counts per file.
+
+### 8a. Clips (blocker)
+
+No trainer has any clips, and the KayKit rig packs that held them were deleted. Devin's commit says
+"bone names can't drive Pokemon rigs", which is true for playing them directly, but they can be
+**retargeted** once in Blender. They are CC0 and still in git history:
+
+```bash
+git show 92880b0^:public/assets/models/trainers/rigs/general.glb > general.glb   # also movementbasic,
+# movementadvanced, combatranged, simulation (tools/special/combatmelee aren't needed)
+```
+
+The 20 trainers use four skeletons, but 17 of them share two closely related Game Freak rigs:
+
+| Family | Trainers | Core bones (no `_NN` suffix) |
+|---|---|---|
+| **Masters** | ash, elesa, hau, hex-maniac, hilbert, hilda, iris, james, korrina, lyra, red-masters, rosa, serena | `Origin Hips Spine0 Spine1 Neck Head`, `L/R Shoulder Arm ForeArm Hand`, `L/R Thigh Leg Foot Toe` |
+| **SwSh-style** (Sketchfab) | bea, brock, may, tierno | `Origin Waist Spine1 Spine2 Spine3 Neck Head Hips`, arms as Masters (may/tierno: `LArmA`+`LArmB` instead of `LArm`), legs as Masters |
+| Smash | red, leaf | `Trans Rot Hip …` (see 8c) |
+| Pokémon GO | willow | Unity humanoid `Hips Spine Spine1 Spine2 … LeftHand` (see 8c) |
+
+Retarget the KayKit clips onto **one representative per family** (e.g. ash and bea), bake them,
+and export one clip library per family: an armature plus actions, no mesh, with the family's exact
+bone names:
+
+- `public/assets/models/trainers/rigs/clips-masters.glb`
+- `public/assets/models/trainers/rigs/clips-swsh.glb`
+
+Bone map (KayKit → Masters / SwSh). Bones not listed stay at rest (fingers, hair, bags, hats, face):
+
+| KayKit | Masters | SwSh-style |
+|---|---|---|
+| `root` | `Origin` | `Origin` |
+| `hips` | `Hips` | `Waist` (it parents both `Spine1` and `Hips`; that `Hips` only carries the legs, so leave it at rest) |
+| `spine` / `chest` | `Spine0` / `Spine1` | `Spine1` / `Spine2` |
+| `head` | `Head` (a little on `Neck` looks better) | `Head` |
+| `upperarm` / `lowerarm` / `wrist` `.l` | `LArm` / `LForeArm` / `LHand` | `LArm` (or `LArmA`) / `LForeArm` / `LHand` |
+| `upperleg` / `lowerleg` / `foot` / `toes` `.l` | `LThigh` / `LLeg` / `LFoot` / `LToe` | same |
+| `.r` side | `R…` | `R…` |
+
+- **Rest pose:** both Game Freak families rest in a T-pose. KayKit ships a `T-Pose` clip: use it as
+  the source reference pose when you align them.
+- **Keep the clips in place.** The game moves the character, so there should be no forward drift
+  on `Origin`/`Hips`. Up-and-down hip bob is fine.
+- **Clip names:** keep the KayKit names, using the Task 6 table. One correction to that table:
+  KayKit's "command a move" clip is `Ranged_Magic_Shoot`, not `Spellcast_Shoot`.
+- **Strip the Sketchfab wrappers:** remove the `_NN` suffixes from bone names and drop the
+  `GLTF_created_0_rootJoint` / `tr0012_00`-style wrapper nodes, so all four SwSh models have
+  identical joint names. The game binds clip tracks by name, so one library then drives all of
+  them.
+- **Check:** load ash with `clips-masters.glb` and bea with `clips-swsh.glb` in Blender (or ping
+  Claude to add clip previews to the audit). Run/Throw/Dodge should look natural and the feet
+  shouldn't slide.
+
+### 8b. Korrina and Willow are upside down
+
+Head at the bottom, feet at the top (the trainer contact sheet shows it clearly). The commit notes
+say brock needs −90° on X and "the rest +90°". These two most likely need −90° as well
+(`TR_ROT_X` in `tools/build_jobs.py`). Afterwards check that they face +Z.
+
+### 8c. The three off-family rigs
+
+| Model | Problem | Suggestion |
+|---|---|---|
+| trainer-red (Smash) | 23k tris, 36 draw calls, 5 textures; unique rig; duplicate of `trainer-red-masters` | Drop it; red-masters covers Red |
+| trainer-leaf (Smash) | 22k tris, 40 draw calls, 6 textures; unique rig | Replace with a Masters EX Leaf rip if one exists, otherwise drop it for now |
+| trainer-willow (GO) | Unity humanoid rig (a third clip library); upside down (8b) | Keep it out of the playable pool; could be a lobby/tutorial NPC later |
+
+That leaves **17 playable trainers on two skeletons**. If Steve wants any of the three kept, they
+need their own retarget plus decimation and merging to fit item 7 of the trainer contract.
+
+### 8d. Draw calls
+
+Most Masters models have 2 materials but 4–13 primitives; bea has 18 primitives. With 24 players
+on screen, that's 100–300 draws for trainers alone. Before export, **join each trainer's mesh
+objects into one mesh** (they share one armature). That leaves one primitive per material: 2 draws
+for Masters, up to 4 for the SwSh ones. Keep shape keys if a model has them.
+
+### 8e. Credits for the Sketchfab models
+
+`tools/fetch_sketchfab.py` records the five model UIDs, but not the author or licence. Please add
+the URL (`https://sketchfab.com/3d-models/<uid>`), author and licence for may, bea, tierno, brock and
+willow to `MANUAL_DOWNLOADS.md`; CC-BY needs an in-game credit. Claude tried the Sketchfab API from
+the cloud box, but the network blocks it.
+
+### 8f. Optional
+
+- An `extras.markers.handslot` on `RHand` (same format as Pokémon markers, Task 7a), placed in the
+  palm where a Poké Ball sits. Otherwise the game attaches the ball to `RHand` with an offset.
+- Commit as `[devin→claude] …` and update the status board.
+
 ## Notes for game code (later, not Devin's job)
+
+- **Trainer texture memory:** each Masters trainer has two 1024² textures (~11 MB each as RGBA with
+  mips). Use KTX2 plus the 512 tier on phones, and cap the distinct trainer models loaded per match
+  (bots reuse a few skins).
 
 - **Procedural animation:** 147 of 155 species have no clips. Animate from the rest pose using
   `rig-map.json` chains. Clips, where present, override.
