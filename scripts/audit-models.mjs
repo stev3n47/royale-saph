@@ -59,9 +59,25 @@ for (let i = 0; i < items.length; i++) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(2,4,3); scene.add(d);
   let note = '';
   try {
-    cache[it.path] ??= await gl.loadAsync('/assets' + it.path);
+    if (!cache[it.path]) {
+      // Mark move props (scenes[0].extras.props, see docs/ASSET_FIXES.md) so they render hidden, as in the game.
+      const gltf = await gl.loadAsync('/assets' + it.path), J = gltf.parser.json;
+      const props = new Set(J.scenes?.[J.scene ?? 0]?.extras?.props ?? []);
+      gltf.scene.traverse(o => { const a = gltf.parser.associations.get(o); if (o.isMesh && a?.meshes != null && props.has(J.meshes[a.meshes].name)) o.userData.prop = true; });
+      cache[it.path] = gltf;
+    }
     const obj = cache[it.path].scene.clone(); scene.add(obj);
-    const box = new THREE.Box3().setFromObject(obj), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    obj.traverse(o => { if (o.userData.prop) o.visible = false; });
+    // Mount markers: magenta = saddle (rider's hips), cyan = carry (talons).
+    for (const [n, col] of [['saddle', 0xff33cc], ['carry', 0x33ddff]]) {
+      const m = obj.getObjectByName(n); if (!m) continue;
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({color: col, depthTest: false}));
+      dot.renderOrder = 999; dot.userData.marker = true; m.add(dot);
+    }
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3(); obj.traverseVisible(o => { if (o.isMesh && !o.userData.marker) box.expandByObject(o); });
+    const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    obj.traverse(o => { if (o.userData.marker) { o.scale.setScalar(Math.max(s.x, s.y, s.z) * 0.035); o.scale.divide(o.parent.getWorldScale(new THREE.Vector3())); } });
     const rad = Math.max(s.x, s.y, s.z) * 0.75 + 0.05, k = Math.max(rad, 0.4);
     const grid = new THREE.GridHelper(4, 8, 0x556070, 0x3a404a); grid.scale.setScalar(k); scene.add(grid);
     scene.add(new THREE.ArrowHelper(new THREE.Vector3(0,0,1), new THREE.Vector3(0,0.01,0), k, 0x44ff44)); // green = +Z (front)

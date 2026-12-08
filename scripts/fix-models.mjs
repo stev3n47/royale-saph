@@ -12,6 +12,8 @@
 //      red (charmander, moltres) and the game's fire shader will read it, so it stays there.
 // 2. Per-species entries from scripts/model-fixups.json: material fields (alphaMode,
 //    baseColorFactor) and, for legacy static models only, a "fixup_root" rotation wrapper.
+// 3. Mount markers: rebuilds the `saddle`/`carry` nodes listed in scenes[0].extras.markers as
+//    joint children (optimize prunes the empties Blender exports).
 //
 //   node scripts/fix-models.mjs            # apply
 //   node scripts/fix-models.mjs --dry-run  # print what would change
@@ -19,7 +21,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readGlb, writeGlb, primitiveBounds, quatFromEulerDeg, trs, isEffectName, isFireName, dropAttribute } from './lib/glb.mjs';
+import { readGlb, writeGlb, primitiveBounds, quatFromEulerDeg, trs, mul, invert, decompose, worldMatrices, isEffectName, isFireName, dropAttribute } from './lib/glb.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIR = join(ROOT, 'public/assets/models/pokemon');
@@ -85,6 +87,37 @@ for (const f of files) {
     if (patch.alphaMode) m.alphaMode = patch.alphaMode;
     if (patch.baseColorFactor) (m.pbrMetallicRoughness ??= {}).baseColorFactor = patch.baseColorFactor;
     notes.push(`${mat} ${JSON.stringify(patch)}`);
+  }
+
+  // --- 3. mount markers ---
+  // `gltf-transform optimize` prunes empty leaf nodes, so Blender's saddle/carry empties never
+  // reach the GLB. The pipeline lists them in scene extras instead (contract item 10), and this
+  // rebuilds each one as a child node of its joint, so it follows animation and the game can find
+  // it with getObjectByName('saddle'). The node is oriented so its world axes in the rest pose are
+  // the model's (Y up, facing +Z) whatever the bone's own axes are.
+  const markers = g.scenes?.[g.scene ?? 0]?.extras?.markers ?? {};
+  if (Object.keys(markers).length) {
+    const world = worldMatrices(g);
+    for (const [mk, spec] of Object.entries(markers)) {
+      const bi = g.nodes.findIndex(n => n.name === spec?.bone);
+      if (bi < 0 || !world.has(bi) || spec.position?.length !== 3) { notes.push(`WARNING marker ${mk}: bone "${spec?.bone}" not found or no position`); continue; }
+      const local = decompose(mul(invert(world.get(bi)), trs({ translation: spec.position })));
+      const node = { name: mk, translation: local.translation.map(v => +v.toFixed(5)), rotation: local.rotation.map(v => +v.toFixed(6)), scale: local.scale.map(v => +v.toFixed(5)) };
+      const at = g.nodes.findIndex(n => n.name === mk);
+      if (at < 0) {
+        g.nodes.push(node);
+        (g.nodes[bi].children ??= []).push(g.nodes.length - 1);
+        notes.push(`marker ${mk} under ${spec.bone}`);
+      } else if ((g.nodes[bi].children ?? []).includes(at) && JSON.stringify({ ...g.nodes[at], extras: undefined }) === JSON.stringify(node)) {
+        continue; // already in place
+      } else {
+        for (const n of g.nodes) if (n.children?.includes(at)) { n.children = n.children.filter(c => c !== at); if (!n.children.length) delete n.children; }
+        for (const s of g.scenes) if (s.nodes?.includes(at)) s.nodes = s.nodes.filter(c => c !== at);
+        g.nodes[at] = node;
+        (g.nodes[bi].children ??= []).push(at);
+        notes.push(`marker ${mk} moved under ${spec.bone}`);
+      }
+    }
   }
 
   const willWrite = notes.some(n => !/SKIPPED|WARNING/.test(n));

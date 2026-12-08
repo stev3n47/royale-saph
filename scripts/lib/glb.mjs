@@ -95,6 +95,39 @@ export function trs(n) {
 export const xform = (m, [x,y,z]) =>
   [m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14]];
 
+/** Inverse of an affine column-major mat4 (3x3 inverse + translation). */
+export function invert(m) {
+  const [a,b,c, d,e,f, g,h,i] = [m[0],m[1],m[2], m[4],m[5],m[6], m[8],m[9],m[10]];
+  const A = e*i - f*h, B = f*g - d*i, C = d*h - e*g, det = a*A + b*B + c*C;
+  const r = [A, c*h - b*i, b*f - c*e, B, a*i - c*g, c*d - a*f, C, b*g - a*h, a*e - b*d].map(v => v / det);
+  const t = [m[12], m[13], m[14]];
+  return [r[0],r[1],r[2],0, r[3],r[4],r[5],0, r[6],r[7],r[8],0,
+          -(r[0]*t[0] + r[3]*t[1] + r[6]*t[2]), -(r[1]*t[0] + r[4]*t[1] + r[7]*t[2]), -(r[2]*t[0] + r[5]*t[1] + r[8]*t[2]), 1];
+}
+
+/** Column-major mat4 -> { translation, rotation [x,y,z,w], scale } (no shear). */
+export function decompose(m) {
+  const len = k => Math.hypot(m[k], m[k+1], m[k+2]);
+  const s = [len(0), len(4), len(8)];
+  const det = m[0]*(m[5]*m[10] - m[6]*m[9]) - m[4]*(m[1]*m[10] - m[2]*m[9]) + m[8]*(m[1]*m[6] - m[2]*m[5]);
+  if (det < 0) s[0] = -s[0];
+  const [m00,m10,m20, m01,m11,m21, m02,m12,m22] = [m[0]/s[0],m[1]/s[0],m[2]/s[0], m[4]/s[1],m[5]/s[1],m[6]/s[1], m[8]/s[2],m[9]/s[2],m[10]/s[2]];
+  const tr = m00 + m11 + m22; let q;
+  if (tr > 0) { const k = 0.5 / Math.sqrt(tr + 1); q = [(m21 - m12)*k, (m02 - m20)*k, (m10 - m01)*k, 0.25 / k]; }
+  else if (m00 > m11 && m00 > m22) { const k = 2 * Math.sqrt(1 + m00 - m11 - m22); q = [0.25*k, (m01 + m10)/k, (m02 + m20)/k, (m21 - m12)/k]; }
+  else if (m11 > m22) { const k = 2 * Math.sqrt(1 + m11 - m00 - m22); q = [(m01 + m10)/k, 0.25*k, (m12 + m21)/k, (m02 - m20)/k]; }
+  else { const k = 2 * Math.sqrt(1 + m22 - m00 - m11); q = [(m02 + m20)/k, (m12 + m21)/k, 0.25*k, (m10 - m01)/k]; }
+  return { translation: [m[12], m[13], m[14]], rotation: q, scale: s };
+}
+
+/** World matrix of every node reachable from the default scene, by node index. */
+export function worldMatrices(g) {
+  const out = new Map();
+  const visit = (ni, parent) => { const w = mul(parent, trs(g.nodes[ni])); out.set(ni, w); (g.nodes[ni].children ?? []).forEach(c => visit(c, w)); };
+  (g.scenes[g.scene ?? 0].nodes ?? []).forEach(n => visit(n, identity()));
+  return out;
+}
+
 /** Euler degrees (applied X, then Y, then Z) -> quaternion [x,y,z,w]. */
 export function quatFromEulerDeg([ax, ay, az]) {
   const h = Math.PI / 360;

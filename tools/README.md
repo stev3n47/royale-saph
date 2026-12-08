@@ -53,6 +53,10 @@ hips/waist bone, all baked via `transform_apply`) -> list move-prop meshes in
 `scene.extras.props` -> `saddle`/`carry` empties parented to bones -> glTF export
 with skins + actions + extras.
 
+Note: step 3's `optimize` prunes empty leaf nodes, so the `saddle`/`carry` empties don't survive
+it. List them in `scene.extras.markers` too; step 4's `assets:fix` rebuilds them as joint children
+(docs/ASSET_FIXES.md, contract item 10 and Task 7a).
+
 Bounds for height and ground use BODY meshes only: effect meshes
 (`fire|smoke|eff|effect|fireball|projection`) and move-prop meshes
 (`vine|tuta|whip|arrow|jet` + job `props` patterns) never count — they may

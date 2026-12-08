@@ -22,16 +22,17 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
   ```
   The validator is a heuristic. **The contact sheet is the real acceptance check.**
 
-## Status board (updated 2026-12-08 by Devin, delivering Tasks 4+5)
+## Status board (updated 2026-12-08 by Claude, reviewing Tasks 4+5)
 
 | Group | Models | Status |
 |---|---|---|
 | ✅ Tasks 1–3 accepted | all 139 skinned, `tools/` committed | Great work. The lying-down, exploded and serpent models are all fixed natively. 0 validator errors, 0 static, and the Khronos validator reports 0 errors on every file. |
 | 🔧 Fixed by Claude after export | 47 models | Also fixed at the source now (metallic 0 + opaque blend on non-effect mats during import). `assets:fix` stays as the safety net; its post-export pass reports zero rewrites on the new files. |
-| ✅ **Task 4: round-2 pipeline fixes** | see below | Done — pipeline v3, verified on the contact sheet. |
-| ✅ **Task 5: flying roster + mount data** | 16 new species → **155 total**; 14 `saddle` + 2 `carry` markers; `rig-map.json` | Done — verified on the contact sheet. |
+| ✅ **Task 4: round-2 pipeline fixes** | see below | **Accepted (Claude review).** Vines, arrows and LOD copies are gone; origins sit under the hips; `fix-models --dry-run` changes 0 files; Khronos validator 0 errors. Rest-pose problems on 6 species and one facing regression moved to Task 7b/7c. |
+| ⚠️ **Task 5: flying roster + mount data** | 16 new species → **155 total**; `rig-map.json` | Species and rig map **accepted** (every rig-map bone exists in its model). **Markers missing:** none of the 16 `saddle`/`carry` nodes are in the committed GLBs, because `gltf-transform optimize` prunes empty leaf nodes after Blender exports them. Fix in Task 7a. |
 | 🆕 **Task 6: trainer models** | new trainers replacing the KayKit adventurers | Devin is sourcing these now. Please follow the trainer contract in Task 6. (Added by Claude in a commit that crossed with b53a70b; merged.) |
-| 🎁 Bonus anim clips | machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 115, golem 54, rhydon 15, alakazam 78 | Thanks! These will be mapped to moves when we build combat. |
+| 🆕 **Task 7: review fixes** | markers (15 mounts), dangling tails/manes (zoroark, articuno, leafeon, noivern, mewtwo), decidueye facing, rig map for all species | Small fixes for the next re-export; after Task 6 is fine. See Task 7. |
+| 🎁 Bonus anim clips | clips per GLB: machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 15, golem 27, rhydon 15, alakazam 39 | Thanks! These will be mapped to moves when we build combat. (Corrected: the earlier numbers counted per-bone channels, not clips.) These 8 are the only species with clips: the other 147 are animated procedurally from the rest pose (see contract item 11). |
 | ⚠️ Known quirk | geodude | SMD rip binds as a rod; shipped lying flat. Low priority: re-rip only if another source turns up. |
 | ⚠️ Heavy files | tinkaton 2.4 MB, machamp 2.0 MB, metagross 730 KB, ceruledge 540 KB | Fine for now. We'll prune clips once we know which ones the game uses. |
 | ⚠️ Substitutions | tinkaton (UNITE Holiday Style), machamp/metagross/ceruledge (UNITE costumes) | Accepted for now. |
@@ -97,7 +98,8 @@ materials after import, and export with vertex colours off. The post-step stays 
 
 ## Output contract (all Pokémon GLBs)
 
-Applies to every `public/assets/models/pokemon/<name>.glb`. Items 2, 3, 8 and 9 are new or changed in Task 4.
+Applies to every `public/assets/models/pokemon/<name>.glb`. Items 2, 3, 8 and 9 are new or changed in
+Task 4; items 10 and 11 are new in Task 7.
 
 1. **Skeleton:** skinned mesh with the armature kept. Export source animation clips with their
    original names when the source has them.
@@ -125,10 +127,19 @@ Applies to every `public/assets/models/pokemon/<name>.glb`. Items 2, 3, 8 and 9 
    The game hides them by default (and can show them for the move later). `assets:validate` stops
    warning about a prop once it's listed.
 9. **One level of detail:** if a source file holds several LODs, export only the highest-poly one.
+10. **Markers go in scene extras, not (only) as empties.** `optimize` prunes empty leaf nodes, so list
+    every `saddle`/`carry` in `scenes[0].extras.markers` with the joint it rides on and its position
+    in model space. `npm run assets:fix` rebuilds them as child nodes of that joint, Y up and facing
+    +Z in the rest pose (format in Task 7a).
+11. **The rest pose is the standing pose.** Only 8 of 155 species have clips; the game animates the
+    rest procedurally *from* the rest pose. So the rest pose must stand on its feet: tails, manes and
+    hair trail behind (−Z) or rest on the floor beside the feet, never prop the body up from below.
+    Wings spread wide (T-pose) are fine: the game folds them.
 
 ### Acceptance
 
-- `npm run assets:fix && npm run assets:validate`: 0 errors, `0 static`, no `move-prop` or `off-centre` warnings.
+- `npm run assets:fix && npm run assets:validate`: 0 errors (this now includes `no-marker` and `rig-map`),
+  `0 static`, no `move-prop`, `off-centre` or `feet-off-ground` warnings.
 - `audit-out/pokemon.png`: every model upright, facing the green arrow (+Z), feet on the grid, no stray,
   missing, duplicated or detached parts. T-poses are fine.
 - Commit as `[devin→claude] …` and update the status board above.
@@ -273,7 +284,85 @@ Applies to every `public/assets/models/trainers/<id>.glb` (kebab-case id).
     The KayKit trainers stay as the fallback until replacements land; delete them in the same
     commit that replaces them.
 
+## Task 7 (Devin): review fixes for Tasks 4+5
+
+Found in Claude's review of b53a70b (validator + contact sheet + close-ups). All small; do them on
+the next re-export. Task 6 (trainers) can come first.
+
+### 7a. Saddle/carry markers lost in `optimize` (contract item 10)
+
+The empties are in Blender's export (that's what you verified), but `gltf-transform optimize` runs
+`prune`, which deletes empty leaf nodes. The CLI has no keep-leaves switch, and `--prune false` would
+leave the leftovers of `join`/`palette` in every file. So: keep the empties if you like, and also
+write the markers next to `props`:
+
+```python
+def gl(v):  # Blender world (Z up) -> glTF model space (Y up): (x, y, z) -> (x, z, -y)
+    return [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
+
+bpy.context.scene["markers"] = {
+    "saddle": {"bone": saddle_bone_name, "position": gl(saddle_pos)},   # exported joint name
+    "carry":  {"bone": carry_parent_name, "position": gl(carry_pos)},   # pidgeotto, corviknight
+}
+# export_extras=True  ->  scenes[0].extras.markers in the GLB; assets:fix builds the nodes
+```
+
+- **Saddle on the back surface, not the bone head.** `spine_02`'s head is inside Charizard's chest
+  (y = 0.83). Put the saddle where the rider's hips touch the body: ray-cast onto the body meshes from
+  above the bone (from behind along +Z for upright mounts such as charizard and dragonite) and use
+  the hit point. Keep the parent bone as now, so the saddle follows animation.
+- I tested the round trip by hand on charizard: `assets:fix` builds both nodes at the exact
+  positions with identity world rotation, a second run changes nothing, the Khronos validator
+  reports 0 errors, and the audit draws them (magenta = saddle, cyan = carry).
+- Until this lands, `assets:validate` reports `no-marker` errors on the 15 mounts. That's expected.
+
+### 7b. Feet off the ground: dangling tails and manes (contract items 2 and 11)
+
+The pipeline grounds the lowest body vertex. In these SV rest poses a tail or mane hangs straight
+down below the feet, so the model stands on its tail tip with the feet in the air:
+
+| Species | Lowest foot bone | What touches the floor |
+|---|---|---|
+| zoroark | 1.39 m (87% of height) | Its mane. The whole skeleton (waist, head, hands, feet) lies **horizontally** at y ≈ 1.4 with the hair hanging straight down. It needs standing up, not just a tail fix; check for a stray X rotation like beldum's |
+| articuno | 1.07 m (60%) | Tail tip |
+| leafeon | 0.60 m (60%) | Leaf-tail tip |
+| noivern | 0.69 m (46%) | Tail tip |
+| mewtwo | 0.61 m (31%) | Tail tip |
+| zapdos, wartortle | 27%, 26% | Tail on the floor, feet a bit up. Minor: leave them if the fix is fiddly |
+
+Fix: pose the dangling chain so it trails behind (rotate its root bone about X until the tip is no
+lower than the feet), **apply the pose as the rest pose** (your existing `pose_as_rest` path, so the
+bind pose and the accessor bounds match), then ground on the feet. Doing it as a generic rule ("a tail/hair chain whose tip is below
+the lowest foot bone gets swung back") should catch any future cases. `assets:validate` now warns
+`feet-off-ground` when the lowest foot bone is above 25% of the height.
+
+### 7c. Decidueye faces backwards
+
+Beak (z −0.26…−0.14), eyes (z −0.21) and the chest ivy (z −0.27…−0.15) are all on the −Z side, and the
+hood drapes over +Z; the "front" tile shows its back (`eyes-back` warning). `ROT_Y = {"decidueye": 180}`
+in `tools/build_jobs.py` probably double-flips it now that v3 orients sources natively. Zoroark's
+head is toward +Z, so its entry looks right; re-check it after 7b.
+
+### 7d. Rig map for every species (lowest priority)
+
+Only 8 species ship clips, so the game will animate the other 147 procedurally: idle breathing,
+head look-at, tail sway, leg gait, wing flap. That needs `rig-map.json` for all 155, not just the
+mounts. Please run `build_rigmap.py` over every job with the same schema, plus:
+
+- `armL` / `armR`: arms, or the front legs of quadrupeds (`legL`/`legR` stay the hind legs).
+- `gait`: one of `"biped"`, `"quadruped"`, `"serpent"`, `"float"`, `"fly"`, `"hop"`. Your best guess
+  is fine; the game uses it to pick the procedural walk.
+- Leave out any role a species doesn't have.
+
+`assets:validate` already checks that every bone named in the rig map exists in the model
+(`rig-map` error).
+
 ## Notes for game code (later, not Devin's job)
+
+- **Procedural animation:** 147 of 155 species have no clips. Animate from the rest pose using
+  `rig-map.json` chains. Clips, where present, override.
+- **Mount markers:** `getObjectByName('saddle')` / `('carry')`; Y up and facing +Z in the rest pose,
+  parented to a bone so they follow the animation.
 
 - **Trainer clips:** play KayKit clips rotation-only, keeping position tracks only on `root`/`hips`.
   Map clips to actions as in the Task 6 table.
