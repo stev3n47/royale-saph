@@ -1,30 +1,42 @@
-import asyncio, os, re, base64, json
+import asyncio, os, re, base64, json, sys
 import nodriver as uc
 
 OUT = r"C:\Users\steve\projects\royale-saph\raw-assets"
 TOOLS = r"C:\Users\steve\projects\royale-saph\tools"
-TARGETS = json.load(open(os.path.join(TOOLS, "sv_want.json")))
-TARGETS["poke-balls"] = "/nintendo_switch/pokemonswordshield/asset/315467/"
+TARGETS_FILE = sys.argv[1] if len(sys.argv) > 1 else "sv_want.json"
+DEFAULT_OUTDIR = sys.argv[2] if len(sys.argv) > 2 else "models-pokemon"
+TARGETS = json.load(open(os.path.join(TOOLS, TARGETS_FILE)))
+if TARGETS_FILE == "sv_want.json":
+    TARGETS["poke-balls"] = "/nintendo_switch/pokemonswordshield/asset/315467/"
 OUTDIR = {"poke-balls": "models-pokeballs"}
 
 async def main():
-    for d in ("models-pokemon", "models-pokeballs"):
+    for d in (DEFAULT_OUTDIR, "models-pokeballs"):
         os.makedirs(f"{OUT}/{d}", exist_ok=True)
     browser = await uc.start()
     try:
-        tab = await browser.get("https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/")
-        await asyncio.sleep(8)
-        html = await tab.get_content()
+        # warm up CF clearance; poll until a real page (iconheader) shows
+        for _ in range(12):
+            tab = await browser.get("https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/")
+            await asyncio.sleep(8)
+            html = await tab.get_content()
+            if "iconheader" in html:
+                break
+            print("warmup challenged:", len(html))
         print("index ok:", len(html), "bytes")
         for name, path in TARGETS.items():
-            outdir = f"{OUT}/{OUTDIR.get(name, 'models-pokemon')}"
+            outdir = f"{OUT}/{OUTDIR.get(name, DEFAULT_OUTDIR)}"
             existing = [f for f in os.listdir(outdir) if f.startswith(name + ".")]
             if existing:
                 print("skip", name); continue
-            await tab.get("https://models.spriters-resource.com" + path)
-            await asyncio.sleep(3)
-            h = await tab.get_content()
-            m = re.search(r'(/media/assets/[^"]+\.(?:zip|glb|fbx|7z|rar))', h, re.I)
+            m = None
+            for _ in range(10):  # poll until CF challenge resolves and media link appears
+                await tab.get("https://models.spriters-resource.com" + path)
+                await asyncio.sleep(6)
+                h = await tab.get_content()
+                m = re.search(r'(/media/assets/[^"]+\.(?:zip|glb|fbx|7z|rar))', h, re.I)
+                if m:
+                    break
             if not m:
                 print("NO MEDIA", name); continue
             murl = "https://models.spriters-resource.com" + m.group(1).split('?')[0]
