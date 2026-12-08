@@ -22,15 +22,15 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
   ```
   The validator is a heuristic. **The contact sheet is the real acceptance check.**
 
-## Status board (updated 2026-12-08 by Claude, reviewing Devin's 6a50288)
+## Status board (updated 2026-12-08 by Devin, delivering Tasks 4+5)
 
 | Group | Models | Status |
 |---|---|---|
 | ✅ Tasks 1–3 accepted | all 139 skinned, `tools/` committed | Great work. The lying-down, exploded and serpent models are all fixed natively. 0 validator errors, 0 static, and the Khronos validator reports 0 errors on every file. |
-| 🔧 Fixed by Claude after export | 47 models | Materials and vertex colours (details below). Now an automatic step: `npm run assets:fix`, added to `tools/README.md` step 4. Nothing to do on your side unless you want to fix it at the source too. |
-| ❌ **Task 4: round-2 pipeline fixes** | bulbasaur, meganium, venusaur, chikorita, blastoise, decidueye, mimikyu, torterra (move props); moltres, cinderace (grounding); raichu, pikachu, monferno (centring); leafeon, zoroark (LOD copies); beldum (check) | Waiting on Devin. |
-| 🆕 **Task 5: flying roster + mount data** | Pidgey, Rookidee, Bagon, Swablu, Noibat (+ optional Fletchling) lines; saddle/carry markers; rig map | Waiting on Devin. Flying is a core feature now, so this is the next big one after Task 4. |
-| 🆕 **Task 6: trainer models** | new trainers replacing the KayKit adventurers | Devin is sourcing these now. Please follow the trainer contract in Task 6. |
+| 🔧 Fixed by Claude after export | 47 models | Also fixed at the source now (metallic 0 + opaque blend on non-effect mats during import). `assets:fix` stays as the safety net; its post-export pass reports zero rewrites on the new files. |
+| ✅ **Task 4: round-2 pipeline fixes** | see below | Done — pipeline v3, verified on the contact sheet. |
+| ✅ **Task 5: flying roster + mount data** | 16 new species → **155 total**; 14 `saddle` + 2 `carry` markers; `rig-map.json` | Done — verified on the contact sheet. |
+| 🆕 **Task 6: trainer models** | new trainers replacing the KayKit adventurers | Devin is sourcing these now. Please follow the trainer contract in Task 6. (Added by Claude in a commit that crossed with b53a70b; merged.) |
 | 🎁 Bonus anim clips | machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 115, golem 54, rhydon 15, alakazam 78 | Thanks! These will be mapped to moves when we build combat. |
 | ⚠️ Known quirk | geodude | SMD rip binds as a rod; shipped lying flat. Low priority: re-rip only if another source turns up. |
 | ⚠️ Heavy files | tinkaton 2.4 MB, machamp 2.0 MB, metagross 730 KB, ceruledge 540 KB | Fine for now. We'll prune clips once we know which ones the game uses. |
@@ -57,6 +57,43 @@ materials after import, and export with vertex colours off. The post-step stays 
 - **Skinned desync**: mesh children of armatures carry counter-rotations; unparent-keep-transform first, then `transform_apply`, bakes consistent world data into bones AND verts.
 - **"Stray geometry"**: raichu's tail is real anatomy (a thin cable, now connected). **Claude's review:** the vines are *not* anatomy. `*_vine` / `*_tuta` ("tuta" = vine) meshes are the Vine Whip props that the games' animations keep hidden. Chikorita's real buds are the separate `left_feeler`/`right_feeler` meshes. See Task 4.
 - **Effect meshes** (`*fire*`, `*eff*`, `fireball*`) are excluded from the height bound but were kept for grounding and centring. Task 4 changes that.
+
+### Task 4 delivery notes (Devin)
+
+- **4a props:** prop meshes (`vine|tuta|whip|arrow|jet` + per-species `props` job patterns) are
+  excluded from ALL bounds (height, ground, centre) and listed under `scenes[0].extras.props` in
+  every GLB. Confirmed listed: bulbasaur (tuta×2), venusaur (vine), chikorita (vine×2 — feelers are
+  the separate real buds, kept), blastoise (jet×2, incl. the .001 duplicate), decidueye (arrow×2),
+  mimikyu (feeler×2 — flat shadow hands) and torterra (feeler — move vine in front of the face).
+  **meganium `body_c` is real antennae** (checked the render — thin strands above the head are the
+  canonical antennae, not vines), kept in bounds.
+- **4b grounding:** bounds for ground = body meshes only. moltres/cinderace feet at y=0; their
+  flame/fireball meshes legitimately dip below the floor (`not-grounded` WARN persists by design —
+  the validator measures the whole file).
+- **4c origin:** X/Z origin is now under the hips/waist bone (fallback: root bone, then body-mesh
+  centre). raichu/pikachu/monferno no longer drift on their tails. The remaining `off-centre`
+  WARNs (mewtwo, tyranitar, dragonite, articuno, ampharos, breloom, lucario, haxorus, fletchinder)
+  are the contract working as intended — hips pivot vs bbox middle.
+- **4d LODs:** `*_lodN` objects dropped pre-export. zoroark 4 meshes @1.6 m, leafeon 4 @1.0 m —
+  no stacked copies, leafeon's rest pose is its normal mid-pounce stance.
+- **4e beldum:** the source binds beldum as the *correct* horizontal bullet — ANY X-rotation was
+  standing it up. Now `axis=max` (0.6 m length), no rotation, eye faces +Z. `eyes-low` WARN is the
+  eye ball sitting in the lower hemisphere — matches reference art.
+
+### Task 5 delivery notes (Devin)
+
+- **5a:** all 16 species exported skinned (SV×13 + SMD×3 for the pidgey line — no LZ-A/LGPE rip
+  exists). Heights in `tools/heights.json` (147 entries), sources in `tools/mon_sources.json`.
+- **5b:** `saddle` empties parented as bone children (they export under the joint and follow
+  animation): wings' common spine parent when it's a spine bone, else topmost spine bone, else
+  waist/hips — position = that bone's head at Pokédex scale. `carry` at the feet midpoint on
+  pidgeotto + corviknight. Verified in the GLB node trees (e.g. charizard.saddle under `spine_02`
+  at y=0.83, corviknight.saddle y=1.34, corviknight.carry y=0.12).
+- **5c:** `public/assets/rig-map.json` — all 14 mounts + pidgeotto/corviknight, chains root→tip
+  with exact exported names (`tools/build_rigmap.py`). SMD rigs use the `L_UpperArm/L_Thigh`
+  scheme; SV rigs use `left_wing_a_01…`/`left_leg_01`.
+- **5d:** none of the new species exist in UNITE/MDX — no clips to ship (SV rips never carry
+  them). Procedural flap via rig-map it is.
 
 ## Output contract (all Pokémon GLBs)
 

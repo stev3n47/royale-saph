@@ -1,0 +1,865 @@
+{
+ "altaria": {
+  "root": "hips",
+  "spine": [
+   "spine"
+  ],
+  "neck": [
+   "neck_01",
+   "neck_02",
+   "neck_03",
+   "neck_04"
+  ],
+  "head": "head",
+  "jaw": "root_jaw",
+  "wingL": [
+   "left_wing_a_01",
+   "left_wing_a_02",
+   "left_wing_b",
+   "left_wing_a_03",
+   "left_wing_c",
+   "left_wing_a_04",
+   "left_wing_d",
+   "left_wing_e"
+  ],
+  "wingR": [
+   "right_wing_a_01",
+   "right_wing_a_02",
+   "right_wing_b",
+   "right_wing_a_03",
+   "right_wing_c",
+   "right_wing_a_04",
+   "right_wing_d",
+   "right_wing_e"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "left_tail_01",
+   "right_tail_01",
+   "tail_03",
+   "left_tail_02",
+   "right_tail_02",
+   "tail_04",
+   "left_tail_03",
+   "right_tail_03"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_foot_index_01",
+   "left_foot_middle_01",
+   "left_foot_ring_01",
+   "left_foot_thumb",
+   "left_foot_index_02",
+   "left_foot_middle_02",
+   "left_foot_ring_02"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_foot_index_01",
+   "right_foot_middle_01",
+   "right_foot_ring_01",
+   "right_foot_thumb",
+   "right_foot_index_02",
+   "right_foot_middle_02",
+   "right_foot_ring_02"
+  ]
+ },
+ "articuno": {
+  "root": "hips",
+  "spine": [
+   "spine_01",
+   "spine_02"
+  ],
+  "neck": [
+   "neck"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "wingL": [
+   "left_wing_01",
+   "left_wing_02",
+   "left_wing_03",
+   "left_wing_04",
+   "left_wing_05"
+  ],
+  "wingR": [
+   "right_wing_01",
+   "right_wing_02",
+   "right_wing_03",
+   "right_wing_04",
+   "right_wing_05"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "tail_03",
+   "tail_04",
+   "tail_05",
+   "tail_06",
+   "tail_07",
+   "tail_08",
+   "tail_09",
+   "tail_10",
+   "tail_11",
+   "tail_12",
+   "tail_13",
+   "tail_14",
+   "tail_15",
+   "tail_16",
+   "tail_17",
+   "tail_18",
+   "tail_19"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_foot_index_01",
+   "left_foot_middle_01",
+   "left_foot_ring_01",
+   "left_foot_thumb_01",
+   "left_foot_index_02",
+   "left_foot_middle_02",
+   "left_foot_ring_02",
+   "left_foot_thumb_02",
+   "left_foot_index_03",
+   "left_foot_middle_03",
+   "left_foot_ring_03"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_foot_index_01",
+   "right_foot_middle_01",
+   "right_foot_ring_01",
+   "right_foot_thumb_01",
+   "right_foot_index_02",
+   "right_foot_middle_02",
+   "right_foot_ring_02",
+   "right_foot_thumb_02",
+   "right_foot_index_03",
+   "right_foot_middle_03",
+   "right_foot_ring_03"
+  ]
+ },
+ "charizard": {
+  "root": "hips",
+  "spine": [
+   "spine_01",
+   "spine_02"
+  ],
+  "neck": [
+   "neck_01",
+   "neck_02",
+   "neck_03"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "wingL": [
+   "left_wing_a_01",
+   "left_wing_a_02",
+   "left_wing_a_03",
+   "left_wing_a_04",
+   "left_wing_a_05",
+   "left_wing_b",
+   "left_wing_a_06"
+  ],
+  "wingR": [
+   "right_wing_a_01",
+   "right_wing_a_02",
+   "right_wing_a_03",
+   "right_wing_a_04",
+   "right_wing_a_05",
+   "right_wing_b",
+   "right_wing_a_06"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "tail_03",
+   "tail_04",
+   "tail_05",
+   "tail_06",
+   "tail_07"
+  ],
+  "legL": [
+   "left_crotch",
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_toe"
+  ],
+  "legR": [
+   "right_crotch",
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_toe"
+  ]
+ },
+ "corviknight": {
+  "root": "hips",
+  "spine": [
+   "spine"
+  ],
+  "neck": [
+   "neck"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "wingL": [
+   "pm0920_00_00_left_close_left_wing_b_mesh",
+   "pm0920_00_00_left_closewing_a_mesh",
+   "pm0920_00_00_left_close_left_wing_b_mesh_lod1",
+   "pm0920_00_00_right_close_right_wing_b_mesh_lod1",
+   "pm0920_00_00_left_closewing_a_mesh_lod1",
+   "pm0920_00_00_right_closewing_a_mesh_lod1",
+   "pm0920_00_00_left_close_left_wing_b_mesh_lod2",
+   "pm0920_00_00_right_close_right_wing_b_mesh_lod2",
+   "pm0920_00_00_left_closewing_a_mesh_lod2",
+   "pm0920_00_00_right_closewing_a_mesh_lod2",
+   "left_wing_h_01",
+   "left_wing_a_01",
+   "left_wing_h_02",
+   "left_wing_i_01",
+   "left_wing_a_02",
+   "left_wing_g",
+   "left_wing_h_03",
+   "left_wing_i_02",
+   "left_wing_a_03",
+   "left_wing_e_01",
+   "left_wing_f_01",
+   "left_wing_b_01",
+   "left_wing_c_01",
+   "left_wing_d_01",
+   "left_wing_e_02",
+   "left_wing_f_02",
+   "left_wing_b_02",
+   "left_wing_c_02",
+   "left_wing_d_02"
+  ],
+  "wingR": [
+   "pm0920_00_00_right_close_right_wing_b_mesh",
+   "pm0920_00_00_right_closewing_a_mesh",
+   "pm0920_00_00_right_close_right_wing_b_mesh_lod1",
+   "pm0920_00_00_right_closewing_a_mesh_lod1",
+   "pm0920_00_00_right_close_right_wing_b_mesh_lod2",
+   "pm0920_00_00_right_closewing_a_mesh_lod2",
+   "right_wing_h_01",
+   "right_wing_a_01",
+   "right_wing_h_02",
+   "right_wing_i_01",
+   "right_wing_a_02",
+   "right_wing_g",
+   "right_wing_h_03",
+   "right_wing_i_02",
+   "right_wing_a_03",
+   "right_wing_e_01",
+   "right_wing_f_01",
+   "right_wing_b_01",
+   "right_wing_c_01",
+   "right_wing_d_01",
+   "right_wing_e_02",
+   "right_wing_f_02",
+   "right_wing_b_02",
+   "right_wing_c_02",
+   "right_wing_d_02"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02"
+  ],
+  "legL": [
+   "left_crotch",
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_foot_index_01",
+   "left_foot_middle_01",
+   "left_foot_ring_01",
+   "left_foot_thumb_01",
+   "left_foot_index_02",
+   "left_foot_middle_02",
+   "left_foot_ring_02",
+   "left_foot_thumb_02",
+   "left_foot_index_03",
+   "left_foot_middle_03",
+   "left_foot_ring_03"
+  ],
+  "legR": [
+   "right_crotch",
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_foot_index_01",
+   "right_foot_middle_01",
+   "right_foot_ring_01",
+   "right_foot_thumb_01",
+   "right_foot_index_02",
+   "right_foot_middle_02",
+   "right_foot_ring_02",
+   "right_foot_thumb_02",
+   "right_foot_index_03",
+   "right_foot_middle_03",
+   "right_foot_ring_03"
+  ]
+ },
+ "dragonite": {
+  "root": "hips",
+  "spine": [
+   "spine_01",
+   "spine_02"
+  ],
+  "neck": [
+   "neck"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "wingL": [
+   "left_wing_01",
+   "left_wing_02",
+   "left_wing_03",
+   "left_wing_04",
+   "left_wing_05"
+  ],
+  "wingR": [
+   "right_wing_01",
+   "right_wing_02",
+   "right_wing_03",
+   "right_wing_04",
+   "right_wing_05"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "tail_03",
+   "tail_04",
+   "tail_05",
+   "tail_06"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_toe",
+   "left_foot_middle",
+   "left_foot_index",
+   "left_foot_ring"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_toe",
+   "right_foot_middle",
+   "right_foot_index",
+   "right_foot_ring"
+  ]
+ },
+ "lugia": {
+  "root": "hips",
+  "spine": [
+   "spine_01",
+   "spine_02"
+  ],
+  "neck": [
+   "neck_01",
+   "neck_02",
+   "neck_03",
+   "neck_04"
+  ],
+  "head": "head",
+  "jaw": "jaw_01",
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "tail_03",
+   "tail_04",
+   "tail_05",
+   "tail_06",
+   "tail_07",
+   "tail_08",
+   "tail_09"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_toe_01",
+   "left_toe_02"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_toe_01",
+   "right_toe_02"
+  ]
+ },
+ "moltres": {
+  "root": "hips",
+  "spine": [
+   "spine_01",
+   "spine_02"
+  ],
+  "neck": [
+   "neck_01",
+   "neck_02"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "wingL": [
+   "left_wing_a_01",
+   "left_wing_a_02",
+   "left_wing_f",
+   "left_wing_a_03",
+   "left_wing_e",
+   "left_wing_a_04",
+   "left_wing_d",
+   "left_wing_a_05",
+   "left_wing_c",
+   "left_wing_a_06",
+   "left_wing_b"
+  ],
+  "wingR": [
+   "right_wing_a_01",
+   "right_wing_a_02",
+   "right_wing_f",
+   "right_wing_a_03",
+   "right_wing_e",
+   "right_wing_a_04",
+   "right_wing_d",
+   "right_wing_a_05",
+   "right_wing_c",
+   "right_wing_a_06",
+   "right_wing_b"
+  ],
+  "tail": [
+   "tail_a_01",
+   "tail_a_02",
+   "tail_a_03",
+   "tail_a_04",
+   "tail_c_01",
+   "tail_a_05",
+   "tail_c_02",
+   "tail_a_06",
+   "tail_b_01",
+   "tail_c_03",
+   "tail_a_07",
+   "tail_b_02",
+   "tail_b_03"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_foot_middle_01",
+   "left_foot_ring_01",
+   "left_foot_index_01",
+   "left_foot_thumb_01",
+   "left_foot_middle_02",
+   "left_foot_ring_02",
+   "left_foot_index_02",
+   "left_foot_thumb_02",
+   "left_foot_middle_03",
+   "left_foot_ring_03",
+   "left_foot_index_03",
+   "left_foot_thumb_03"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_foot_middle_01",
+   "right_foot_ring_01",
+   "right_foot_index_01",
+   "right_foot_thumb_01",
+   "right_foot_middle_02",
+   "right_foot_ring_02",
+   "right_foot_index_02",
+   "right_foot_thumb_02",
+   "right_foot_middle_03",
+   "right_foot_ring_03",
+   "right_foot_index_03",
+   "right_foot_thumb_03"
+  ]
+ },
+ "noivern": {
+  "root": "hips",
+  "spine": [
+   "spine_01",
+   "spine_02"
+  ],
+  "neck": [
+   "neck_01",
+   "neck_02"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "wingL": [
+   "left_wing_a_01",
+   "left_wing_a_02",
+   "left_wing_a_01_roll",
+   "left_wing_g",
+   "left_wing_a_03",
+   "left_wing_h",
+   "left_wing_b",
+   "left_wing_c",
+   "left_wing_d",
+   "left_wing_e",
+   "left_wing_f_01",
+   "left_wing_f_02"
+  ],
+  "wingR": [
+   "right_wing_a_01",
+   "left_wing_a_01_roll",
+   "right_wing_a_02",
+   "right_wing_a_01_roll",
+   "right_wing_g",
+   "right_wing_a_03",
+   "right_wing_h",
+   "right_wing_b",
+   "right_wing_c",
+   "right_wing_d",
+   "right_wing_e",
+   "right_wing_f_01",
+   "right_wing_f_02"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "tail_03",
+   "tail_04",
+   "tail_05",
+   "tail_06",
+   "tail_07",
+   "tail_08"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_foot_index_01",
+   "left_foot_middle_01",
+   "left_foot_index_02",
+   "left_foot_middle_02"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_foot_index_01",
+   "right_foot_middle_01",
+   "right_foot_index_02",
+   "right_foot_middle_02"
+  ]
+ },
+ "pidgeot": {
+  "root": "Pelvis",
+  "spine": [
+   "Spine"
+  ],
+  "neck": [
+   "PG_Neck"
+  ],
+  "head": "Head",
+  "wingL": [
+   "L_UpperArm",
+   "L_Forearm",
+   "L_Hand",
+   "PT_L_hand"
+  ],
+  "wingR": [
+   "R_UpperArm",
+   "R_Forearm",
+   "R_Hand",
+   "PT_R_hand"
+  ],
+  "tail": [
+   "Tail"
+  ],
+  "legL": [
+   "L_Thigh",
+   "L_Calf"
+  ],
+  "legR": [
+   "R_Thigh",
+   "R_Calf"
+  ]
+ },
+ "pidgeotto": {
+  "root": "Pelvis",
+  "spine": [
+   "Spine"
+  ],
+  "neck": [
+   "PG_Neck"
+  ],
+  "head": "Head",
+  "wingL": [
+   "L_UpperArm",
+   "L_Forearm",
+   "L_Hand",
+   "PT_L_hand"
+  ],
+  "wingR": [
+   "R_UpperArm",
+   "R_Forearm",
+   "R_Hand",
+   "PT_R_hand"
+  ],
+  "tail": [
+   "Tail"
+  ],
+  "legL": [
+   "L_Thigh",
+   "L_Calf"
+  ],
+  "legR": [
+   "R_Thigh",
+   "R_Calf"
+  ]
+ },
+ "rayquaza": {
+  "root": "hips",
+  "spine": [
+   "spine_01",
+   "spine_02"
+  ],
+  "neck": [
+   "neck_01",
+   "neck_02"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "tail_03",
+   "tail_04",
+   "tail_05",
+   "tail_06",
+   "tail_07",
+   "tail_08",
+   "tail_09",
+   "tail_10",
+   "tail_11",
+   "tail_12",
+   "tail_13",
+   "tail_14",
+   "tail_15"
+  ]
+ },
+ "salamence": {
+  "root": "hips",
+  "spine": [
+   "spine_01"
+  ],
+  "neck": [
+   "neck_01",
+   "neck_02",
+   "neck_03",
+   "neck_04"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "wingL": [
+   "left_wing_01",
+   "left_wing_02",
+   "left_wing_03",
+   "left_wing_04"
+  ],
+  "wingR": [
+   "right_wing_01",
+   "right_wing_02",
+   "right_wing_03",
+   "right_wing_04"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "tail_03",
+   "tail_04",
+   "tail_05",
+   "tail_06",
+   "tail_07",
+   "tail_08"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_foot_index"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_foot_index"
+  ]
+ },
+ "talonflame": {
+  "root": "hips",
+  "spine": [
+   "spine"
+  ],
+  "neck": [
+   "neck"
+  ],
+  "head": "head",
+  "jaw": "root_jaw",
+  "wingL": [
+   "pm0755_00_00_wing_l_mesh_shape_body_b",
+   "left_wing_b_01",
+   "left_wing_a_01",
+   "left_wing_b_02",
+   "left_wing_a_02",
+   "left_wing_a_03",
+   "left_wing_a_04"
+  ],
+  "wingR": [
+   "pm0755_00_00_wing_r_mesh_shape_body_b",
+   "right_wing_b_01",
+   "right_wing_a_01",
+   "right_wing_b_02",
+   "right_wing_a_02",
+   "right_wing_a_03",
+   "right_wing_a_04"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "left_tail_a_01",
+   "right_tail_a_01",
+   "left_tail_b",
+   "right_tail_b",
+   "left_tail_a_02",
+   "right_tail_a_02"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_foot_index_01",
+   "left_foot_middle_01",
+   "left_foot_ring_01",
+   "left_foot_thumb_01",
+   "left_foot_index_02",
+   "left_foot_middle_02",
+   "left_foot_ring_02",
+   "left_foot_thumb_02"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_foot_index_01",
+   "right_foot_middle_01",
+   "right_foot_ring_01",
+   "right_foot_thumb_01",
+   "right_foot_index_02",
+   "right_foot_middle_02",
+   "right_foot_ring_02",
+   "right_foot_thumb_02"
+  ]
+ },
+ "togekiss": {
+  "root": "Pelvis",
+  "spine": [
+   "Spine"
+  ],
+  "neck": [
+   "PG_Neck"
+  ],
+  "head": "Head",
+  "wingL": [
+   "L_UpperArm",
+   "L_Forearm",
+   "L_Hand",
+   "PT_L_hand"
+  ],
+  "wingR": [
+   "R_UpperArm",
+   "R_Forearm",
+   "R_Hand",
+   "PT_R_hand"
+  ],
+  "tail": [
+   "Tail"
+  ]
+ },
+ "zapdos": {
+  "root": "hips",
+  "spine": [
+   "spine"
+  ],
+  "neck": [
+   "neck"
+  ],
+  "head": "head",
+  "jaw": "jaw",
+  "wingL": [
+   "left_root_wing",
+   "left_wing_a",
+   "left_wing_b",
+   "left_wing_c",
+   "left_wing_d",
+   "left_wing_e_01",
+   "left_wing_e_02",
+   "left_wing_e_03"
+  ],
+  "wingR": [
+   "right_root_wing",
+   "right_wing_a",
+   "right_wing_b",
+   "right_wing_c",
+   "right_wing_d",
+   "right_wing_e_01",
+   "right_wing_e_02",
+   "right_wing_e_03"
+  ],
+  "tail": [
+   "tail_01",
+   "tail_02",
+   "tail_03"
+  ],
+  "legL": [
+   "left_leg_01",
+   "left_leg_02",
+   "left_foot",
+   "left_foot_index_01",
+   "left_foot_middle_01",
+   "left_foot_ring_01",
+   "left_foot_thumb_01",
+   "left_foot_index_02",
+   "left_foot_middle_02",
+   "left_foot_ring_02",
+   "left_foot_thumb_02",
+   "left_foot_index_03",
+   "left_foot_middle_03",
+   "left_foot_ring_03"
+  ],
+  "legR": [
+   "right_leg_01",
+   "right_leg_02",
+   "right_foot",
+   "right_foot_index_01",
+   "right_foot_middle_01",
+   "right_foot_ring_01",
+   "right_foot_thumb_01",
+   "right_foot_index_02",
+   "right_foot_middle_02",
+   "right_foot_ring_02",
+   "right_foot_thumb_02",
+   "right_foot_index_03",
+   "right_foot_middle_03",
+   "right_foot_ring_03"
+  ]
+ }
+}

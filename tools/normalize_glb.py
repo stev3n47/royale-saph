@@ -29,15 +29,32 @@ def is_eff_mesh(name):
     base = name.lower()
     return bool(EFF_RE.search(base)) and not re.search(r'eye|body|head|vine|leaf|wing|tail', base)
 
-def eval_bbox(eff=None):
+PROP_RE = re.compile(r'vine|tuta|whip|arrow|jet', re.I)
+
+def is_prop_mesh(o, job=None):
+    """Move-prop mesh (Vine Whip vines, Spirit Shackle arrows, water jets...):
+    hidden by the source game's anims, excluded from ALL bounds.
+    'tuta' = vine in some rips; 'feeler' is real anatomy UNLESS the job opts in
+    (mimikyu's 'feelers' are shadow hands, torterra's is a move vine)."""
+    if PROP_RE.search(o.name) or PROP_RE.search(o.data.name):
+        return True
+    for p in (job or {}).get("props", []):
+        if re.search(p, o.name, re.I) or re.search(p, o.data.name, re.I):
+            return True
+    return False
+
+def eval_bbox(eff=None, job=None, body_only=False):
     """World AABB over evaluated (deformed) mesh verts.
-    eff=None -> all meshes; True -> only effect-named; False -> exclude them."""
+    eff=None -> all meshes; True -> only effect-named; False -> exclude them.
+    body_only -> body meshes only: no effect meshes and no move props."""
     dg = bpy.context.evaluated_depsgraph_get()
     lo = Vector((1e9,)*3); hi = Vector((-1e9,)*3); found = False
     for o in bpy.data.objects:
         if o.type != 'MESH':
             continue
         if eff is not None and is_eff_mesh(o.name) != eff:
+            continue
+        if body_only and (is_eff_mesh(o.name) or (job and is_prop_mesh(o, job))):
             continue
         eo = o.evaluated_get(dg)
         me = eo.to_mesh()
@@ -76,17 +93,40 @@ def apply_all():
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
+def hips_center(job=None):
+    """XZ point under the hips/root bone — the turning pivot (contract item 2).
+    Falls back to the centre of all meshes when no armature bone matches."""
+    arm = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
+    if arm:
+        bones = arm.data.bones
+        for pat in ('waist', 'hips', 'pelvis'):
+            for b in bones:
+                if pat in b.name.lower():
+                    w = arm.matrix_world @ b.head_local
+                    return w.x, w.y
+        roots = [b for b in bones if b.parent is None]
+        if roots:
+            w = arm.matrix_world @ roots[0].head_local
+            return w.x, w.y
+    lo, hi = eval_bbox(job=job, body_only=True)
+    if lo is None:
+        lo, hi = eval_bbox()
+    return ((lo.x+hi.x)/2, (lo.y+hi.y)/2)
+
 def scale_and_ground(job):
     """Rotate (if needed) -> scale to target height -> ground at Z=0 -> center XY.
     Returns final dims [w,h,d] in Blender axes (z=up).
+    Bounds for height/ground are BODY meshes only — effect and move-prop meshes
+    don't count (flame tails, jets and Vine Whips may dip below the floor).
     Rotation order: lay_flat (conditional +90X for serpents, only when still
-    vertical), rotate_x (unconditional), rotate_y (yaw). Applied BEFORE scaling
-    so the height axis is the post-rotation up-axis."""
+    vertical), rotate_x (unconditional), rotate_y (yaw), rot (explicit axis
+    list). Applied BEFORE scaling so the height axis is the post-rotation up-axis.
+    Centre: under the hips/waist bone, not the bounding-box middle."""
     # 1. rotations
     rots = []
     rx = job.get("lay_flat") and 90 or job.get("rotate_x", 0)
     if job.get("lay_flat"):
-        lo, hi = eval_bbox()
+        lo, hi = eval_bbox(job=job, body_only=True)
         if (hi.z - lo.z) <= (hi.y - lo.y) * 1.2:
             rx = 0
     if rx:
@@ -103,10 +143,12 @@ def scale_and_ground(job):
                     o.matrix_world = R @ o.matrix_world
         bpy.context.view_layer.update()
         apply_all()
-    # 2. scale to canonical height
+    # 2. scale to canonical height — body meshes only
     target_h = job.get("height")
     if target_h:
-        lo, hi = eval_bbox(eff=False)
+        lo, hi = eval_bbox(eff=False, job=job, body_only=True)
+        if lo is None:
+            lo, hi = eval_bbox(eff=False)
         ext = max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z) if job.get("axis") == "max" else hi.z - lo.z
         if ext > 1e-9:
             f = target_h / ext
@@ -116,9 +158,11 @@ def scale_and_ground(job):
                     o.matrix_world = S @ o.matrix_world
             bpy.context.view_layer.update()
             apply_all()
-    # ground + center on ALL meshes (effects included — they're part of the silhouette)
-    lo, hi = eval_bbox()
-    cx, cy = (lo.x+hi.x)/2, (lo.y+hi.y)/2
+    # 3. ground on the body's lowest vertex (feet) + centre on the hips
+    lo, hi = eval_bbox(job=job, body_only=True)
+    if lo is None:
+        lo, hi = eval_bbox()
+    cx, cy = hips_center(job)
     for o in bpy.data.objects:
         if o.parent is None:
             o.location.x -= cx; o.location.y -= cy; o.location.z -= lo.z
@@ -135,7 +179,61 @@ def export(dst):
                               export_materials='EXPORT', export_animations=True,
                               export_animation_mode='ACTIONS',
                               export_rest_position_armature=True,
-                              export_def_bones=False)
+                              export_def_bones=False, export_extras=True)
+
+def dedupe_lods():
+    """Source files bundle *_lod1/_lod2 copies on the same rig; keep LOD0."""
+    for o in [o for o in bpy.data.objects
+              if o.type == 'MESH' and re.search(r'_lod\d+$', o.name, re.I)]:
+        bpy.data.objects.remove(o)
+
+def add_marker(name, bone_name, world_pos):
+    """Empty parented to a bone -> exports as a child node of that joint.
+    world_pos: target world position for the marker."""
+    arm = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
+    if not arm or bone_name not in arm.data.bones:
+        return None
+    e = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(e)
+    e.parent = arm
+    e.parent_type = 'BONE'
+    e.parent_bone = bone_name
+    e.matrix_world = Matrix.Translation(Vector(world_pos))
+    return e
+
+def saddle_bone():
+    """Bone the rider sits on: wings' common parent when it is a spine bone
+    (rider sits between the wings), else the topmost spine bone, else
+    waist/hips."""
+    arm = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
+    if not arm:
+        return None
+    wings = [b for b in arm.data.bones if re.search(r'wing.*_01$|_wing$', b.name, re.I)]
+    if wings and wings[0].parent and 'spine' in wings[0].parent.name.lower():
+        return wings[0].parent.name
+    spine = [b for b in arm.data.bones if 'spine' in b.name.lower() and '_sub' not in b.name.lower()]
+    if spine:
+        z = {b.name: (arm.matrix_world @ b.head_local).z for b in spine}
+        return max(z, key=z.get)
+    for pat in ('waist', 'hips'):
+        for b in arm.data.bones:
+            if pat in b.name.lower():
+                return b.name
+    return None
+
+def carry_point():
+    """Midpoint between the two feet — where a carried rider hangs."""
+    arm = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
+    if not arm:
+        return None, None
+    feet = [b for b in arm.data.bones
+            if re.search(r'foot|talon', b.name, re.I) and '_sub' not in b.name.lower()]
+    if len(feet) >= 2:
+        ps = [(arm.matrix_world @ b.head_local) for b in feet[:2]]
+        mid = (ps[0] + ps[1]) / 2
+        parent = feet[0].parent.name if feet[0].parent else 'hips'
+        return parent, mid
+    return None, None
 
 def matname(m):
     return re.sub(r'\.\d{3}$', '', m.name)
@@ -223,13 +321,37 @@ def run_skinned(job):
                 pb.scale = (1, 1, 1)
     bpy.context.view_layer.update()
     apply_all()
+    dedupe_lods()
     # drop now-childless wrapper empties (C2G's Y_UP/Root)
     for o in [o for o in bpy.data.objects
               if o.type == 'EMPTY' and len(o.children) == 0]:
         bpy.data.objects.remove(o)
+    # source-side material contract (assets:fix remains the safety net):
+    # non-effect mats must be opaque + metallic 0 — importers guess wrong
+    for m in bpy.data.materials:
+        if m.use_nodes and not is_eff_mesh(m.name):
+            m.blend_method = 'OPAQUE'
+            for n in m.node_tree.nodes:
+                if n.type == 'BSDF_PRINCIPLED':
+                    n.inputs['Metallic'].default_value = 0.0
     do_matfix(job.get("matfix", {}))
     add_anims(job.get("anims"))
     dims = scale_and_ground(job)
+    # contract item 8: move props stay in the file, listed for the game to hide
+    props = [o for o in bpy.data.objects
+             if o.type == 'MESH' and is_prop_mesh(o, job)]
+    if props:
+        bpy.context.scene["props"] = sorted(
+            {o.name for o in props} | {o.data.name for o in props})
+    if job.get("saddle"):
+        b = saddle_bone()
+        if b:
+            arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+            add_marker("saddle", b, arm.matrix_world @ arm.data.bones[b].head_local)
+    if job.get("carry"):
+        parent, mid = carry_point()
+        if parent:
+            add_marker("carry", parent, mid)
     export(dst)
     return dims
 
