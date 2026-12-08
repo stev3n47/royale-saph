@@ -1025,6 +1025,134 @@
   "height": 0.15
  },
  {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-ash.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-ash.glb",
+  "height": 1.65,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-bea\\scene.gltf",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-bea.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-brock\\scene.gltf",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-brock.glb",
+  "height": 1.75,
+  "skinned": true,
+  "rotate_x": -90
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-elesa.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-elesa.glb",
+  "height": 1.72,
+  "skinned": true,
+  "rotate_x": 90
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-hau.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-hau.glb",
+  "height": 1.65,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-hex-maniac.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-hex-maniac.glb",
+  "height": 1.65,
+  "skinned": true,
+  "rotate_x": 90
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-hilbert.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-hilbert.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-hilda.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-hilda.glb",
+  "height": 1.7,
+  "skinned": true,
+  "rotate_x": 90
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-iris\\Iris\\ch0092_00_iris.fbx",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-iris.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-james.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-james.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-korrina.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-korrina.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-lyra.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-lyra.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-may\\scene.gltf",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-may.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-red-masters.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-red-masters.glb",
+  "height": 1.7,
+  "skinned": true,
+  "rotate_x": 90
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\staging/_dae/trainer-rosa.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-rosa.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-serena\\Serena\\ch0130_00_serena.fbx",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-serena.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-smash\\Pok\u00e9mon Trainer\\ptrainer.fbx",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-red.glb",
+  "height": 1.7,
+  "skinned": true,
+  "rotate_x": 90
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-smash\\Pok\u00e9mon Trainer\\ptrainer_female.fbx",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-leaf.glb",
+  "height": 1.65,
+  "skinned": true,
+  "rotate_x": 90
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-tierno\\scene.gltf",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-tierno.glb",
+  "height": 1.7,
+  "skinned": true
+ },
+ {
+  "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/trainer-willow\\scene.gltf",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-willow.glb",
+  "height": 1.75,
+  "skinned": true,
+  "rotate_x": 90
+ },
+ {
   "src": "C:\\Users\\steve\\projects\\royale-saph\\raw-assets\\extracted/kaylousberg/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Tree_1_A_Color1.gltf",
   "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/world/tree-1-a.glb",
   "height": null

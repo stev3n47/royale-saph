@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-08T18:39:38.826Z",
+  "generated": "2026-12-08T21:08:38.157Z",
   "categories": {
     "pokemon": [
       {
@@ -3297,814 +3297,402 @@
     ],
     "trainers": [
       {
-        "path": "/models/trainers/barbarian.glb",
-        "fileSizeKB": 2492,
-        "animations": [
-          "1H_Melee_Attack_Chop",
-          "1H_Melee_Attack_Slice_Diagonal",
-          "1H_Melee_Attack_Slice_Horizontal",
-          "1H_Melee_Attack_Stab",
-          "1H_Ranged_Aiming",
-          "1H_Ranged_Reload",
-          "1H_Ranged_Shoot",
-          "1H_Ranged_Shooting",
-          "2H_Melee_Attack_Chop",
-          "2H_Melee_Attack_Slice",
-          "2H_Melee_Attack_Spin",
-          "2H_Melee_Attack_Spinning",
-          "2H_Melee_Attack_Stab",
-          "2H_Melee_Idle",
-          "2H_Ranged_Aiming",
-          "2H_Ranged_Reload",
-          "2H_Ranged_Shoot",
-          "2H_Ranged_Shooting",
-          "Block",
-          "Block_Attack",
-          "Block_Hit",
-          "Blocking",
-          "Cheer",
-          "Death_A",
-          "Death_A_Pose",
-          "Death_B",
-          "Death_B_Pose",
-          "Dodge_Backward",
-          "Dodge_Forward",
-          "Dodge_Left",
-          "Dodge_Right",
-          "Dualwield_Melee_Attack_Chop",
-          "Dualwield_Melee_Attack_Slice",
-          "Dualwield_Melee_Attack_Stab",
-          "Hit_A",
-          "Hit_B",
-          "Idle",
-          "Interact",
-          "Jump_Full_Long",
-          "Jump_Full_Short",
-          "Jump_Idle",
-          "Jump_Land",
-          "Jump_Start",
-          "Lie_Down",
-          "Lie_Idle",
-          "Lie_Pose",
-          "Lie_StandUp",
-          "PickUp",
-          "Running_A",
-          "Running_B",
-          "Running_Strafe_Left",
-          "Running_Strafe_Right",
-          "Sit_Chair_Down",
-          "Sit_Chair_Idle",
-          "Sit_Chair_Pose",
-          "Sit_Chair_StandUp",
-          "Sit_Floor_Down",
-          "Sit_Floor_Idle",
-          "Sit_Floor_Pose",
-          "Sit_Floor_StandUp",
-          "Spellcast_Long",
-          "Spellcast_Raise",
-          "Spellcast_Shoot",
-          "Spellcasting",
-          "T-Pose",
-          "Throw",
-          "Unarmed_Idle",
-          "Unarmed_Melee_Attack_Kick",
-          "Unarmed_Melee_Attack_Punch_A",
-          "Unarmed_Melee_Attack_Punch_B",
-          "Unarmed_Pose",
-          "Use_Item",
-          "Walking_A",
-          "Walking_B",
-          "Walking_Backwards",
-          "Walking_C"
-        ],
-        "bounds": {
-          "width": 2.171,
-          "height": 1.75,
-          "depth": 1.35,
-          "min": [
-            -1.097,
-            0,
-            -0.383
-          ],
-          "max": [
-            1.074,
-            1.75,
-            0.967
-          ]
-        }
-      },
-      {
-        "path": "/models/trainers/knight.glb",
-        "fileSizeKB": 2496,
-        "animations": [
-          "1H_Melee_Attack_Chop",
-          "1H_Melee_Attack_Slice_Diagonal",
-          "1H_Melee_Attack_Slice_Horizontal",
-          "1H_Melee_Attack_Stab",
-          "1H_Ranged_Aiming",
-          "1H_Ranged_Reload",
-          "1H_Ranged_Shoot",
-          "1H_Ranged_Shooting",
-          "2H_Melee_Attack_Chop",
-          "2H_Melee_Attack_Slice",
-          "2H_Melee_Attack_Spin",
-          "2H_Melee_Attack_Spinning",
-          "2H_Melee_Attack_Stab",
-          "2H_Melee_Idle",
-          "2H_Ranged_Aiming",
-          "2H_Ranged_Reload",
-          "2H_Ranged_Shoot",
-          "2H_Ranged_Shooting",
-          "Block",
-          "Block_Attack",
-          "Block_Hit",
-          "Blocking",
-          "Cheer",
-          "Death_A",
-          "Death_A_Pose",
-          "Death_B",
-          "Death_B_Pose",
-          "Dodge_Backward",
-          "Dodge_Forward",
-          "Dodge_Left",
-          "Dodge_Right",
-          "Dualwield_Melee_Attack_Chop",
-          "Dualwield_Melee_Attack_Slice",
-          "Dualwield_Melee_Attack_Stab",
-          "Hit_A",
-          "Hit_B",
-          "Idle",
-          "Interact",
-          "Jump_Full_Long",
-          "Jump_Full_Short",
-          "Jump_Idle",
-          "Jump_Land",
-          "Jump_Start",
-          "Lie_Down",
-          "Lie_Idle",
-          "Lie_Pose",
-          "Lie_StandUp",
-          "PickUp",
-          "Running_A",
-          "Running_B",
-          "Running_Strafe_Left",
-          "Running_Strafe_Right",
-          "Sit_Chair_Down",
-          "Sit_Chair_Idle",
-          "Sit_Chair_Pose",
-          "Sit_Chair_StandUp",
-          "Sit_Floor_Down",
-          "Sit_Floor_Idle",
-          "Sit_Floor_Pose",
-          "Sit_Floor_StandUp",
-          "Spellcast_Long",
-          "Spellcast_Raise",
-          "Spellcast_Shoot",
-          "Spellcasting",
-          "T-Pose",
-          "Throw",
-          "Unarmed_Idle",
-          "Unarmed_Melee_Attack_Kick",
-          "Unarmed_Melee_Attack_Punch_A",
-          "Unarmed_Melee_Attack_Punch_B",
-          "Unarmed_Pose",
-          "Use_Item",
-          "Walking_A",
-          "Walking_B",
-          "Walking_Backwards",
-          "Walking_C"
-        ],
-        "bounds": {
-          "width": 1.908,
-          "height": 1.75,
-          "depth": 1.828,
-          "min": [
-            -0.924,
-            0,
-            -0.411
-          ],
-          "max": [
-            0.984,
-            1.75,
-            1.417
-          ]
-        }
-      },
-      {
-        "path": "/models/trainers/mage.glb",
-        "fileSizeKB": 2487,
-        "animations": [
-          "1H_Melee_Attack_Chop",
-          "1H_Melee_Attack_Slice_Diagonal",
-          "1H_Melee_Attack_Slice_Horizontal",
-          "1H_Melee_Attack_Stab",
-          "1H_Ranged_Aiming",
-          "1H_Ranged_Reload",
-          "1H_Ranged_Shoot",
-          "1H_Ranged_Shooting",
-          "2H_Melee_Attack_Chop",
-          "2H_Melee_Attack_Slice",
-          "2H_Melee_Attack_Spin",
-          "2H_Melee_Attack_Spinning",
-          "2H_Melee_Attack_Stab",
-          "2H_Melee_Idle",
-          "2H_Ranged_Aiming",
-          "2H_Ranged_Reload",
-          "2H_Ranged_Shoot",
-          "2H_Ranged_Shooting",
-          "Block",
-          "Block_Attack",
-          "Block_Hit",
-          "Blocking",
-          "Cheer",
-          "Death_A",
-          "Death_A_Pose",
-          "Death_B",
-          "Death_B_Pose",
-          "Dodge_Backward",
-          "Dodge_Forward",
-          "Dodge_Left",
-          "Dodge_Right",
-          "Dualwield_Melee_Attack_Chop",
-          "Dualwield_Melee_Attack_Slice",
-          "Dualwield_Melee_Attack_Stab",
-          "Hit_A",
-          "Hit_B",
-          "Idle",
-          "Interact",
-          "Jump_Full_Long",
-          "Jump_Full_Short",
-          "Jump_Idle",
-          "Jump_Land",
-          "Jump_Start",
-          "Lie_Down",
-          "Lie_Idle",
-          "Lie_Pose",
-          "Lie_StandUp",
-          "PickUp",
-          "Running_A",
-          "Running_B",
-          "Running_Strafe_Left",
-          "Running_Strafe_Right",
-          "Sit_Chair_Down",
-          "Sit_Chair_Idle",
-          "Sit_Chair_Pose",
-          "Sit_Chair_StandUp",
-          "Sit_Floor_Down",
-          "Sit_Floor_Idle",
-          "Sit_Floor_Pose",
-          "Sit_Floor_StandUp",
-          "Spellcast_Long",
-          "Spellcast_Raise",
-          "Spellcast_Shoot",
-          "Spellcasting",
-          "T-Pose",
-          "Throw",
-          "Unarmed_Idle",
-          "Unarmed_Melee_Attack_Kick",
-          "Unarmed_Melee_Attack_Punch_A",
-          "Unarmed_Melee_Attack_Punch_B",
-          "Unarmed_Pose",
-          "Use_Item",
-          "Walking_A",
-          "Walking_B",
-          "Walking_Backwards",
-          "Walking_C"
-        ],
-        "bounds": {
-          "width": 1.563,
-          "height": 1.935,
-          "depth": 1.64,
-          "min": [
-            -0.727,
-            0,
-            -0.832
-          ],
-          "max": [
-            0.836,
-            1.935,
-            0.808
-          ]
-        }
-      },
-      {
-        "path": "/models/trainers/rigs/combatmelee.glb",
-        "fileSizeKB": 528,
-        "animations": [
-          "Melee_1H_Attack_Chop",
-          "Melee_1H_Attack_Jump_Chop",
-          "Melee_1H_Attack_Slice_Diagonal",
-          "Melee_1H_Attack_Slice_Horizontal",
-          "Melee_1H_Attack_Stab",
-          "Melee_2H_Attack_Chop",
-          "Melee_2H_Attack_Slice",
-          "Melee_2H_Attack_Spin",
-          "Melee_2H_Attack_Spinning",
-          "Melee_2H_Attack_Stab",
-          "Melee_2H_Idle",
-          "Melee_Block",
-          "Melee_Block_Attack",
-          "Melee_Block_Hit",
-          "Melee_Blocking",
-          "Melee_Dualwield_Attack_Chop",
-          "Melee_Dualwield_Attack_Slice",
-          "Melee_Dualwield_Attack_Stab",
-          "Melee_Unarmed_Attack_Kick",
-          "Melee_Unarmed_Attack_Punch_A",
-          "Melee_Unarmed_Idle",
-          "T-Pose"
-        ],
-        "bounds": {
-          "width": 1.571,
-          "height": 1.75,
-          "depth": 0.799,
-          "min": [
-            -0.786,
-            0,
-            -0.373
-          ],
-          "max": [
-            0.786,
-            1.75,
-            0.426
-          ]
-        }
-      },
-      {
-        "path": "/models/trainers/rigs/combatranged.glb",
-        "fileSizeKB": 539,
-        "animations": [
-          "Ranged_1H_Aiming",
-          "Ranged_1H_Reload",
-          "Ranged_1H_Shoot",
-          "Ranged_1H_Shooting",
-          "Ranged_2H_Aiming",
-          "Ranged_2H_Reload",
-          "Ranged_2H_Shoot",
-          "Ranged_2H_Shooting",
-          "Ranged_Bow_Aiming_Idle",
-          "Ranged_Bow_Draw",
-          "Ranged_Bow_Draw_Up",
-          "Ranged_Bow_Idle",
-          "Ranged_Bow_Release",
-          "Ranged_Bow_Release_Up",
-          "Ranged_Magic_Raise",
-          "Ranged_Magic_Shoot",
-          "Ranged_Magic_Spellcasting",
-          "Ranged_Magic_Spellcasting_Long",
-          "Ranged_Magic_Summon",
-          "T-Pose"
-        ],
-        "bounds": {
-          "width": 1.571,
-          "height": 1.75,
-          "depth": 0.799,
-          "min": [
-            -0.786,
-            0,
-            -0.373
-          ],
-          "max": [
-            0.786,
-            1.75,
-            0.426
-          ]
-        }
-      },
-      {
-        "path": "/models/trainers/rigs/general.glb",
-        "fileSizeKB": 369,
-        "animations": [
-          "Death_A",
-          "Death_A_Pose",
-          "Death_B",
-          "Death_B_Pose",
-          "Hit_A",
-          "Hit_B",
-          "Idle_A",
-          "Idle_B",
-          "Interact",
-          "PickUp",
-          "Spawn_Air",
-          "Spawn_Ground",
-          "T-Pose",
-          "Throw",
-          "Use_Item"
-        ],
-        "bounds": {
-          "width": 1.571,
-          "height": 1.75,
-          "depth": 0.799,
-          "min": [
-            -0.786,
-            0,
-            -0.373
-          ],
-          "max": [
-            0.786,
-            1.75,
-            0.426
-          ]
-        }
-      },
-      {
-        "path": "/models/trainers/rigs/mannequin-medium.glb",
-        "fileSizeKB": 67,
+        "path": "/models/trainers/trainer-ash.glb",
+        "fileSizeKB": 155,
         "animations": [],
         "bounds": {
-          "width": 1.571,
-          "height": 1.75,
-          "depth": 0.799,
+          "width": 1.423,
+          "height": 1.65,
+          "depth": 0.398,
           "min": [
-            -0.786,
+            -0.712,
             0,
-            -0.373
+            -0.197
           ],
           "max": [
-            0.786,
-            1.75,
-            0.426
+            0.712,
+            1.65,
+            0.201
           ]
         }
       },
       {
-        "path": "/models/trainers/rigs/movementadvanced.glb",
-        "fileSizeKB": 318,
-        "animations": [
-          "Crawling",
-          "Crouching",
-          "Dodge_Backward",
-          "Dodge_Forward",
-          "Dodge_Left",
-          "Dodge_Right",
-          "Running_HoldingBow",
-          "Running_HoldingRifle",
-          "Running_Strafe_Left",
-          "Running_Strafe_Right",
-          "Sneaking",
-          "T-Pose",
-          "Walking_Backwards"
-        ],
+        "path": "/models/trainers/trainer-bea.glb",
+        "fileSizeKB": 208,
+        "animations": [],
         "bounds": {
-          "width": 1.571,
-          "height": 1.75,
-          "depth": 0.799,
+          "width": 1.462,
+          "height": 1.7,
+          "depth": 0.465,
           "min": [
-            -0.786,
+            -0.731,
             0,
-            -0.373
+            -0.282
           ],
           "max": [
-            0.786,
-            1.75,
-            0.426
+            0.731,
+            1.7,
+            0.183
           ]
         }
       },
       {
-        "path": "/models/trainers/rigs/movementbasic.glb",
-        "fileSizeKB": 293,
-        "animations": [
-          "Jump_Full_Long",
-          "Jump_Full_Short",
-          "Jump_Idle",
-          "Jump_Land",
-          "Jump_Start",
-          "Running_A",
-          "Running_B",
-          "T-Pose",
-          "Walking_A",
-          "Walking_B",
-          "Walking_C"
-        ],
+        "path": "/models/trainers/trainer-brock.glb",
+        "fileSizeKB": 129,
+        "animations": [],
         "bounds": {
-          "width": 1.571,
+          "width": 1.546,
           "height": 1.75,
-          "depth": 0.799,
+          "depth": 0.443,
           "min": [
-            -0.786,
+            -0.773,
             0,
-            -0.373
+            -0.241
           ],
           "max": [
-            0.786,
+            0.773,
             1.75,
-            0.426
+            0.203
           ]
         }
       },
       {
-        "path": "/models/trainers/rigs/simulation.glb",
-        "fileSizeKB": 407,
-        "animations": [
-          "Cheering",
-          "Lie_Down",
-          "Lie_Idle",
-          "Lie_StandUp",
-          "Push_Ups",
-          "Sit_Chair_Down",
-          "Sit_Chair_Idle",
-          "Sit_Chair_StandUp",
-          "Sit_Floor_Down",
-          "Sit_Floor_Idle",
-          "Sit_Floor_StandUp",
-          "Sit_Ups",
-          "T-Pose",
-          "Waving"
-        ],
+        "path": "/models/trainers/trainer-elesa.glb",
+        "fileSizeKB": 141,
+        "animations": [],
         "bounds": {
-          "width": 1.571,
-          "height": 1.75,
-          "depth": 0.799,
+          "width": 1.545,
+          "height": 1.72,
+          "depth": 0.312,
           "min": [
-            -0.786,
+            -0.772,
             0,
-            -0.373
+            -1.158
           ],
           "max": [
-            0.786,
-            1.75,
-            0.426
+            0.772,
+            1.72,
+            -0.846
           ]
         }
       },
       {
-        "path": "/models/trainers/rigs/special.glb",
-        "fileSizeKB": 489,
-        "animations": [
-          "EXPERIMENTAL_Medium_Transform",
-          "Skeletons_Awaken_Floor",
-          "Skeletons_Awaken_Floor_Long",
-          "Skeletons_Awaken_Standing",
-          "Skeletons_Death",
-          "Skeletons_Death_Pose",
-          "Skeletons_Death_Resurrect",
-          "Skeletons_Idle",
-          "Skeletons_Inactive_Floor_Pose",
-          "Skeletons_Inactive_Standing_Pose",
-          "Skeletons_Spawn_Ground",
-          "Skeletons_Taunt",
-          "Skeletons_Taunt_Longer",
-          "Skeletons_Walking",
-          "T-Pose"
-        ],
+        "path": "/models/trainers/trainer-hau.glb",
+        "fileSizeKB": 125,
+        "animations": [],
         "bounds": {
-          "width": 1.571,
-          "height": 1.75,
-          "depth": 0.799,
+          "width": 1.444,
+          "height": 1.65,
+          "depth": 0.457,
           "min": [
-            -0.786,
+            -0.722,
             0,
-            -0.373
+            -0.251
           ],
           "max": [
-            0.786,
-            1.75,
-            0.426
+            0.722,
+            1.65,
+            0.206
           ]
         }
       },
       {
-        "path": "/models/trainers/rigs/tools.glb",
-        "fileSizeKB": 876,
-        "animations": [
-          "Chop",
-          "Chopping",
-          "Dig",
-          "Digging",
-          "Fishing_Bite",
-          "Fishing_Cast",
-          "Fishing_Catch",
-          "Fishing_Idle",
-          "Fishing_Reeling",
-          "Fishing_Struggling",
-          "Fishing_Tug",
-          "Hammer",
-          "Hammering",
-          "Holding_A",
-          "Holding_B",
-          "Holding_C",
-          "Lockpick",
-          "Lockpicking",
-          "Pickaxe",
-          "Pickaxing",
-          "Saw",
-          "Sawing",
-          "T-Pose",
-          "Work_A",
-          "Work_B",
-          "Work_C",
-          "Working_A",
-          "Working_B",
-          "Working_C"
-        ],
+        "path": "/models/trainers/trainer-hex-maniac.glb",
+        "fileSizeKB": 147,
+        "animations": [],
         "bounds": {
-          "width": 1.571,
-          "height": 1.75,
-          "depth": 0.799,
+          "width": 1.444,
+          "height": 1.65,
+          "depth": 0.887,
           "min": [
-            -0.786,
+            -0.722,
             0,
-            -0.373
+            -1.31
           ],
           "max": [
-            0.786,
-            1.75,
-            0.426
+            0.722,
+            1.65,
+            -0.423
           ]
         }
       },
       {
-        "path": "/models/trainers/rogue-hooded.glb",
-        "fileSizeKB": 2487,
-        "animations": [
-          "1H_Melee_Attack_Chop",
-          "1H_Melee_Attack_Slice_Diagonal",
-          "1H_Melee_Attack_Slice_Horizontal",
-          "1H_Melee_Attack_Stab",
-          "1H_Ranged_Aiming",
-          "1H_Ranged_Reload",
-          "1H_Ranged_Shoot",
-          "1H_Ranged_Shooting",
-          "2H_Melee_Attack_Chop",
-          "2H_Melee_Attack_Slice",
-          "2H_Melee_Attack_Spin",
-          "2H_Melee_Attack_Spinning",
-          "2H_Melee_Attack_Stab",
-          "2H_Melee_Idle",
-          "2H_Ranged_Aiming",
-          "2H_Ranged_Reload",
-          "2H_Ranged_Shoot",
-          "2H_Ranged_Shooting",
-          "Block",
-          "Block_Attack",
-          "Block_Hit",
-          "Blocking",
-          "Cheer",
-          "Death_A",
-          "Death_A_Pose",
-          "Death_B",
-          "Death_B_Pose",
-          "Dodge_Backward",
-          "Dodge_Forward",
-          "Dodge_Left",
-          "Dodge_Right",
-          "Dualwield_Melee_Attack_Chop",
-          "Dualwield_Melee_Attack_Slice",
-          "Dualwield_Melee_Attack_Stab",
-          "Hit_A",
-          "Hit_B",
-          "Idle",
-          "Interact",
-          "Jump_Full_Long",
-          "Jump_Full_Short",
-          "Jump_Idle",
-          "Jump_Land",
-          "Jump_Start",
-          "Lie_Down",
-          "Lie_Idle",
-          "Lie_Pose",
-          "Lie_StandUp",
-          "PickUp",
-          "Running_A",
-          "Running_B",
-          "Running_Strafe_Left",
-          "Running_Strafe_Right",
-          "Sit_Chair_Down",
-          "Sit_Chair_Idle",
-          "Sit_Chair_Pose",
-          "Sit_Chair_StandUp",
-          "Sit_Floor_Down",
-          "Sit_Floor_Idle",
-          "Sit_Floor_Pose",
-          "Sit_Floor_StandUp",
-          "Spellcast_Long",
-          "Spellcast_Raise",
-          "Spellcast_Shoot",
-          "Spellcasting",
-          "T-Pose",
-          "Throw",
-          "Unarmed_Idle",
-          "Unarmed_Melee_Attack_Kick",
-          "Unarmed_Melee_Attack_Punch_A",
-          "Unarmed_Melee_Attack_Punch_B",
-          "Unarmed_Pose",
-          "Use_Item",
-          "Walking_A",
-          "Walking_B",
-          "Walking_Backwards",
-          "Walking_C"
-        ],
+        "path": "/models/trainers/trainer-hilbert.glb",
+        "fileSizeKB": 158,
+        "animations": [],
         "bounds": {
-          "width": 2.289,
-          "height": 1.75,
-          "depth": 1.204,
+          "width": 1.519,
+          "height": 1.7,
+          "depth": 0.42,
           "min": [
-            -1.509,
+            -0.76,
             0,
-            -0.441
+            -0.204
           ],
           "max": [
-            0.78,
-            1.75,
-            0.763
+            0.76,
+            1.7,
+            0.216
           ]
         }
       },
       {
-        "path": "/models/trainers/rogue.glb",
-        "fileSizeKB": 2489,
-        "animations": [
-          "1H_Melee_Attack_Chop",
-          "1H_Melee_Attack_Slice_Diagonal",
-          "1H_Melee_Attack_Slice_Horizontal",
-          "1H_Melee_Attack_Stab",
-          "1H_Ranged_Aiming",
-          "1H_Ranged_Reload",
-          "1H_Ranged_Shoot",
-          "1H_Ranged_Shooting",
-          "2H_Melee_Attack_Chop",
-          "2H_Melee_Attack_Slice",
-          "2H_Melee_Attack_Spin",
-          "2H_Melee_Attack_Spinning",
-          "2H_Melee_Attack_Stab",
-          "2H_Melee_Idle",
-          "2H_Ranged_Aiming",
-          "2H_Ranged_Reload",
-          "2H_Ranged_Shoot",
-          "2H_Ranged_Shooting",
-          "Block",
-          "Block_Attack",
-          "Block_Hit",
-          "Blocking",
-          "Cheer",
-          "Death_A",
-          "Death_A_Pose",
-          "Death_B",
-          "Death_B_Pose",
-          "Dodge_Backward",
-          "Dodge_Forward",
-          "Dodge_Left",
-          "Dodge_Right",
-          "Dualwield_Melee_Attack_Chop",
-          "Dualwield_Melee_Attack_Slice",
-          "Dualwield_Melee_Attack_Stab",
-          "Hit_A",
-          "Hit_B",
-          "Idle",
-          "Interact",
-          "Jump_Full_Long",
-          "Jump_Full_Short",
-          "Jump_Idle",
-          "Jump_Land",
-          "Jump_Start",
-          "Lie_Down",
-          "Lie_Idle",
-          "Lie_Pose",
-          "Lie_StandUp",
-          "PickUp",
-          "Running_A",
-          "Running_B",
-          "Running_Strafe_Left",
-          "Running_Strafe_Right",
-          "Sit_Chair_Down",
-          "Sit_Chair_Idle",
-          "Sit_Chair_Pose",
-          "Sit_Chair_StandUp",
-          "Sit_Floor_Down",
-          "Sit_Floor_Idle",
-          "Sit_Floor_Pose",
-          "Sit_Floor_StandUp",
-          "Spellcast_Long",
-          "Spellcast_Raise",
-          "Spellcast_Shoot",
-          "Spellcasting",
-          "T-Pose",
-          "Throw",
-          "Unarmed_Idle",
-          "Unarmed_Melee_Attack_Kick",
-          "Unarmed_Melee_Attack_Punch_A",
-          "Unarmed_Melee_Attack_Punch_B",
-          "Unarmed_Pose",
-          "Use_Item",
-          "Walking_A",
-          "Walking_B",
-          "Walking_Backwards",
-          "Walking_C"
-        ],
+        "path": "/models/trainers/trainer-hilda.glb",
+        "fileSizeKB": 131,
+        "animations": [],
         "bounds": {
-          "width": 2.357,
-          "height": 1.75,
-          "depth": 1.182,
+          "width": 1.381,
+          "height": 1.7,
+          "depth": 0.589,
           "min": [
-            -1.554,
+            -0.691,
             0,
-            -0.397
+            -1.28
           ],
           "max": [
-            0.803,
+            0.691,
+            1.7,
+            -0.691
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-iris.glb",
+        "fileSizeKB": 128,
+        "animations": [],
+        "bounds": {
+          "width": 1.318,
+          "height": 1.7,
+          "depth": 0.555,
+          "min": [
+            -0.659,
+            0,
+            -0.389
+          ],
+          "max": [
+            0.659,
+            1.7,
+            0.166
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-james.glb",
+        "fileSizeKB": 135,
+        "animations": [],
+        "bounds": {
+          "width": 1.589,
+          "height": 1.7,
+          "depth": 0.362,
+          "min": [
+            -0.794,
+            0,
+            -1.052
+          ],
+          "max": [
+            0.794,
+            1.7,
+            -0.691
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-korrina.glb",
+        "fileSizeKB": 154,
+        "animations": [],
+        "bounds": {
+          "width": 1.228,
+          "height": 1.7,
+          "depth": 0.728,
+          "min": [
+            -0.614,
+            0,
+            0.718
+          ],
+          "max": [
+            0.614,
+            1.7,
+            1.446
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-leaf.glb",
+        "fileSizeKB": 255,
+        "animations": [],
+        "bounds": {
+          "width": 1.621,
+          "height": 1.65,
+          "depth": 0.495,
+          "min": [
+            -0.81,
+            0,
+            -0.266
+          ],
+          "max": [
+            0.81,
+            1.65,
+            0.229
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-lyra.glb",
+        "fileSizeKB": 117,
+        "animations": [],
+        "bounds": {
+          "width": 1.432,
+          "height": 1.7,
+          "depth": 0.456,
+          "min": [
+            -0.716,
+            0,
+            -1.15
+          ],
+          "max": [
+            0.716,
+            1.7,
+            -0.695
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-may.glb",
+        "fileSizeKB": 85,
+        "animations": [],
+        "bounds": {
+          "width": 1.395,
+          "height": 1.7,
+          "depth": 0.411,
+          "min": [
+            -0.697,
+            0,
+            -0.223
+          ],
+          "max": [
+            0.697,
+            1.7,
+            0.187
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-red-masters.glb",
+        "fileSizeKB": 132,
+        "animations": [],
+        "bounds": {
+          "width": 1.471,
+          "height": 1.7,
+          "depth": 0.506,
+          "min": [
+            -0.735,
+            0,
+            -1.117
+          ],
+          "max": [
+            0.735,
+            1.7,
+            -0.611
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-red.glb",
+        "fileSizeKB": 261,
+        "animations": [],
+        "bounds": {
+          "width": 1.67,
+          "height": 1.7,
+          "depth": 0.559,
+          "min": [
+            -0.835,
+            0,
+            -0.308
+          ],
+          "max": [
+            0.835,
+            1.7,
+            0.251
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-rosa.glb",
+        "fileSizeKB": 175,
+        "animations": [],
+        "bounds": {
+          "width": 1.482,
+          "height": 1.7,
+          "depth": 0.439,
+          "min": [
+            -0.741,
+            0,
+            -0.249
+          ],
+          "max": [
+            0.741,
+            1.7,
+            0.19
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-serena.glb",
+        "fileSizeKB": 147,
+        "animations": [],
+        "bounds": {
+          "width": 1.491,
+          "height": 1.7,
+          "depth": 0.54,
+          "min": [
+            -0.745,
+            0,
+            -0.343
+          ],
+          "max": [
+            0.745,
+            1.7,
+            0.197
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-tierno.glb",
+        "fileSizeKB": 62,
+        "animations": [],
+        "bounds": {
+          "width": 2.033,
+          "height": 1.7,
+          "depth": 0.68,
+          "min": [
+            -1.017,
+            0,
+            -0.343
+          ],
+          "max": [
+            1.017,
+            1.7,
+            0.337
+          ]
+        }
+      },
+      {
+        "path": "/models/trainers/trainer-willow.glb",
+        "fileSizeKB": 154,
+        "animations": [],
+        "bounds": {
+          "width": 1.235,
+          "height": 1.75,
+          "depth": 0.518,
+          "min": [
+            -0.617,
+            0,
+            -0.172
+          ],
+          "max": [
+            0.617,
             1.75,
-            0.785
+            0.346
           ]
         }
       }

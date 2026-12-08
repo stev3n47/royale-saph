@@ -15,3 +15,12 @@ Assets that could not be fetched automatically, with the intended staging folder
 - `machamp.glb` (~2.4MB) and `tinkaton.glb` (~2.0MB) exceed the ~400KB soft cap — dense UNITE meshes + full anim libraries. Prune clips if size becomes an issue.
 - **Poké Balls** sourced from the Sword/Shield 3D model rip (`asset/315467/`), converted DAE→GLB.
 - If `raw-assets/` is repopulated, re-run: `python tools/build_jobs.py` → `blender -b --python tools/normalize_glb.py -- tools/jobs.json` → `npx gltf-transform optimize <in> <out> --compress draco --texture-compress webp` → `node scripts/build-manifest.mjs`.
+
+## Trainers (20 real Pokémon trainer models — replaced KayKit Adventurers)
+
+- **Smash Ultimate** (`/nintendo_switch/supersmashbrosultimate/asset/313097/`): `ptrainer.fbx` → `trainer-red`, `ptrainer_female.fbx` → `trainer-leaf` (one rip, both models).
+- **Pokémon Masters EX** (`/mobile/pokemonmasters/`): ash 342958, serena 342956, iris 342957 (fbx), hilbert 319829, hilda 347973, hau 319824, elesa 347974, rosa 318284, james 355028, korrina 343214, lyra 347978, hex-maniac 347605, red 347972 → `trainer-red-masters` (dae → COLLADA2GLTF).
+- **Sketchfab** (login required; `tools/fetch_sketchfab.py` uses a persistent `~/.nd-profile` session + `/i/archives/latest?archiveType=gltf`): may, bea, tierno, brock, willow.
+- Dropped: **morty** (bind pose parks the body ~1.7m behind the bones; authored pose explodes — degenerate rip) and **skyla** (.dae segfaults COLLADA2GLTF).
+- Spriters-resource downloads go through `tools/fetch_models.py <want.json> <outdir>` — Cloudflare now requires `tab.cf_verify()`; the warmed/logged-in `.nd-profile` session passes it reliably.
+- Orientation fixes live in `TR_ROT_X`/`TR_ROT`/`TR_SKIP` in `tools/build_jobs.py` (most Masters + Smash + 2 Sketchfab rips are authored lying flat — brock needs −90°, the rest +90°).

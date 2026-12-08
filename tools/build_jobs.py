@@ -125,6 +125,74 @@ for b in BALLS:
     else:
         print("MISSING ball glb", conv)
 
+# ---------- TRAINERS (real Pokémon trainer models, skinned, ~1.7 m) ----------
+# Sources: Smash Ultimate (Red+Leaf in one rip), Pokémon Masters EX (dae/fbx),
+# Sketchfab (scene.gltf normalized exports). Masters Red kept as -masters.
+TR_H = {"trainer-ash": 1.65, "trainer-hau": 1.65, "trainer-hex-maniac": 1.65,
+        "trainer-leaf": 1.65, "trainer-brock": 1.75, "trainer-willow": 1.75,
+        "trainer-morty": 1.72, "trainer-elesa": 1.72}
+# Rigs authored lying flat (seen in the render audit): stand them up about X.
+TR_ROT_X = {"trainer-brock": -90, "trainer-elesa": 90, "trainer-hex-maniac": 90,
+            "trainer-hilda": 90, "trainer-red-masters": 90,
+            "trainer-red": 90, "trainer-leaf": 90, "trainer-willow": 90}
+TR_ROT = {}
+# Degenerate rips excluded from the roster: morty's Masters rip binds the body
+# ~1.7m behind the bones and his authored pose scatters (pose_as_rest explodes);
+# skyla's .dae segfaults COLLADA2GLTF (same as tinkaton's).
+TR_SKIP = {"trainer-morty", "trainer-skyla"}
+
+def by_basename(d, base):
+    hits = [f for f in glob.glob(f"{d}/**/*", recursive=True)
+            if os.path.basename(f).lower() == base]
+    return hits[0] if hits else None
+
+def pick_trainer_src(d):
+    fs = glob.glob(f"{d}/**/*", recursive=True)
+    low = lambda f: os.path.basename(f).lower()
+    fbx = [f for f in fs if low(f).endswith('.fbx') and not low(f).startswith('mball')]
+    if fbx: return sorted(fbx)[0]
+    dae = sorted(f for f in fs if low(f).endswith('.dae'))
+    if dae: return dae[0]
+    gltf = sorted(f for f in fs if low(f).endswith(('.gltf', '.glb')))
+    return gltf[0] if gltf else None
+
+TRAIN = {}  # job-name -> (extracted dir, explicit basename or None)
+for d in sorted(os.listdir(RAW)):
+    if not d.startswith('trainer-') or d in TR_SKIP:
+        continue
+    if d == 'trainer-smash':
+        TRAIN['trainer-red'] = (d, 'ptrainer.fbx')
+        TRAIN['trainer-leaf'] = (d, 'ptrainer_female.fbx')
+    elif d == 'trainer-red':
+        TRAIN['trainer-red-masters'] = (d, None)
+    else:
+        TRAIN[d] = (d, None)
+
+for name, (d, explicit) in TRAIN.items():
+    ddir = f"{RAW}/{d}"
+    src = by_basename(ddir, explicit) if explicit else pick_trainer_src(ddir)
+    if src and src.lower().endswith('.dae'):
+        if '#' in src:  # '#' breaks C2G's URI path parsing — work in a clean dir
+            tmp = f"{STG}/_dae_src/{name}"
+            if not os.path.isdir(tmp):
+                shutil.copytree(os.path.dirname(src), tmp)
+            src = os.path.join(tmp, os.path.basename(src))
+        conv = f"{STG}/_dae/{name}.glb"
+        if not os.path.isfile(conv):
+            os.makedirs(f"{STG}/_dae", exist_ok=True)
+            r = subprocess.run([C2G, "-i", src, "-o", conv, "-b"]).returncode
+            if r != 0 or not os.path.isfile(conv):
+                print("C2G FAIL", name); continue
+        src = conv
+    if src:
+        job = {"src": src, "dst": f"{STG}/trainers/{name}.glb",
+               "height": TR_H.get(name, 1.7), "skinned": True}
+        if name in TR_ROT_X: job["rotate_x"] = TR_ROT_X[name]
+        if name in TR_ROT: job["rot"] = TR_ROT[name]
+        jobs.append(job)
+    else:
+        print("MISSING trainer", name)
+
 # ---------- WORLD PROPS ----------
 W = f"{STG}/world"
 

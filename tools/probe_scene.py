@@ -1,38 +1,31 @@
-"""Blender headless: dump object/armature structure after import.
-Run: blender -b --python tools/probe_scene.py -- <file>
-"""
+"""Probe a source file's import state in Blender: per-object world bounds."""
 import bpy, sys, os
 from mathutils import Vector
 
-src = sys.argv[sys.argv.index("--") + 1]
+argv = sys.argv[sys.argv.index("--")+1:]
+SRC = argv[0]
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
-ext = os.path.splitext(src)[1].lower()
-if ext == ".fbx":
-    bpy.ops.import_scene.fbx(filepath=src)
-elif ext in (".glb", ".gltf"):
-    bpy.ops.import_scene.gltf(filepath=src)
-elif ext == ".obj":
-    bpy.ops.wm.obj_import(filepath=src)
+ext = os.path.splitext(SRC)[1].lower()
+if ext in ('.glb', '.gltf'):
+    bpy.ops.import_scene.gltf(filepath=SRC)
+elif ext == '.fbx':
+    bpy.ops.import_scene.fbx(filepath=SRC)
+elif ext == '.obj':
+    bpy.ops.wm.obj_import(filepath=SRC)
 
 for o in bpy.data.objects:
-    loc = tuple(round(v, 3) for v in o.location)
-    rot = tuple(round(v, 3) for v in o.rotation_euler)
-    scl = tuple(round(v, 3) for v in o.scale)
-    info = f"{o.type:8} {o.name:40} loc={loc} rot={rot} scale={scl} parent={o.parent.name if o.parent else '-'}"
-    if o.type == 'MESH':
-        lo = Vector((1e9,) * 3); hi = Vector((-1e9,) * 3)
-        for v in o.data.vertices:
-            w = o.matrix_world @ v.co
-            lo = Vector(map(min, lo, w)); hi = Vector(map(max, hi, w))
-        dims = tuple(round(hi[i] - lo[i], 3) for i in range(3))
-        info += f" vworld_dims={dims} vgroups={len(o.vertex_groups)} mods={[m.type for m in o.modifiers]}"
-    if o.type == 'ARMATURE':
-        info += f" bones={len(o.data.bones)} pose_pos={o.data.pose_position}"
-        posed = [p for p in o.pose.bones
-                 if (p.location - Vector((0, 0, 0))).length > 1e-6 or
-                    abs(p.rotation_quaternion.w - 1) > 1e-6 or
-                    (p.scale - Vector((1, 1, 1))).length > 1e-6]
-        info += f" posed_bones={len(posed)}/{len(o.pose.bones)}"
-    print(info)
-print("IMAGES:", [i.name for i in bpy.data.images])
-print("ACTIONS:", [a.name for a in bpy.data.actions])
+    if o.parent is not None:
+        mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+for o in bpy.data.objects:
+    if o.type != 'MESH':
+        print(o.type, o.name); continue
+    eo = o.evaluated_get(dg); me = eo.to_mesh()
+    ws = [o.matrix_world @ v.co for v in me.vertices]
+    if not ws: continue
+    lo = Vector((min(v.x for v in ws), min(v.y for v in ws), min(v.z for v in ws)))
+    hi = Vector((max(v.x for v in ws), max(v.y for v in ws), max(v.z for v in ws)))
+    print("MESH", o.name, "size", [round(hi.x-lo.x,3), round(hi.y-lo.y,3), round(hi.z-lo.z,3)],
+          "z", round(lo.z,2), "-", round(hi.z,2), "y", round(lo.y,2), "-", round(hi.y,2))

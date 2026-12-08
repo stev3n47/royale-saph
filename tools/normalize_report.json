@@ -1,18 +1,10 @@
 [
  {
-  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/mimikyu.glb",
+  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/trainers/trainer-morty.glb",
   "dims": [
-   0.756,
-   0.2,
-   0.176
-  ]
- },
- {
-  "dst": "C:\\Users\\steve\\projects\\royale-saph\\staging/pokemon/torterra.glb",
-  "dims": [
-   1.949,
-   2.2,
-   2.991
+   6.961,
+   1.72,
+   7.76
   ]
  }
 ]
