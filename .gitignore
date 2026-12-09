@@ -43,3 +43,15 @@ tools/**/__pycache__/
 *.obj
 *.blend
 *.wav
+
+# Console keys, game files and extraction tools: never commit (Task 9)
+*.keys
+oo2core*.dll
+*.nsp
+*.nsz
+*.xci
+*.xcz
+*.trpfs
+*.trpfd
+romfs/
+exefs/
