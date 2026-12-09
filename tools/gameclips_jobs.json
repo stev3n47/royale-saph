@@ -1,0 +1,22 @@
+[
+ {"name":"pikachu","dir":"D:/poke_rips/out/extracted/arc/pokemondatapm0025pm0025_00_00pm0025_00_00_00500_damage01.traef",
+  "model":"pm0025_00_00.trmdl","dst":"staging/gameclips/pikachu.glb","height":0.4,
+  "clips":{"idle":"pm0025_00_00_00000_defaultwait01_loop.tranm","idle_battle":"pm0025_00_00_00010_defaultidle01.tranm",
+   "walk":"pm0025_00_00_00030_walk01_loop.tranm","run":"pm0025_00_00_00100_run01_loop.tranm",
+   "attack":"pm0025_00_00_00400_attack01.tranm","attack_range":"pm0025_00_00_00450_rangeattack01.tranm",
+   "roar":"pm0025_00_00_00300_roar01.tranm","hit":"pm0025_00_00_00500_damage01.tranm",
+   "faint":"pm0025_00_00_00520_down01_start.tranm","stun":"pm0025_00_00_00511_stun01_loop.tranm",
+   "sleep":"pm0025_00_00_00281_sleep01_loop.tranm","notice":"pm0025_00_00_00560_notice01.tranm",
+   "eat":"pm0025_00_00_00291_eat01_loop.tranm","happy":"pm0025_00_00_00550_glad01.tranm",
+   "jump":"pm0025_00_00_00150_jumpup01_start.tranm"}},
+ {"name":"charizard","dir":"D:/poke_rips/out/extracted/arc/pokemondatapm0006pm0006_00_00pm0006_00_00_base.trmdt",
+  "model":"pm0006_00_00.trmdl","dst":"staging/gameclips/charizard.glb","height":1.7,"saddle":true,
+  "clips":{"idle":"pm0006_00_00_00000_defaultwait01_loop.tranm","idle_battle":"pm0006_00_00_00001_battlewait01_loop.tranm",
+   "walk":"pm0006_00_00_00030_walk01_loop.tranm","run":"pm0006_00_00_00100_run01_loop.tranm",
+   "attack":"pm0006_00_00_00400_attack01.tranm","attack_range":"pm0006_00_00_00450_rangeattack01.tranm",
+   "roar":"pm0006_00_00_00300_roar01.tranm","hit":"pm0006_00_00_00500_damage01.tranm",
+   "faint":"pm0006_00_00_00520_down01_start.tranm","stun":"pm0006_00_00_00511_stun01_loop.tranm",
+   "sleep":"pm0006_00_00_00281_sleep01_loop.tranm","notice":"pm0006_00_00_00560_notice01.tranm",
+   "eat":"pm0006_00_00_00291_eat01_loop.tranm","happy":"pm0006_00_00_00550_glad01.tranm",
+   "jump":"pm0006_00_00_00150_jumpup01_start.tranm"}}
+]
