@@ -215,10 +215,13 @@ needed for the MVP.
 - **Rokoko Create** output, if used: record which clips came from it.
 - **Game rips** (models and clips): fan-game use, the same as the existing models.
 
-## 6. Decision still open (Steve)
+## 6. Game-file dump: decided (Steve, 2026-12-09)
 
-**Can you make a RomFS dump of your own copy of Scarlet/Violet** (and Legends: Arceus / Z-A if you
-own them)?
-- **Yes:** Tier 1 for the SV species and any others those games cover; Tier 2 for the rest.
-- **No:** Tier 2 for all 147 species without clips. That works with no game files, at lower
-  fidelity.
+**Yes.** Steve owns the games and uses his own keys. Tier 1 is go, in this order:
+1. Violet + v4.0.0 + DLC.
+2. Scarlet, only for species Violet lacks.
+3. Legends: Arceus and Legends: Z-A.
+
+Tier 2 covers whatever is still missing. Trainer battle models and clips also come from Pokémon Sun
+and BDSP (ASSET_FIXES Task 10). Devin's working prompt is
+[`prompts/devin-asset-extraction.md`](prompts/devin-asset-extraction.md).

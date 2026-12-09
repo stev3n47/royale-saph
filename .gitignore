@@ -51,6 +51,10 @@ oo2core*.dll
 *.nsz
 *.xci
 *.xcz
+*.3ds
+*.cia
+*.cci
+*.cxi
 *.trpfs
 *.trpfd
 romfs/
