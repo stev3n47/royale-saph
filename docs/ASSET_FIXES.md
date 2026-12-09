@@ -38,6 +38,8 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
 | 🆕 **Task 8: trainer fixes** | **clips (blocker)**, korrina + willow upside down, draw calls, drop Smash red/leaf, Willow → NPC, Sketchfab credits | Clips now come from **Mesh2Motion**, not KayKit (see `docs/ANIMATION_PLAN.md`). See Task 8. |
 | 🆕 **Task 9: Pokémon clips** | 147 species without clips | **Tier 1 is go** (Steve, 2026-12-09): he owns Scarlet/Violet (+ v4.0.0 update and DLC), Legends: Arceus and Legends: Z-A, and uses his own keys. **Pilot pikachu + charizard first, then stop for Claude's review.** It can run alongside Task 8. See Task 9. |
 
+| 🆕 **Task 10: more trainers (bots)** | trainer-class battle models from Pokémon Sun (3DS) and BDSP (Unity) | Steve, 2026-12-09: Ace Trainer, Veteran, Hiker, Youngster, Ranger, Team Skull, Red, Blue, Cynthia (Sun); Lucas, Dawn, Cynthia, Gym Leaders, trainer classes (BDSP battle models, not the chibi overworld ones). See Task 10. |
+
 **Order of work for Devin:** Task 8 (8b → 8c → 8d → 8e → 8a) and the Task 9 pilot can run side by
 side. After Claude reviews the pilot, Task 9 re-exports the Scarlet/Violet species fresh from the
 games: build 7a (markers) and 7d (rig map) into that re-export instead of patching today's files.
@@ -471,6 +473,9 @@ Full plan in [`docs/ANIMATION_PLAN.md`](ANIMATION_PLAN.md), section 3. Short ver
   2. **Pilot on pikachu and charizard.** Try the clips on today's GLBs first. If they don't bind
      cleanly (we bake the Pokédex scale into the bones), re-export those species fresh with the
      scale kept as a root/object scale.
+  Use **Violet** (+ v4.0.0 + DLC) first and Scarlet only for a species Violet lacks; then
+  Legends: Arceus and Z-A for missing species. Hisuian forms and Megas go into a raw library
+  (not committed) until the design calls for them.
   3. Keep ≤ 15 clips each, renamed to the action names (`idle`, `walk`, `run`, `attack`,
      `attack_range`, `buff`, `hit`, `faint`, `stun`, `sleep`, `notice`, `eat`, `happy`, `roar`),
      in place.
@@ -484,6 +489,27 @@ Full plan in [`docs/ANIMATION_PLAN.md`](ANIMATION_PLAN.md), section 3. Short ver
 - **Keep** the 8 species that already have clips; just rename their clips to the action names.
 - **Check:** the contact sheet with clips playing (Claude will add an `--anim idle` option to the
   audit), plus a few close-ups per body plan.
+
+## Task 10 (Devin): more trainers from Sun and BDSP
+
+Goal: enough distinct trainers for 23 bots. The named Masters characters stay the player picks;
+trainer classes make good bot skins.
+
+- **Sources** (Steve's own copies):
+  - **Pokémon Sun (3DS):** the battle trainer models. Export with animations via SPICA
+    (github.com/gdkchan/SPICA, revived Oct 2026) or Ohana3DS. Their skeleton is very likely the
+    same 3DS-era Game Freak family as bea/may/tierno (`Origin Waist Spine1–3 … LArm …`); confirm it.
+  - **Brilliant Diamond / Shining Pearl (Unity):** the full-scale *battle* trainer models, not the
+    chibi overworld ones. Export with AssetStudio (AssetStudioMod fork) to FBX with animations.
+    This is a new skeleton family, so it needs a third clip library (`clips-bdsp.glb`).
+- **Contract:** the trainer contract (Task 6) applies:
+  - Y-up, facing +Z, feet at 0, 1.55–1.80 m.
+  - ≤ 12k tris, meshes joined to one per material (≤ 2–3 draws), textures ≤ 1024.
+  - Name files `trainer-<class-or-name>.glb`; if a name already exists, use `trainer-cynthia-bdsp.glb`, etc.
+- **Keep the source battle clips in raw-assets/** and list them per family in the commit body.
+  Their ball throws, idles and victory poses may replace Mesh2Motion's for those actions.
+- **Pilot:** 2 Sun trainers + 2 BDSP trainers, then stop for Claude's review (skeleton family,
+  look next to the Masters trainers, texture resolution).
 
 ## Notes for game code (later, not Devin's job)
 
