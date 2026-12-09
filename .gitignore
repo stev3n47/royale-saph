@@ -55,3 +55,6 @@ oo2core*.dll
 *.trpfd
 romfs/
 exefs/
+
+# Machine-specific paths (game dumps, keys, Blender, tools) for the asset pipeline
+tools/local_paths.json
