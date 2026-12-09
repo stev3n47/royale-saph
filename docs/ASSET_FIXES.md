@@ -36,10 +36,12 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
 | ✅ **Task 6: trainer models** | 20 trainers (92880b0 on `main`): 13 Masters EX, 5 Sketchfab, 2 Smash | **Accepted, with fixes in Task 8.** Great picks, and 18 of 20 are upright, facing +Z, grounded, 1.65–1.75 m tall and 5–9k triangles each, at 62–267 KB. Devin went with real rips on their own skeletons (option B), so the clips must now be retargeted onto them. |
 | 🆕 **Task 7: review fixes** | markers (15 mounts), dangling tails/manes (zoroark, articuno, leafeon, noivern, mewtwo), decidueye facing, rig map for all species | Open: not started yet (it was on Claude's branch). Small fixes for the next re-export. See Task 7. |
 | 🆕 **Task 8: trainer fixes** | **clips (blocker)**, korrina + willow upside down, draw calls, drop Smash red/leaf, Willow → NPC, Sketchfab credits | Clips now come from **Mesh2Motion**, not KayKit (see `docs/ANIMATION_PLAN.md`). See Task 8. |
-| 🆕 **Task 9: Pokémon clips** | 147 species without clips | Tier 1 (real SV game clips) **waits on Steve**: is there a dump of his own SV copy? Tier 2 (Mesh2Motion body-plan retarget) otherwise. See Task 9. |
+| 🆕 **Task 9: Pokémon clips** | 147 species without clips | **Tier 1 is go** (Steve, 2026-12-09): he owns Scarlet/Violet (+ v4.0.0 update and DLC), Legends: Arceus and Legends: Z-A, and uses his own keys. **Pilot pikachu + charizard first, then stop for Claude's review.** It can run alongside Task 8. See Task 9. |
 
-**Order of work for Devin:** 8b → 8c → 8d → 8e → **8a** (trainer clips) → 7a → 7c → 7d → Task 9
-(route depends on Steve's answer). Task 7b folds into Task 9 for any species that gets a real idle clip.
+**Order of work for Devin:** Task 8 (8b → 8c → 8d → 8e → 8a) and the Task 9 pilot can run side by
+side. After Claude reviews the pilot, Task 9 re-exports the Scarlet/Violet species fresh from the
+games: build 7a (markers) and 7d (rig map) into that re-export instead of patching today's files.
+7b and 7c (decidueye) are then fixed by the re-export itself.
 | 🎁 Bonus anim clips | clips per GLB: machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 15, golem 27, rhydon 15, alakazam 39 | Thanks! These will be mapped to moves when we build combat. (Corrected: the earlier numbers counted per-bone channels, not clips.) These 8 are the only species with clips: the other 147 are animated procedurally from the rest pose (see contract item 11). |
 | ⚠️ Known quirk | geodude | SMD rip binds as a rod; shipped lying flat. Low priority: re-rip only if another source turns up. |
 | ⚠️ Heavy files | tinkaton 2.4 MB, machamp 2.0 MB, metagross 730 KB, ceruledge 540 KB | Fine for now. We'll prune clips once we know which ones the game uses. |
@@ -462,8 +464,9 @@ the cloud box, but the network blocks it.
 
 Full plan in [`docs/ANIMATION_PLAN.md`](ANIMATION_PLAN.md), section 3. Short version:
 
-- **Tier 1, if Steve has a RomFS dump of his own Scarlet/Violet** (and optionally Legends: Arceus /
-  Z-A):
+- **Tier 1: go.** Steve's own games, his own keys: Scarlet/Violet (base + v4.0.0 + DLC), Legends: Arceus,
+  Legends: Z-A. **Never commit game files, RomFS, keys, `oo2core_*.dll` or extracted raw assets**:
+  everything raw stays in `raw-assets/` (gitignored). Only the final GLBs, tool scripts and docs are committed.
   1. Unpack with gftool, then import `.trmdl` + `.tranm` with ChicoEevee's Blender importer.
   2. **Pilot on pikachu and charizard.** Try the clips on today's GLBs first. If they don't bind
      cleanly (we bake the Pokédex scale into the bones), re-export those species fresh with the
