@@ -1,0 +1,52 @@
+[
+ {
+  "dst": "staging/gameclips/pikachu.glb",
+  "clips": [
+   "idle",
+   "idle_battle",
+   "walk",
+   "run",
+   "attack",
+   "attack_range",
+   "roar",
+   "hit",
+   "faint",
+   "stun",
+   "sleep",
+   "notice",
+   "eat",
+   "happy",
+   "jump"
+  ],
+  "dims": [
+   0.292,
+   0.4,
+   0.44
+  ]
+ },
+ {
+  "dst": "staging/gameclips/charizard.glb",
+  "clips": [
+   "idle",
+   "idle_battle",
+   "walk",
+   "run",
+   "attack",
+   "attack_range",
+   "roar",
+   "hit",
+   "faint",
+   "stun",
+   "sleep",
+   "notice",
+   "eat",
+   "happy",
+   "jump"
+  ],
+  "dims": [
+   1.382,
+   1.7,
+   0.9
+  ]
+ }
+]

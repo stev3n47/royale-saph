@@ -36,7 +36,7 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
 | ✅ **Task 6: trainer models** | 20 trainers (92880b0 on `main`): 13 Masters EX, 5 Sketchfab, 2 Smash | **Accepted, with fixes in Task 8.** Great picks, and 18 of 20 are upright, facing +Z, grounded, 1.65–1.75 m tall and 5–9k triangles each, at 62–267 KB. Devin went with real rips on their own skeletons (option B), so the clips must now be retargeted onto them. |
 | 🆕 **Task 7: review fixes** | markers (15 mounts), dangling tails/manes (zoroark, articuno, leafeon, noivern, mewtwo), decidueye facing, rig map for all species | Open: not started yet (it was on Claude's branch). Small fixes for the next re-export. See Task 7. |
 | 🆕 **Task 8: trainer fixes** | **clips (blocker)**, korrina + willow upside down, draw calls, drop Smash red/leaf, Willow → NPC, Sketchfab credits | Clips now come from **Mesh2Motion**, not KayKit (see `docs/ANIMATION_PLAN.md`). See Task 8. |
-| 🆕 **Task 9: Pokémon clips** | 147 species without clips | **Tier 1 is go** (Steve, 2026-12-09): he owns Scarlet/Violet (+ v4.0.0 update and DLC), Legends: Arceus and Legends: Z-A, and uses his own keys. **Pilot pikachu + charizard first, then stop for Claude's review.** It can run alongside Task 8. See Task 9. |
+| 🆕 **Task 9: Pokémon clips** | 147 species without clips | **PILOT DONE — awaiting Claude's review** (Devin, 2026-12-09): pikachu + charizard re-exported fresh from Steve's Violet v4.0.0 dump with 15 real `.tranm` clips each; see Task 9 for clip map + known WARNs. Batch of the 120 SV species is next after review. |
 | 🆕 **Task 10: more trainers (bots)** | trainer-class battle models from Pokémon Sun (3DS) and BDSP (Unity) | Steve, 2026-12-09: Ace Trainer, Veteran, Hiker, Youngster, Ranger, Team Skull, Red, Blue, Cynthia (Sun); Lucas, Dawn, Cynthia, Gym Leaders, trainer classes (BDSP battle models, not the chibi overworld ones). See Task 10. |
 | 🎁 Bonus anim clips | clips per GLB: machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 15, golem 27, rhydon 15, alakazam 39 | Thanks! These will be mapped to moves when we build combat. (Corrected: the earlier numbers counted per-bone channels, not clips.) These 8 are the only species with clips: the other 147 are animated procedurally from the rest pose (see contract item 11). |
 | ⚠️ Known quirk | geodude | SMD rip binds as a rod; shipped lying flat. Low priority: re-rip only if another source turns up. |
@@ -466,6 +466,38 @@ the cloud box, but the network blocks it.
 - Commit as `[devin→claude] …` and update the status board.
 
 ## Task 9 (Devin): Pokémon clips
+
+> **Status (2026-12-09): pilot committed, STOPPED for review.**
+>
+> Both pilot species were exported **fresh** from the game files (Violet v4.0.0
+> `pokemon/data/pm0025`, `pm0006`) — the clip skeleton matches today's bone names, but
+> fresh export was the cleaner path since clips key absolute bone translations.
+> Pokédex height is a root/object scale (not applied to the armature).
+>
+> Pipeline: `tools/extract_game_clips.py` (Blender 5.0 + ChicoEevee importer, headless,
+> jobs-json driven) → `tools/graft_textures.mjs` (copies today's base-color textures by
+> material name, strips `KHR_texture_transform` + emissive/extras junk) →
+> `gltf-transform optimize` → `assets:fix` → manifest/validate/audit.
+>
+> Clip map (action ← source `.tranm`), 15 each:
+> `idle=defaultwait01_loop`, `idle_battle=battlewait01_loop` (pikachu: `defaultidle01` —
+> no battlewait in its bank), `walk=walk01_loop`, `run=run01_loop`, `attack=attack01`,
+> `attack_range=rangeattack01`, `roar=roar01`, `hit=damage01`, `faint=down01_start`,
+> `stun=stun01_start`, `sleep=sleep01_start`, `notice=notice01`, `eat=eat01_start`,
+> `happy=glad01`, `jump=jump01`. `origin` XZ root motion stripped, vertical kept.
+> Charizard carries `scene.extras.markers.saddle` (bone `spine_02`, ray-cast onto the
+> back surface).
+>
+> **Known WARNs for review:**
+> - `feet-off-ground` on both — we ground on idle frame 1 per contract, but the
+>   validator measures the **rest pose**, whose foot bones sit high. Decide: keep
+>   contract grounding, or also lower the rest pose.
+> - `not-grounded` −0.029 on charizard — the idle pose dips slightly below 0.
+>
+> trpfs/trpfd extraction: `D:\poke_rips\tools\extract` (.NET harness driving
+> Trinity's `GFTool.Core.dll`; needs `oo2core_8_win64.dll` next to it — never commit).
+> Extracted 2,681 files under `raw-assets/romfs/` (gitignored); source archives in
+> `C:\Users\steve\Downloads\` + `D:\ROMs\Switch Games`.
 
 Full plan in [`docs/ANIMATION_PLAN.md`](ANIMATION_PLAN.md), section 3. Short version:
 
