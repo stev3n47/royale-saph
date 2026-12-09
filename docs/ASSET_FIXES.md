@@ -22,10 +22,16 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
   npm run assets:validate                  # heuristics (exit 1 on ERROR)
   npm run assets:audit                     # contact sheet -> audit-out/pokemon.png (look at it!)
   npm run assets:audit -- --only venusaur,raichu --pairs   # front + side close-ups
+  npm run assets:audit -- --only charizard --anim all --at 0.3   # every clip, 30% in
+  npm run assets:audit -- --only charizard --anim walk --frames 4  # one clip over time
+  npm run assets:clips -- staging/gameclips/charizard.glb   # do the clips move? (any GLB)
   ```
+  Models with an `idle` clip are shown and validated at idle frame 0, the pose the game shows
+  (`--rest` shows the bind pose). If Playwright's Chromium isn't installed, set `AUDIT_CHROMIUM`
+  to a Chrome/Chromium executable.
   The validator is a heuristic. **The contact sheet is the real acceptance check.**
 
-## Status board (updated 2026-12-08 by Claude, reviewing Tasks 4+5)
+## Status board (updated 2026-12-09 by Claude, reviewing the Task 9 pilot)
 
 | Group | Models | Status |
 |---|---|---|
@@ -36,15 +42,15 @@ or Blender); Devin works on the PC that has the raw rips and the Blender pipelin
 | ✅ **Task 6: trainer models** | 20 trainers (92880b0 on `main`): 13 Masters EX, 5 Sketchfab, 2 Smash | **Accepted, with fixes in Task 8.** Great picks, and 18 of 20 are upright, facing +Z, grounded, 1.65–1.75 m tall and 5–9k triangles each, at 62–267 KB. Devin went with real rips on their own skeletons (option B), so the clips must now be retargeted onto them. |
 | 🆕 **Task 7: review fixes** | markers (15 mounts), dangling tails/manes (zoroark, articuno, leafeon, noivern, mewtwo), decidueye facing, rig map for all species | Open: not started yet (it was on Claude's branch). Small fixes for the next re-export. See Task 7. |
 | 🆕 **Task 8: trainer fixes** | **clips (blocker)**, korrina + willow upside down, draw calls, drop Smash red/leaf, Willow → NPC, Sketchfab credits | Clips now come from **Mesh2Motion**, not KayKit (see `docs/ANIMATION_PLAN.md`). See Task 8. |
-| 🆕 **Task 9: Pokémon clips** | 147 species without clips | **PILOT DONE — awaiting Claude's review** (Devin, 2026-12-09): pikachu + charizard re-exported fresh from Steve's Violet v4.0.0 dump with 15 real `.tranm` clips each; see Task 9 for clip map + known WARNs. Batch of the 120 SV species is next after review. |
+| ⛔ **Task 9: Pokémon clips** | 147 species without clips | **Pilot reviewed, not accepted yet** (Claude, 2026-12-09). The fresh-export route, textures and facing are right, but **every clip holds no motion** (2 keys of the rest pose), so grounding, scale and saddle were measured on the bind pose. Fix list 9a–9i under Task 9; re-submit the same two pilots. |
 | 🆕 **Task 10: more trainers (bots)** | trainer-class battle models from Pokémon Sun (3DS) and BDSP (Unity) | Steve, 2026-12-09: Ace Trainer, Veteran, Hiker, Youngster, Ranger, Team Skull, Red, Blue, Cynthia (Sun); Lucas, Dawn, Cynthia, Gym Leaders, trainer classes (BDSP battle models, not the chibi overworld ones). See Task 10. |
-| 🎁 Bonus anim clips | clips per GLB: machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 15, golem 27, rhydon 15, alakazam 39 | Thanks! These will be mapped to moves when we build combat. (Corrected: the earlier numbers counted per-bone channels, not clips.) These 8 are the only species with clips: the other 147 are animated procedurally from the rest pose (see contract item 11). |
+| ⚠️ Bonus anim clips | machamp 35, metagross 18, tinkaton 33, ceruledge 2, butterfree 15, golem 27, rhydon 15, alakazam 39 | **Correction (2026-12-09): these clips hold no motion.** Every channel has 2 identical keys, the same export bug as Task 9a; Claude's Task 4 review counted them without checking. Fixed via Task 9 (game source or re-export). Until then all 155 species are effectively without clips. |
 | ⚠️ Known quirk | geodude | SMD rip binds as a rod; shipped lying flat. Low priority: re-rip only if another source turns up. |
 | ⚠️ Heavy files | tinkaton 2.4 MB, machamp 2.0 MB, metagross 730 KB, ceruledge 540 KB | Fine for now. We'll prune clips once we know which ones the game uses. |
 | ⚠️ Substitutions | tinkaton (UNITE Holiday Style), machamp/metagross/ceruledge (UNITE costumes) | Accepted for now. |
 
-**Order of work for Devin:** Task 8 (8b → 8c → 8d → 8e → 8a) and the Task 9 pilot can run side by
-side. After Claude reviews the pilot, Task 9 re-exports the Scarlet/Violet species fresh from the
+**Order of work for Devin:** Task 8 (8b → 8c → 8d → 8e → 8a) and the Task 9 pilot fix (9a–9g, then
+re-submit the same two pilots) can run side by side. After Claude reviews the pilot, Task 9 re-exports the Scarlet/Violet species fresh from the
 games: build 7a (markers) and 7d (rig map) into that re-export instead of patching today's files.
 7b and 7c (decidueye) are then fixed by the re-export itself.
 
@@ -146,8 +152,9 @@ Task 4; items 10 and 11 are new in Task 7.
     every `saddle`/`carry` in `scenes[0].extras.markers` with the joint it rides on and its position
     in model space. `npm run assets:fix` rebuilds them as child nodes of that joint, Y up and facing
     +Z in the rest pose (format in Task 7a).
-11. **The rest pose is the standing pose.** Only 8 of 155 species have clips; the game animates the
-    rest procedurally *from* the rest pose. So the rest pose must stand on its feet: tails, manes and
+11. **The rest pose is the standing pose** for species without clips (today all 155: the 8 "bonus"
+    clips hold no motion, see Task 9a). The game animates those procedurally *from* the rest pose.
+    Species with moving clips stand in idle frame 0 instead, and are checked there. So the rest pose must stand on its feet: tails, manes and
     hair trail behind (−Z) or rest on the floor beside the feet, never prop the body up from below.
     Wings spread wide (T-pose) are fine: the game folds them.
 
@@ -368,7 +375,7 @@ head is toward +Z, so its entry looks right; re-check it after 7b.
 
 ### 7d. Rig map for every species (lowest priority)
 
-Only 8 species ship clips, so the game will animate the other 147 procedurally: idle breathing,
+Species without clips (today all of them, see Task 9a) are animated procedurally: idle breathing,
 head look-at, tail sway, leg gait, wing flap. That needs `rig-map.json` for all 155, not just the
 mounts. Please run `build_rigmap.py` over every job with the same schema, plus:
 
@@ -494,10 +501,132 @@ the cloud box, but the network blocks it.
 >   contract grounding, or also lower the rest pose.
 > - `not-grounded` −0.029 on charizard — the idle pose dips slightly below 0.
 >
-> trpfs/trpfd extraction: `D:\poke_rips\tools\extract` (.NET harness driving
-> Trinity's `GFTool.Core.dll`; needs `oo2core_8_win64.dll` next to it — never commit).
-> Extracted 2,681 files under `raw-assets/romfs/` (gitignored); source archives in
-> `C:\Users\steve\Downloads\` + `D:\ROMs\Switch Games`.
+> trpfs/trpfd extraction: a .NET harness driving Trinity's `GFTool.Core.dll` (needs
+> `oo2core_8_win64.dll` next to it — never commit). Extracted 2,681 files under
+> `raw-assets/romfs/` (gitignored). *(Claude: the PC paths that were here now belong in
+> `tools/local_paths.json`, per the STEP 0 rule; see 9g.)*
+
+### Claude's review of the pilot (2026-12-09): not accepted yet, one blocker
+
+**Good:**
+- The fresh-export route is right.
+- The texture graft looks like today's models.
+- Both face +Z.
+- The Pokédex scale is a root scale, never applied.
+- LOD copies are gone.
+- The saddle arrives through scene extras and `assets:fix` builds it.
+- The scripts are committed, and you stopped for review.
+
+**The blocker:** the clips hold no motion. Every grounding/scale WARN above follows from it.
+
+**9a. Clips hold no motion (blocker).** On both files, every clip writes 2 STEP keys per bone, and
+both keys are the rest pose.
+- Run `npm run assets:clips -- public/assets/models/pokemon/charizard.glb` to see it: 15 of 15
+  clips are STILL, 0 of 381 channels move.
+- The audit (`npm run assets:audit -- --only charizard --anim all --at 0.3`) shows every clip
+  identical to the bind pose.
+- **The 8 "bonus" species are the same**: machamp, metagross, tinkaton, ceruledge, butterfree,
+  golem, rhydon and alakazam. Their clips never had motion either. Claude counted them in the
+  Task 4 review without checking that they move, so that row of the board was wrong.
+- The validator now flags all 10 as `static-clips` ERRORs.
+
+Find where the motion is lost:
+1. **In Blender**, after `import_clips()` and before export, check that an action moves the armature:
+   ```python
+   act = bpy.data.actions["walk"]; ad = arm.animation_data; ad.action = act
+   if getattr(act, "slots", None): ad.action_slot = act.slots[0]      # Blender 4.4+/5.0 slotted actions
+   pose = lambda: [pb.matrix.copy() for pb in arm.pose.bones]
+   s = bpy.context.scene; f0, f1 = act.frame_range
+   s.frame_set(int(f0)); a = pose(); s.frame_set(int((f0 + f1) / 2)); b = pose()
+   moved = sum((m.translation - n.translation).length > 1e-4 or
+               m.to_quaternion().rotation_difference(n.to_quaternion()).angle > 1e-3 for m, n in zip(a, b))
+   print(act.name, "bones moved:", moved, "fcurves:", len(fcurves_of(act)))
+   ```
+2. **Nothing moves in Blender:** the importer didn't key this armature.
+   - Make the armature selected and active before `import_scene.gfbanm`.
+   - Check that the fcurves' `pose.bones["…"]` names exist and have more than 2 keys.
+   - Assign the action's slot.
+3. **It moves in Blender but not in the GLB:** it's the export.
+   - Each action already sits on its own NLA track, so export with
+     `export_animation_mode='NLA_TRACKS'`.
+   - Give every strip its slot (`strip.action_slot = act.slots[0]`).
+   - Run `npm run assets:clips -- staging/gameclips/<name>.glb` right after the Blender export, and
+     again after `optimize`.
+4. **Gate:** the batch fails any species where `assets:clips` exits 1.
+5. **After the pilot works:** the 8 bonus species are covered by Job A step 4 (look for them in
+   Violet/Scarlet/LA/Z-A). Any that stay on their old source get re-exported with the same fix.
+
+**9b. Ground, centre AND scale on idle frame 1.**
+- `run()` measures the height in REST (`rest-pose body height -> root scale`).
+- The SV bind pose stands on the tail with the body lifted (see the audit), so the height, ground
+  and centre all came from that pose.
+- Measure all three on idle frame 1 once `idle` moves.
+- Expected result: the `origin` bone near y=0 and the feet on the ground.
+- The validator and the audit now measure models that have a moving `idle` at idle frame 0. The
+  `feet-off-ground` and `not-grounded` WARNs should clear by themselves.
+
+**9c. Saddle in the idle pose.** `assets:fix` expects the marker position in REST model space.
+Ray-cast the back in idle frame 1, then convert:
+```python
+pb = arm.pose.bones[b]                                   # scene at idle frame 1
+M_idle = arm.matrix_world @ pb.matrix
+M_rest = arm.matrix_world @ arm.data.bones[b].matrix_local
+P_rest = M_rest @ M_idle.inverted() @ P_idle             # P_idle = hit point on the posed back
+```
+Write `P_rest` (in glTF axes) to `extras.markers.saddle.position`. The marker then sits on the back
+whenever idle plays.
+
+**9d. Keep the flame's material.**
+- `graft_textures.mjs` rewrites every material the same way, so Charizard's `fire` came out
+  identical to `l_eye`, and `optimize` merged them. The flame now uses the eye material.
+- `COLOR_0` is gone, and the game reads that red mask for flames.
+- Leave effect materials and meshes alone (the same name rule as `is_eff_mesh`): keep their
+  material, texture, BLEND and `COLOR_0`.
+- Check: a `fire` material exists, and the fire mesh uses it.
+
+**9e. Clip picks.**
+- **`jump`:** it is `jumpup01_start`, which is 0.10 s (3 frames), and `jump` isn't in our
+  vocabulary. Drop it, or join start + loop + end into one clip if the bank has them.
+- **Charizard is a mount:** use the free slot or slots for the flight actions `takeoff`, `fly`,
+  `glide`, `hover` and `land` (ANIMATION_PLAN section 1) where its bank has them. Flyers may go up
+  to 20 clips.
+- **Bank names:** commit the bank's clip *names* (text only, no game data) per pilot species, e.g.
+  `tools/gameclips_banks/pm0006.txt`, so Claude can check the mapping.
+- **Doc vs jobs mismatch:** the board and commit say `stun/sleep/eat = *_start` and
+  `jump = jump01`, but `gameclips_jobs.json` uses the `*_loop` clips (those are right) and
+  `jumpup01_start`. Make the record match the jobs file.
+- **`buff`:** no clip needed. The game falls back to `roar`.
+
+**9f. File size.**
+- 583 KB and 759 KB, of which about 600 KB is JSON: 15 clips × 381 two-key channels, including
+  constant scale tracks.
+- Export only the channels that move: Blender's *Optimize Animation Size* on, and *Force keeping
+  channels for bones* off.
+- Report the sizes with the real clips. Claude will compare Draco and meshopt on them (meshopt also
+  compresses keyframes).
+
+**9g. Paths (STEP 0 rule).**
+- `extract_game_clips.py` hard-codes `C:\Users\steve\AppData\…\scripts\modules`.
+- `gameclips_jobs.json` uses `D:/poke_rips/...` folders.
+- Move both into `tools/local_paths.json` (e.g. `blender_modules`, `sv_extract_root`), and make the
+  job folders relative to the extract root.
+- The extracted folder names look like flattened file paths
+  (`pokemondatapm0025pm0025_00_00…damage01.traef`). If the extractor can write real paths from the
+  hash list (`pokemon/data/pm0025/…`), the 120-species job builder can find each pack by its
+  `pmXXXX` id.
+
+**9h. Branch.** This commit went to `main` while PR #1 is still open. Claude merged `main` into
+`claude/bold-noether-a4pfp9`, so nothing is lost. Until Steve merges PR #1, push to that branch
+(STEP 0).
+
+**9i. (Low) Eyes.** SV eyes render plain white, in today's models and in the new ones, because the
+eye material has no texture. If the SV eye texture is easy to carry over in the batch, do.
+
+**Re-submit:** the same two pilots, with 9a–9g done. It's accepted when:
+- `npm run assets:clips` shows every clip moving;
+- `npm run assets:validate` has no `static-clips` error and no grounding warning on them;
+- `npm run assets:audit -- --only pikachu,charizard --anim all --at 0.3 --pairs` and
+  `-- --anim walk --frames 4` look right.
 
 Full plan in [`docs/ANIMATION_PLAN.md`](ANIMATION_PLAN.md), section 3. Short version:
 
@@ -521,7 +650,8 @@ Full plan in [`docs/ANIMATION_PLAN.md`](ANIMATION_PLAN.md), section 3. Short ver
   Mesh2Motion animal/monster sets (`human`, `kaiju`, `fox`, `horse`, `bird`, `dragon`, `snake`,
   `shark`, `spider`) per body plan. Build the chain map from `rig-map.json` (Task 7d; add a
   `gait`/body-plan field).
-- **Keep** the 8 species that already have clips; just rename their clips to the action names.
+- **The 8 species with "bonus" clips:** those clips hold no motion (Task 9a). Replace them from the
+  game sources (Job A step 4) or re-export them with the fix, then rename to the action names.
 - **Check:** the contact sheet with clips playing (Claude will add an `--anim idle` option to the
   audit), plus a few close-ups per body plan.
 
@@ -556,7 +686,7 @@ trainer classes make good bot skins.
   mips). Use KTX2 plus the 512 tier on phones, and cap the distinct trainer models loaded per match
   (bots reuse a few skins).
 
-- **Procedural animation:** 147 of 155 species have no clips. Animate from the rest pose using
+- **Procedural animation:** species without moving clips (all 155 until Task 9 lands). Animate from the rest pose using
   `rig-map.json` chains. Clips, where present, override.
 - **Mount markers:** `getObjectByName('saddle')` / `('carry')`; Y up and facing +Z in the rest pose,
   parented to a bone so they follow the animation.

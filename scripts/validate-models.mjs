@@ -3,8 +3,10 @@
 // on end, parts collapsed to a point or line, flattened slivers, stray geometry that shrinks the
 // model when it is normalized to Pokédex height, origins away from the hips, move props left
 // visible, feet off the ground in the rest pose, material/vertex-colour contract breaks, and
-// missing mount data (saddle/carry markers, rig-map bones). It does NOT catch missing geometry
-// (Absol), wrong textures or a wrong-looking pose: the render audit does.
+// missing mount data (saddle/carry markers, rig-map bones), and clips that hold no motion.
+// Models with a moving `idle` clip are measured posed at idle frame 0 (what the game shows),
+// the rest on their rest pose. It does NOT catch missing geometry (Absol), wrong textures or a
+// wrong-looking pose: the render audit does (npm run assets:audit -- --anim idle).
 //
 //   node scripts/validate-models.mjs            # all of public/assets/models/pokemon
 //   node scripts/validate-models.mjs pikachu raichu
@@ -17,6 +19,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readGlb, primitiveBounds, isEffectName, isFireName, mul, trs, identity, worldMatrices } from './lib/glb.mjs';
+import { clipStats, posedBounds } from './lib/anim.mjs';
 
 const DIR = fileURLToPath(new URL('../public/assets/models/pokemon/', import.meta.url));
 const args = process.argv.slice(2);
@@ -61,16 +64,26 @@ const report = [];
 for (const f of readdirSync(DIR).filter(f => f.endsWith('.glb')).sort()) {
   const name = f.replace(/\.glb$/, '');
   if (only.length && !only.includes(name)) continue;
-  const { json: g } = readGlb(join(DIR, f));
-  const all = primitiveBounds(g);
+  const glb = readGlb(join(DIR, f)), g = glb.json;
+  const issues = [];
+  const add = (level, code, msg) => issues.push({ level, code, msg });
+
+  // 0. Clips must move. A broken export still writes a 2-key track per bone, so the file "has"
+  //    clips that only hold the rest pose (all 15 pilot clips and every bonus clip, Dec 2026).
+  const clips = g.animations?.length ? await clipStats(glb) : [];
+  const still = clips.filter(c => !c.moving);
+  if (still.length) add('ERROR', 'static-clips', `${still.length} of ${clips.length} clips hold no motion (${still.slice(0, 6).map(c => c.name).join(', ')}${still.length > 6 ? ', ...' : ''}): the export lost the keyframes (npm run assets:clips)`);
+  // With a moving idle, measure the pose the game shows (idle frame 0), not the bind pose.
+  const idle = clips.find(c => c.name === 'idle' && c.moving);
+  const posed = idle ? await posedBounds(join(DIR, f), 'idle', 0) : null;
+  const pose = posed ? 'idle pose' : 'rest pose';
+  const all = posed ? { prims: posed.prims } : primitiveBounds(g);
   // Measure the BODY: effects and listed move props may dip below the floor or stick out by design
   // (contract items 2, 3 and 8 in docs/ASSET_FIXES.md).
   const listed = new Set(g.scenes?.[g.scene ?? 0]?.extras?.props ?? []);
   const bodyPrims = all.prims.filter(p => !listed.has(p.mesh) && !isEffectName(`${p.mesh} ${p.material}`));
   const b = bodyPrims.length ? boundsOf(bodyPrims) : all;
   const [w, h, d] = b.size;
-  const issues = [];
-  const add = (level, code, msg) => issues.push({ level, code, msg });
 
   // 1. Parts collapsed to a point/line (bad bind pose -> all verts on one bone).
   for (const p of b.prims) {
@@ -99,7 +112,7 @@ for (const f of readdirSync(DIR).filter(f => f.endsWith('.glb')).sort()) {
   //     recognisable hips bone, fall back to the centre of the body-named meshes. SV mesh names are
   //     "<id>_<part>_mesh_shape_<material>": test the part, since a tail mesh can carry a body_b
   //     material suffix (raichu).
-  const hips = hipsWorld(g);
+  const hips = posed ? [...posed.nodeWorld].find(([n]) => /^(waist|hips?|pelvis)(_\d+)?$/i.test(n))?.[1] ?? null : hipsWorld(g);
   if (hips) {
     const off = Math.hypot(hips[0], hips[2]);
     if (off > Math.max(0.05, 0.1 * Math.max(w, d))) add('WARN', 'off-centre', `origin is ${off.toFixed(2)} m from the hips bone: should sit under it`);
@@ -138,14 +151,18 @@ for (const f of readdirSync(DIR).filter(f => f.endsWith('.glb')).sort()) {
   }
 
   // 6. Info: grounding (lowest BODY point; effects/props may dip below) / skeleton.
-  if (Math.abs(b.min[1]) > 0.01 * h) add('WARN', 'not-grounded', `lowest body point is y=${b.min[1].toFixed(3)}, expected 0`);
+  if (Math.abs(b.min[1]) > 0.01 * h) add('WARN', 'not-grounded', `lowest body point in the ${pose} is y=${b.min[1].toFixed(3)}, expected 0`);
   if (!g.skins?.length) add('INFO', 'static', 'no skeleton (static mesh)');
 
-  // 6b. Feet: only 8 of 155 species ship clips, so for the rest the rest pose IS the standing pose
-  //     the game animates from. The feet must be what touches the ground (leafeon stood on its tail tip).
+  // 6b. Feet: species without clips are animated procedurally from the rest pose, so that pose IS
+  //     the standing pose; species with clips stand in idle frame 0. Either way the feet must be what
+  //     touches the ground (leafeon stood on its tail tip; the SV bind pose stands on the tail).
   const world = worldMatrices(g), joints = new Set(g.skins?.flatMap(s => s.joints) ?? []);
-  const feetY = [...joints].filter(j => /foot|toe|ankle|paw|talon/i.test(g.nodes[j].name ?? '') && !/_sub|^eff/i.test(g.nodes[j].name)).map(j => world.get(j)?.[13]).filter(v => v !== undefined);
-  if (feetY.length && Math.min(...feetY) > 0.25 * h) add('WARN', 'feet-off-ground', `lowest foot bone is at y=${Math.min(...feetY).toFixed(2)} (${Math.round(Math.min(...feetY) / h * 100)}% of height): standing on a tail/prop in the rest pose?`);
+  const isFoot = n => /foot|toe|ankle|paw|talon/i.test(n ?? '') && !/_sub|^eff/i.test(n);
+  const feetY = posed
+    ? [...joints].map(j => g.nodes[j].name).filter(isFoot).map(n => posed.nodeWorld.get(n)?.[1]).filter(v => v !== undefined)
+    : [...joints].filter(j => isFoot(g.nodes[j].name)).map(j => world.get(j)?.[13]).filter(v => v !== undefined);
+  if (feetY.length && Math.min(...feetY) > 0.25 * h) add('WARN', 'feet-off-ground', `lowest foot bone in the ${pose} is at y=${Math.min(...feetY).toFixed(2)} (${Math.round(Math.min(...feetY) / h * 100)}% of height): standing on a tail/prop?`);
 
   // 7. Mount data (contract item 10): rig-map chains must name real bones; mounts need their markers.
   const names = new Set(g.nodes.map(n => n.name));
@@ -153,7 +170,8 @@ for (const f of readdirSync(DIR).filter(f => f.endsWith('.glb')).sort()) {
   const inExtras = g.scenes?.[g.scene ?? 0]?.extras?.markers ?? {};
   for (const mk of MARKERS[name] ?? []) if (!names.has(mk)) add('ERROR', 'no-marker', inExtras[mk] ? `${mk} is in scene extras but not built yet (npm run assets:fix)` : `mount has no ${mk} marker (scenes[0].extras.markers.${mk})`);
 
-  report.push({ name, size: b.size.map(v => +v.toFixed(3)), issues });
+  if (posed) add('INFO', 'posed', 'measured in idle frame 0');
+  report.push({ name, size: b.size.map(v => +v.toFixed(3)), pose, clips: clips.length, issues });
 }
 
 if (asJson) {

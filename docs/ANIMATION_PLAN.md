@@ -154,8 +154,10 @@ Sword/Shield and Absol (UNITE) species exist in SV (including DLC), Legends: Arc
 Those use the same importer and give clips plus a model that matches the SV look. (Z-A also has
 real-time-combat clips such as `attack01_start/loop/end`.)
 
-**Keep** the 8 species that already ship clips (alakazam, butterfree, ceruledge, golem, machamp,
-metagross, rhydon, tinkaton): just rename their clips to the action names.
+**The 8 species that "ship clips"** (alakazam, butterfree, ceruledge, golem, machamp, metagross,
+rhydon, tinkaton) **don't really**: their clips hold no motion (found 2026-12-09, the same export bug
+as the first Tier 1 pilot). They get real clips from the game sources, or a fixed re-export, and
+then their clips are renamed to the action names.
 
 ### Tier 2: Mesh2Motion body-plan clips (no game files needed)
 

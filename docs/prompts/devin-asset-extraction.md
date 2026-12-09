@@ -1,7 +1,7 @@
 # Prompt for Devin: asset extraction (Tasks 8–10)
 
-The prompt Steve pastes into a Devin session on his PC. It was last updated on 2026-12-09, adding
-STEP 0 because Devin sessions can start in a different folder.
+The prompt Steve pastes into a Devin session on his PC. Last updated 2026-12-09: STEP 0 added (Devin
+sessions can start in a different folder), then the pilot review round (Job A step 2).
 
 - **Where tasks are tracked:** the tasks themselves live in [`../ASSET_FIXES.md`](../ASSET_FIXES.md),
   which is the source of truth. If this prompt and the task board disagree, the board wins.
@@ -96,12 +96,19 @@ JOB A: Pokémon clips (Task 9)
       - Textures must look like today's.
       - Then `npx gltf-transform optimize --compress draco --texture-compress webp`, and check
         that every clip survives it.
-   f. QA (from the repo root): npm run assets:fix && npm run assets:manifest &&
-      npm run assets:validate && npm run assets:audit -- --only pikachu,charizard --pairs
+   f. QA (from the repo root):
+      - npm run assets:clips -- staging/gameclips/<name>.glb   (right after the Blender export,
+        and again on the final file: every clip must say "ok", none "STILL")
+      - npm run assets:fix && npm run assets:manifest && npm run assets:validate
+      - npm run assets:audit -- --only pikachu,charizard --anim all --at 0.3 --pairs
+      - npm run assets:audit -- --only pikachu,charizard --anim walk --frames 4
    g. Commit "[devin→claude] Task 9 pilot: pikachu + charizard with game clips". In the body:
       each file's size, its clip list (action ← source clip), and whether the existing skeleton or
       the fresh export was used. Push, then STOP for review.
+   CURRENT ROUND (2026-12-09): the first pilot was not accepted: its clips hold no motion.
+   Do ASSET_FIXES Task 9, items 9a-9g, then re-submit the same two pilots and STOP again.
 3. AFTER REVIEW: BATCH all 120 species marked "SV" in tools/mon_sources.json.
+   - A species whose clips don't move (npm run assets:clips exits 1) fails the batch.
    - Script it with the Blender CLI (tools/extract_game_clips.py + a jobs file; repo-relative
      paths, machine paths from local_paths.json).
    - Build Task 7a (saddle/carry markers for the 15 mounts) and Task 7d (rig-map.json for ALL

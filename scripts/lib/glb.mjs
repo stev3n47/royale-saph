@@ -148,12 +148,15 @@ export function primitiveBounds(g, root = identity()) {
     const m = mul(parent, trs(n));
     if (n.mesh != null) {
       const mesh = g.meshes[n.mesh];
+      // glTF spec (and three.js): a skinned mesh node's own transform is ignored; the joints place
+      // it. In the rest pose joint world x inverse bind = identity, so its raw bounds are what renders.
+      const mm = n.skin != null ? root : m;
       mesh.primitives.forEach((p, pi) => {
         const a = g.accessors[p.attributes?.POSITION];
         if (!a?.min || !a?.max) return;
         const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
         for (let i = 0; i < 8; i++) {
-          const c = xform(m, [i&1 ? a.max[0] : a.min[0], i&2 ? a.max[1] : a.min[1], i&4 ? a.max[2] : a.min[2]]);
+          const c = xform(mm, [i&1 ? a.max[0] : a.min[0], i&2 ? a.max[1] : a.min[1], i&4 ? a.max[2] : a.min[2]]);
           for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); }
         }
         prims.push({ mesh: mesh.name ?? `mesh${n.mesh}`, prim: pi, verts: a.count,
