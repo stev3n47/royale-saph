@@ -1,0 +1,151 @@
+/* In-match HUD, pause menu and touch controls. Variables come from src/style.css. */
+
+/* ---------------------------------------------------------------- HUD */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.hud-alive {
+  position: absolute;
+  top: max(0.8rem, env(safe-area-inset-top));
+  right: max(0.8rem, env(safe-area-inset-right));
+  padding: 0.4rem 0.9rem;
+  font-weight: 900;
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--line);
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.hud-alive-count {
+  color: var(--accent);
+}
+
+.hud-minimap {
+  position: absolute;
+  top: max(0.8rem, env(safe-area-inset-top));
+  left: max(0.8rem, env(safe-area-inset-left));
+  width: clamp(110px, 18vmin, 180px);
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--line);
+  pointer-events: none;
+}
+
+.hud-pause-button {
+  position: absolute;
+  top: max(0.8rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2.8rem;
+  height: 2.8rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--line);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+}
+
+.hud-debug {
+  position: absolute;
+  left: max(0.8rem, env(safe-area-inset-left));
+  bottom: 0.8rem;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  font: 12px/1.35 ui-monospace, monospace;
+  color: #d7ffd0;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.pause-menu {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 12, 24, 0.55);
+}
+
+.pause-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1.6rem 2rem;
+  background: var(--panel);
+  border: 3px solid var(--line);
+  border-radius: 12px;
+}
+
+.pause-panel h2 {
+  margin: 0 0 0.4rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pause-panel .hint,
+.pause-panel .notice {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- touch */
+
+.touch-controls {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 45%;
+  pointer-events: none;
+}
+
+.joystick {
+  position: absolute;
+  left: max(1.5rem, env(safe-area-inset-left));
+  bottom: 1.5rem;
+  width: 8.5rem;
+  height: 8.5rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 3px solid rgba(255, 255, 255, 0.4);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.joystick-knob {
+  position: absolute;
+  inset: 28%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  border: 3px solid var(--ink);
+}
+
+.roll-button {
+  position: absolute;
+  right: max(1.5rem, env(safe-area-inset-right));
+  bottom: 2rem;
+  width: 5.5rem;
+  height: 5.5rem;
+  font: inherit;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--gold);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink);
+  pointer-events: auto;
+  touch-action: none;
+}

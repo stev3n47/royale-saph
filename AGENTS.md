@@ -24,6 +24,8 @@ These rules apply after the initial wipe PR.
 ## Validation
 
 - Validate against Draft 2020-12 with `import Ajv2020 from 'ajv/dist/2020'`.
+- Plain Node ESM scripts must write `'ajv/dist/2020.js'`: Ajv has no `exports` map, so Node cannot resolve the extensionless path. Vite and Vitest accept both.
+- Keep Ajv on its default settings. `strict: true` rejects the schema (`strictRequired` on `env`).
 
 ## three.js
 
