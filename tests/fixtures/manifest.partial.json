@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "test fixture",
+  "assetsRoot": "assets/",
+  "directionOrders": {
+    "trainer4": ["down", "left", "right", "up"],
+    "pmd8": ["down", "downRight", "right", "upRight", "up", "upLeft", "left", "downLeft"]
+  },
+  "trainers": [
+    {
+      "id": "fixture_trainer",
+      "name": "Fixture Trainer",
+      "src": "trainers/fixture_trainer.png",
+      "frameWidth": 8,
+      "frameHeight": 8,
+      "cols": 1,
+      "rows": 4,
+      "directionOrder": "trainer4",
+      "walkCycle": [0, 0],
+      "idleColumn": 0,
+      "fps": 6,
+      "portrait": null,
+      "credit": { "source": "royale-saph test fixture", "license": "CC0-1.0" }
+    }
+  ],
+  "pokemon": [],
+  "env": {
+    "grass": { "src": "trainers/fixture_trainer.png", "px": 32, "kind": "tile" },
+    "tall_grass": { "src": "trainers/fixture_trainer.png", "px": 32, "kind": "cutout" },
+    "path": { "src": "trainers/fixture_trainer.png", "px": 32, "kind": "tile" },
+    "water": { "src": "trainers/fixture_trainer.png", "px": 32, "kind": "tile" },
+    "cliff": { "src": "trainers/fixture_trainer.png", "px": 32, "kind": "tile" },
+    "wall": { "src": "trainers/fixture_trainer.png", "px": 32, "kind": "tile" },
+    "roof_red": { "src": "trainers/fixture_trainer.png", "px": 32, "kind": "tile" },
+    "roof_blue": { "src": "trainers/fixture_trainer.png", "px": 32, "kind": "tile" },
+    "tree": { "src": "env/missing_tree.png", "px": 32, "kind": "cutout" }
+  },
+  "items": {},
+  "vfx": {},
+  "data": {
+    "pokedex": "data/pokedex.json",
+    "moves": "data/moves.json",
+    "typechart": "data/typechart.json",
+    "lootTable": "data/loot_table.json"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "assetsRoot": "/assets/",
+  "directionOrders": {
+    "trainer4": ["down", "left", "right", "up"],
+    "pmd8": ["down", "downRight", "right", "upRight", "up", "upLeft", "left", "downLeft"]
+  },
+  "trainers": [],
+  "pokemon": [],
+  "env": {
+    "grass": { "src": "/env/grass.png", "px": 16, "kind": "tile" }
+  },
+  "items": {},
+  "vfx": {},
+  "data": { "pokedex": "data/pokedex.json", "moves": "data/moves.json", "typechart": "data/typechart.json", "lootTable": "data/loot_table.json" }
+}
