@@ -32,7 +32,7 @@
     }
   },
   "$defs": {
-    "src": { "type": "string", "pattern": "^(https://\\S+|[a-z0-9_\\-/.]+\\.(png|json|ogg|m4a))$" },
+    "src": { "type": "string", "pattern": "^(https://\\S+|(?!.*\\.\\.)[a-z0-9][a-z0-9_\\-/.]*\\.(png|json|ogg|m4a))$" },
     "credit": {
       "type": "object",
       "required": ["source", "license"],
