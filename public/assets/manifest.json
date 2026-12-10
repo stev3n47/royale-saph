@@ -1,0 +1,4491 @@
+{
+ "schemaVersion": "1.0.0",
+ "assetsRoot": "assets/",
+ "directionOrders": {
+  "trainer4": [
+   "down",
+   "left",
+   "right",
+   "up"
+  ],
+  "pmd8": [
+   "down",
+   "downRight",
+   "right",
+   "upRight",
+   "up",
+   "upLeft",
+   "left",
+   "downLeft"
+  ]
+ },
+ "trainers": [
+  {
+   "id": "ace_trainer_f",
+   "name": "Ace Trainer (F)",
+   "src": "trainers/overworld/ace_trainer_f.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/acetrainerf-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "ace_trainer_m",
+   "name": "Ace Trainer (M)",
+   "src": "trainers/overworld/ace_trainer_m.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/acetrainer-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "battle_girl",
+   "name": "Battle Girl",
+   "src": "trainers/overworld/battle_girl.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/battlegirl-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "beauty",
+   "name": "Beauty",
+   "src": "trainers/overworld/beauty.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/beauty.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "biker",
+   "name": "Biker",
+   "src": "trainers/overworld/biker.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/biker-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "bird_keeper",
+   "name": "Bird Keeper",
+   "src": "trainers/overworld/bird_keeper.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/birdkeeper.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "black_belt",
+   "name": "Black Belt",
+   "src": "trainers/overworld/black_belt.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/blackbelt-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "bug_catcher",
+   "name": "Bug Catcher",
+   "src": "trainers/overworld/bug_catcher.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/bugcatcher.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "camper",
+   "name": "Camper",
+   "src": "trainers/overworld/camper.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/camper.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "fisherman",
+   "name": "Fisherman",
+   "src": "trainers/overworld/fisherman.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/fisherman-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "gentleman",
+   "name": "Gentleman",
+   "src": "trainers/overworld/gentleman.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/gentleman-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "hiker",
+   "name": "Hiker",
+   "src": "trainers/overworld/hiker.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/hiker-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "lass",
+   "name": "Lass",
+   "src": "trainers/overworld/lass.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/lass-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "picnicker",
+   "name": "Picnicker",
+   "src": "trainers/overworld/picnicker.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/picnicker.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "psychic_m",
+   "name": "Psychic (M)",
+   "src": "trainers/overworld/psychic_m.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/psychic-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "rich_boy",
+   "name": "Rich Boy",
+   "src": "trainers/overworld/rich_boy.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/richboy-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "rocket_grunt_f",
+   "name": "Rocket Grunt (F)",
+   "src": "trainers/overworld/rocket_grunt_f.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/rocketgruntf.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "rocket_grunt_m",
+   "name": "Rocket Grunt (M)",
+   "src": "trainers/overworld/rocket_grunt_m.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/rocketgrunt.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "sailor",
+   "name": "Sailor",
+   "src": "trainers/overworld/sailor.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/sailor.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "school_kid_m",
+   "name": "School Kid (M)",
+   "src": "trainers/overworld/school_kid_m.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/schoolkid-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "scientist_m",
+   "name": "Scientist (M)",
+   "src": "trainers/overworld/scientist_m.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/scientist-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "swimmer_f",
+   "name": "Swimmer (F)",
+   "src": "trainers/overworld/swimmer_f.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/swimmerf-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "swimmer_m",
+   "name": "Swimmer (M)",
+   "src": "trainers/overworld/swimmer_m.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/swimmer-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  },
+  {
+   "id": "youngster",
+   "name": "Youngster",
+   "src": "trainers/overworld/youngster.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "cols": 4,
+   "rows": 4,
+   "directionOrder": "trainer4",
+   "walkCycle": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idleColumn": 0,
+   "fps": 8,
+   "credit": {
+    "source": "Eevee Expo 'ULTIMATE Gen 4 Overworlds Pack' (eeveeexpo.com/resources/609)",
+    "license": "Authentic Gen 4 rips (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "PurpleZaffre"
+    ]
+   },
+   "portrait": {
+    "src": "https://play.pokemonshowdown.com/sprites/trainers/youngster-gen4.png",
+    "width": 80,
+    "height": 80,
+    "credit": {
+     "source": "https://play.pokemonshowdown.com/sprites/trainers/",
+     "license": "Authentic trainer sprites (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+    }
+   }
+  }
+ ],
+ "pokemon": [
+  {
+   "dex": 1,
+   "id": "bulbasaur",
+   "name": "Bulbasaur",
+   "types": [
+    "grass",
+    "poison"
+   ],
+   "role": "starter",
+   "evolvesTo": [
+    {
+     "dex": 2,
+     "level": 16
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0001/Walk-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 40,
+     "durations": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0001/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      40,
+      6,
+      6
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0001/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 72,
+     "durations": [
+      4,
+      2,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0001/Hurt-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0001/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/1.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0001",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 4,
+   "id": "charmander",
+   "name": "Charmander",
+   "types": [
+    "fire"
+   ],
+   "role": "starter",
+   "evolvesTo": [
+    {
+     "dex": 5,
+     "level": 16
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0004/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      6,
+      8,
+      6,
+      8
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0004/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      12,
+      8,
+      8,
+      8
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0004/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      2,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0004/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0004/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/4.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0004",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 7,
+   "id": "squirtle",
+   "name": "Squirtle",
+   "types": [
+    "water"
+   ],
+   "role": "starter",
+   "evolvesTo": [
+    {
+     "dex": 8,
+     "level": 16
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0007/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      12,
+      8,
+      12,
+      8
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0007/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      2,
+      2,
+      4,
+      4,
+      4,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0007/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0007/Hurt-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0007/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/7.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0007",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 25,
+   "id": "pikachu",
+   "name": "Pikachu",
+   "types": [
+    "electric"
+   ],
+   "role": "starter",
+   "evolvesTo": [
+    {
+     "dex": 26,
+     "item": "thunder-stone"
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0025/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0025/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      40,
+      2,
+      3,
+      3,
+      3,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0025/Attack-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0025/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0025/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/25.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0025",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 2,
+   "id": "ivysaur",
+   "name": "Ivysaur",
+   "types": [
+    "grass",
+    "poison"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 3,
+     "level": 32
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0002/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0002/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      40,
+      12,
+      12,
+      12
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0002/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 64,
+     "durations": [
+      4,
+      2,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0002/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0002/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/2.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0002",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 3,
+   "id": "venusaur",
+   "name": "Venusaur",
+   "types": [
+    "grass",
+    "poison"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0003/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      8,
+      16,
+      8,
+      16
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0003/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      16,
+      12,
+      16
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0003/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 72,
+     "durations": [
+      4,
+      2,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0003/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 48,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0003/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/3.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0003",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 2
+  },
+  {
+   "dex": 5,
+   "id": "charmeleon",
+   "name": "Charmeleon",
+   "types": [
+    "fire"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 6,
+     "level": 36
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0005/Walk-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 32,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0005/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 56,
+     "durations": [
+      40,
+      2,
+      3,
+      3,
+      3,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0005/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      2,
+      2,
+      2,
+      4,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0005/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0005/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/5.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0005",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "<@!199989579682414592>",
+     "bwappi",
+     "Grimlin"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 6,
+   "id": "charizard",
+   "name": "Charizard",
+   "types": [
+    "fire",
+    "flying"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0006/Walk-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0006/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      15,
+      15,
+      15,
+      15
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0006/Attack-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 88,
+     "durations": [
+      2,
+      2,
+      2,
+      2,
+      4,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0006/Hurt-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0006/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 48,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/6.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0006",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "Emboarger"
+    ]
+   },
+   "shadowSize": 2
+  },
+  {
+   "dex": 8,
+   "id": "wartortle",
+   "name": "Wartortle",
+   "types": [
+    "water"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 9,
+     "level": 36
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0008/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0008/Idle-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 40,
+     "durations": [
+      40,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0008/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 72,
+     "durations": [
+      4,
+      2,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0008/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 48,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0008/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/8.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0008",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 9,
+   "id": "blastoise",
+   "name": "Blastoise",
+   "types": [
+    "water"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0009/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      14,
+      8,
+      14
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0009/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 40,
+     "durations": [
+      32,
+      12,
+      4,
+      4,
+      4,
+      4,
+      4,
+      8
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0009/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0009/Hurt-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 40,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0009/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/9.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0009",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 2
+  },
+  {
+   "dex": 16,
+   "id": "pidgey",
+   "name": "Pidgey",
+   "types": [
+    "normal",
+    "flying"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 17,
+     "level": 18
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0016/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      6,
+      4,
+      4,
+      4,
+      4
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0016/Idle-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 40,
+     "durations": [
+      30,
+      4,
+      4,
+      4,
+      4
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0016/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      2,
+      2,
+      4,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0016/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 48,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0016/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 16,
+     "durations": [
+      35,
+      30
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/16.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0016",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "JFain"
+    ]
+   },
+   "shadowSize": 0
+  },
+  {
+   "dex": 17,
+   "id": "pidgeotto",
+   "name": "Pidgeotto",
+   "types": [
+    "normal",
+    "flying"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 18,
+     "level": 36
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0017/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      6,
+      10,
+      6,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0017/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 48,
+     "durations": [
+      40,
+      2,
+      4,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0017/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      2,
+      2,
+      4,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0017/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0017/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/17.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0017",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 18,
+   "id": "pidgeot",
+   "name": "Pidgeot",
+   "types": [
+    "normal",
+    "flying"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0018/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      12,
+      8,
+      12
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0018/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 48,
+     "durations": [
+      40,
+      2,
+      4,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0018/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      2,
+      2,
+      4,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0018/Hurt-Anim.png",
+     "frameWidth": 56,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0018/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/18.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0018",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 19,
+   "id": "rattata",
+   "name": "Rattata",
+   "types": [
+    "normal"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 20,
+     "level": 20
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0019/Walk-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 40,
+     "durations": [
+      6,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0019/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      40,
+      2,
+      2,
+      2,
+      4,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0019/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0019/Hurt-Anim.png",
+     "frameWidth": 56,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0019/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/19.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0019",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 20,
+   "id": "raticate",
+   "name": "Raticate",
+   "types": [
+    "normal"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0020/Walk-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      4,
+      6,
+      4,
+      4,
+      4,
+      4
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0020/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 48,
+     "durations": [
+      30,
+      6,
+      3,
+      4,
+      3,
+      6
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0020/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      2,
+      4,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0020/Hurt-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0020/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 24,
+     "durations": [
+      35,
+      30
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/20.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0020",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 26,
+   "id": "raichu",
+   "name": "Raichu",
+   "types": [
+    "electric"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0026/Walk-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0026/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      40,
+      2,
+      4,
+      4,
+      4,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0026/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0026/Hurt-Anim.png",
+     "frameWidth": 56,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0026/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/26.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0026",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "Grimlin",
+     "Top_Kec"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 41,
+   "id": "zubat",
+   "name": "Zubat",
+   "types": [
+    "poison",
+    "flying"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 42,
+     "level": 22
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0041/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 56,
+     "durations": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0041/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 56,
+     "durations": [
+      10,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      8
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0041/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      3,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0041/Hurt-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0041/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/41.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0041",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 0
+  },
+  {
+   "dex": 42,
+   "id": "golbat",
+   "name": "Golbat",
+   "types": [
+    "poison",
+    "flying"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0042/Walk-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 64,
+     "durations": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0042/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0042/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 88,
+     "durations": [
+      2,
+      3,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0042/Hurt-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0042/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/42.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0042",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 63,
+   "id": "abra",
+   "name": "Abra",
+   "types": [
+    "psychic"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 64,
+     "level": 16
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0063/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 48,
+     "durations": [
+      8,
+      10,
+      8,
+      10,
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0063/Idle-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 48,
+     "durations": [
+      24,
+      8,
+      8,
+      24,
+      8,
+      8
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0063/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      4,
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0063/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0063/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/63.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0063",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "Emmuffin"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 64,
+   "id": "kadabra",
+   "name": "Kadabra",
+   "types": [
+    "psychic"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 65,
+     "item": "linking-cord"
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0064/Walk-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      12,
+      8,
+      12
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0064/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      4,
+      4,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0064/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      6,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0064/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0064/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/64.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0064",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 65,
+   "id": "alakazam",
+   "name": "Alakazam",
+   "types": [
+    "psychic"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0065/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      12,
+      8,
+      12
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0065/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 48,
+     "durations": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0065/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0065/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0065/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/65.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0065",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 74,
+   "id": "geodude",
+   "name": "Geodude",
+   "types": [
+    "rock",
+    "ground"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 75,
+     "level": 25
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0074/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0074/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 24,
+     "durations": [
+      8,
+      12,
+      8,
+      12
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0074/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      3,
+      3,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0074/Hurt-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0074/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      9,
+      8,
+      20,
+      9,
+      8,
+      20
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/74.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0074",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 75,
+   "id": "graveler",
+   "name": "Graveler",
+   "types": [
+    "rock",
+    "ground"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 76,
+     "item": "linking-cord"
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0075/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 48,
+     "durations": [
+      6,
+      10,
+      6,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0075/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      60,
+      10,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      10
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0075/Attack-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      6,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0075/Hurt-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0075/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/75.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0075",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "Emmuffin"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 76,
+   "id": "golem",
+   "name": "Golem",
+   "types": [
+    "rock",
+    "ground"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0076/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      12,
+      8,
+      12
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0076/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      30,
+      25
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0076/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      6,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0076/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0076/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/76.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0076",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "Emmuffin"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 133,
+   "id": "eevee",
+   "name": "Eevee",
+   "types": [
+    "normal"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 134,
+     "item": "water-stone"
+    },
+    {
+     "dex": 135,
+     "item": "thunder-stone"
+    },
+    {
+     "dex": 136,
+     "item": "fire-stone"
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0133/Walk-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 48,
+     "durations": [
+      4,
+      4,
+      4,
+      4,
+      6,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0133/Idle-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 32,
+     "durations": [
+      16,
+      16
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0133/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 72,
+     "durations": [
+      4,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4,
+      4,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0133/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 48,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0133/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/133.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0133",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 134,
+   "id": "vaporeon",
+   "name": "Vaporeon",
+   "types": [
+    "water"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0134/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 48,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0134/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      60,
+      16
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0134/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0134/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 48,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0134/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/134.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0134",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 135,
+   "id": "jolteon",
+   "name": "Jolteon",
+   "types": [
+    "electric"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0135/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0135/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      60,
+      16
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0135/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0135/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0135/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/135.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0135",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "dmDash"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 136,
+   "id": "flareon",
+   "name": "Flareon",
+   "types": [
+    "fire"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0136/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      8,
+      8,
+      8,
+      8
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0136/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      12,
+      16,
+      12,
+      16
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0136/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 72,
+     "durations": [
+      4,
+      2,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0136/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 56,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0136/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 32,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/136.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0136",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "Ginnie",
+     "JFain"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 147,
+   "id": "dratini",
+   "name": "Dratini",
+   "types": [
+    "dragon"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 148,
+     "level": 30
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0147/Walk-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      10,
+      8,
+      8,
+      8,
+      8
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0147/Idle-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      10,
+      20,
+      10,
+      20
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0147/Attack-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0147/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 64,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0147/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 24,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/147.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0147",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "JFain"
+    ]
+   },
+   "shadowSize": 1
+  },
+  {
+   "dex": 148,
+   "id": "dragonair",
+   "name": "Dragonair",
+   "types": [
+    "dragon"
+   ],
+   "role": "wild",
+   "evolvesTo": [
+    {
+     "dex": 149,
+     "level": 55
+    }
+   ],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0148/Walk-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 56,
+     "durations": [
+      8,
+      6,
+      6,
+      8,
+      6,
+      6,
+      6
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0148/Walk-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 56,
+     "durations": [
+      8,
+      6,
+      6,
+      8,
+      6,
+      6,
+      6
+     ],
+     "rows": 8,
+     "resolvedFrom": "Walk"
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0148/Attack-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      6,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0148/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0148/Sleep-Anim.png",
+     "frameWidth": 24,
+     "frameHeight": 48,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/148.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0148",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 2
+  },
+  {
+   "dex": 149,
+   "id": "dragonite",
+   "name": "Dragonite",
+   "types": [
+    "dragon",
+    "flying"
+   ],
+   "role": "wild",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0149/Walk-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 56,
+     "durations": [
+      8,
+      12,
+      8,
+      12
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0149/Idle-Anim.png",
+     "frameWidth": 40,
+     "frameHeight": 64,
+     "durations": [
+      40,
+      2,
+      2,
+      3,
+      3,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0149/Attack-Anim.png",
+     "frameWidth": 72,
+     "frameHeight": 80,
+     "durations": [
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0149/Hurt-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 72,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0149/Sleep-Anim.png",
+     "frameWidth": 32,
+     "frameHeight": 40,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/149.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0149",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT",
+     "SethY",
+     "Deeshura"
+    ]
+   },
+   "shadowSize": 2
+  },
+  {
+   "dex": 144,
+   "id": "articuno",
+   "name": "Articuno",
+   "types": [
+    "ice",
+    "flying"
+   ],
+   "role": "boss",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0144/Walk-Anim.png",
+     "frameWidth": 88,
+     "frameHeight": 88,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0144/Idle-Anim.png",
+     "frameWidth": 88,
+     "frameHeight": 88,
+     "durations": [
+      8,
+      10,
+      8,
+      16
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0144/Attack-Anim.png",
+     "frameWidth": 88,
+     "frameHeight": 120,
+     "durations": [
+      2,
+      2,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0144/Hurt-Anim.png",
+     "frameWidth": 64,
+     "frameHeight": 120,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0144/Sleep-Anim.png",
+     "frameWidth": 56,
+     "frameHeight": 48,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/144.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0144",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 2
+  },
+  {
+   "dex": 145,
+   "id": "zapdos",
+   "name": "Zapdos",
+   "types": [
+    "electric",
+    "flying"
+   ],
+   "role": "boss",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0145/Walk-Anim.png",
+     "frameWidth": 56,
+     "frameHeight": 96,
+     "durations": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0145/Idle-Anim.png",
+     "frameWidth": 56,
+     "frameHeight": 96,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0145/Attack-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 88,
+     "durations": [
+      2,
+      2,
+      4,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0145/Hurt-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 104,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0145/Sleep-Anim.png",
+     "frameWidth": 56,
+     "frameHeight": 48,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/145.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0145",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 2
+  },
+  {
+   "dex": 146,
+   "id": "moltres",
+   "name": "Moltres",
+   "types": [
+    "fire",
+    "flying"
+   ],
+   "role": "boss",
+   "evolvesTo": [],
+   "anims": {
+    "Walk": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0146/Walk-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 96,
+     "durations": [
+      8,
+      10,
+      8,
+      10
+     ],
+     "rows": 8
+    },
+    "Idle": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0146/Idle-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 96,
+     "durations": [
+      8,
+      12,
+      8,
+      12
+     ],
+     "rows": 8
+    },
+    "Attack": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0146/Attack-Anim.png",
+     "frameWidth": 104,
+     "frameHeight": 136,
+     "durations": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "rows": 8
+    },
+    "Hurt": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0146/Hurt-Anim.png",
+     "frameWidth": 80,
+     "frameHeight": 120,
+     "durations": [
+      2,
+      8
+     ],
+     "rows": 8
+    },
+    "Sleep": {
+     "src": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0146/Sleep-Anim.png",
+     "frameWidth": 48,
+     "frameHeight": 64,
+     "durations": [
+      30,
+      35
+     ],
+     "rows": 1
+    }
+   },
+   "cry": {
+    "ogg": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/146.ogg",
+    "m4a": null
+   },
+   "credit": {
+    "source": "https://github.com/PMDCollab/SpriteCollab/tree/ca26ed565df2e591af54a6722c49903966b4d27d/sprite/0146",
+    "license": "CC BY-NC 4.0",
+    "authors": [
+     "CHUNSOFT"
+    ]
+   },
+   "shadowSize": 2
+  }
+ ],
+ "env": {
+  "grass": {
+   "src": "env/grass.png",
+   "px": 32,
+   "kind": "tile",
+   "width": 32,
+   "height": 32,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  },
+  "path": {
+   "src": "env/path.png",
+   "px": 32,
+   "kind": "tile",
+   "width": 32,
+   "height": 32,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  },
+  "water": {
+   "src": "env/water.png",
+   "px": 32,
+   "kind": "tile",
+   "width": 32,
+   "height": 32,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  },
+  "cliff": {
+   "src": "env/cliff.png",
+   "px": 32,
+   "kind": "tile",
+   "width": 32,
+   "height": 32,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  },
+  "wall": {
+   "src": "env/wall.png",
+   "px": 32,
+   "kind": "tile",
+   "width": 32,
+   "height": 32,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  },
+  "roof_red": {
+   "src": "env/roof_red.png",
+   "px": 32,
+   "kind": "tile",
+   "width": 32,
+   "height": 32,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  },
+  "roof_blue": {
+   "src": "env/roof_blue.png",
+   "px": 32,
+   "kind": "tile",
+   "width": 32,
+   "height": 32,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  },
+  "tall_grass": {
+   "src": "env/tall_grass.png",
+   "px": 32,
+   "kind": "cutout",
+   "width": 64,
+   "height": 32,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  },
+  "tree": {
+   "src": "env/tree.png",
+   "px": 32,
+   "kind": "cutout",
+   "width": 32,
+   "height": 64,
+   "credit": {
+    "source": "github.com/pret/pokefirered data/tilesets/primary/general",
+    "license": "Authentic FRLG tileset art (c) Game Freak/Nintendo \u2014 non-commercial fan use",
+    "authors": [
+     "Game Freak"
+    ]
+   }
+  }
+ },
+ "items": {
+  "charcoal": {
+   "src": "items/charcoal.png",
+   "width": 30,
+   "height": 30,
+   "category": "held",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "fire-stone": {
+   "src": "items/fire-stone.png",
+   "width": 30,
+   "height": 30,
+   "category": "stone",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "full-restore": {
+   "src": "items/full-restore.png",
+   "width": 30,
+   "height": 30,
+   "category": "heal",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "great-ball": {
+   "src": "items/great-ball.png",
+   "width": 30,
+   "height": 30,
+   "category": "ball",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "hyper-potion": {
+   "src": "items/hyper-potion.png",
+   "width": 30,
+   "height": 30,
+   "category": "heal",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "leftovers": {
+   "src": "items/leftovers.png",
+   "width": 30,
+   "height": 30,
+   "category": "held",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "linking-cord": {
+   "src": "items/linking-cord.png",
+   "width": 128,
+   "height": 128,
+   "category": "evo",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "master-ball": {
+   "src": "items/master-ball.png",
+   "width": 30,
+   "height": 30,
+   "category": "ball",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "mystic-water": {
+   "src": "items/mystic-water.png",
+   "width": 30,
+   "height": 30,
+   "category": "held",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "poke-ball": {
+   "src": "items/poke-ball.png",
+   "width": 30,
+   "height": 30,
+   "category": "ball",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "potion": {
+   "src": "items/potion.png",
+   "width": 30,
+   "height": 30,
+   "category": "heal",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "quick-claw": {
+   "src": "items/quick-claw.png",
+   "width": 30,
+   "height": 30,
+   "category": "held",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "rare-candy": {
+   "src": "items/rare-candy.png",
+   "width": 30,
+   "height": 30,
+   "category": "xp",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "revive": {
+   "src": "items/revive.png",
+   "width": 30,
+   "height": 30,
+   "category": "revive",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "super-potion": {
+   "src": "items/super-potion.png",
+   "width": 30,
+   "height": 30,
+   "category": "heal",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "thunder-stone": {
+   "src": "items/thunder-stone.png",
+   "width": 30,
+   "height": 30,
+   "category": "stone",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "tm-dragon": {
+   "src": "items/tm-dragon.png",
+   "width": 30,
+   "height": 30,
+   "category": "tm",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   },
+   "tmType": "dragon"
+  },
+  "tm-electric": {
+   "src": "items/tm-electric.png",
+   "width": 30,
+   "height": 30,
+   "category": "tm",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   },
+   "tmType": "electric"
+  },
+  "tm-fire": {
+   "src": "items/tm-fire.png",
+   "width": 30,
+   "height": 30,
+   "category": "tm",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   },
+   "tmType": "fire"
+  },
+  "tm-normal": {
+   "src": "items/tm-normal.png",
+   "width": 30,
+   "height": 30,
+   "category": "tm",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   },
+   "tmType": "normal"
+  },
+  "tm-water": {
+   "src": "items/tm-water.png",
+   "width": 30,
+   "height": 30,
+   "category": "tm",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   },
+   "tmType": "water"
+  },
+  "ultra-ball": {
+   "src": "items/ultra-ball.png",
+   "width": 30,
+   "height": 30,
+   "category": "ball",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  },
+  "water-stone": {
+   "src": "items/water-stone.png",
+   "width": 30,
+   "height": 30,
+   "category": "stone",
+   "credit": {
+    "source": "github.com/PokeAPI/sprites (item sprites)",
+    "license": "Authentic item art (c) Game Freak/Nintendo \u2014 non-commercial fan use"
+   }
+  }
+ },
+ "vfx": {
+  "glow": {
+   "src": "vfx/glow.png",
+   "size": 128,
+   "blend": "additive",
+   "credit": {
+    "source": "https://kenney.nl/assets/particle-pack",
+    "license": "CC0",
+    "authors": [
+     "Kenney"
+    ]
+   }
+  },
+  "magic": {
+   "src": "vfx/magic.png",
+   "size": 128,
+   "blend": "additive",
+   "credit": {
+    "source": "https://kenney.nl/assets/particle-pack",
+    "license": "CC0",
+    "authors": [
+     "Kenney"
+    ]
+   }
+  },
+  "ring": {
+   "src": "vfx/ring.png",
+   "size": 128,
+   "blend": "additive",
+   "credit": {
+    "source": "https://kenney.nl/assets/particle-pack",
+    "license": "CC0",
+    "authors": [
+     "Kenney"
+    ]
+   }
+  },
+  "slash": {
+   "src": "vfx/slash.png",
+   "size": 128,
+   "blend": "additive",
+   "credit": {
+    "source": "https://kenney.nl/assets/particle-pack",
+    "license": "CC0",
+    "authors": [
+     "Kenney"
+    ]
+   }
+  },
+  "smoke": {
+   "src": "vfx/smoke.png",
+   "size": 128,
+   "blend": "normal",
+   "credit": {
+    "source": "https://kenney.nl/assets/particle-pack",
+    "license": "CC0",
+    "authors": [
+     "Kenney"
+    ]
+   }
+  },
+  "spark": {
+   "src": "vfx/spark.png",
+   "size": 128,
+   "blend": "additive",
+   "credit": {
+    "source": "https://kenney.nl/assets/particle-pack",
+    "license": "CC0",
+    "authors": [
+     "Kenney"
+    ]
+   }
+  },
+  "star": {
+   "src": "vfx/star.png",
+   "size": 128,
+   "blend": "additive",
+   "credit": {
+    "source": "https://kenney.nl/assets/particle-pack",
+    "license": "CC0",
+    "authors": [
+     "Kenney"
+    ]
+   }
+  },
+  "twirl": {
+   "src": "vfx/twirl.png",
+   "size": 128,
+   "blend": "additive",
+   "credit": {
+    "source": "https://kenney.nl/assets/particle-pack",
+    "license": "CC0",
+    "authors": [
+     "Kenney"
+    ]
+   }
+  }
+ },
+ "data": {
+  "pokedex": "data/pokedex.json",
+  "moves": "data/moves.json",
+  "typechart": "data/typechart.json",
+  "lootTable": "data/loot_table.json"
+ }
+}
