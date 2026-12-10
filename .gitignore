@@ -1,60 +1,6 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# Raw asset staging (never commit source art: hundreds of MB of ripped files,
-# GitHub rejects files over 100 MB, and every re-download would bloat history forever).
-# The pipeline *scripts* in /tools/ ARE committed so both agents can read and fix them.
-/raw-assets/
-/staging/
-tools/**/__pycache__/
-*.pyc
-
-# Render-audit contact sheets (regenerate with: npm run assets:audit)
-/audit-out/
-
-# Raw/unoptimized formats — only optimized .glb/.webp/.png/.ogg/.mp3 ship
-*.zip
-*.rar
-*.7z
-*.fbx
-*.dae
-*.obj
-*.blend
-*.wav
-
-# Console keys, game files and extraction tools: never commit (Task 9)
-*.keys
-oo2core*.dll
-*.nsp
-*.nsz
-*.xci
-*.xcz
-*.trpfs
-*.trpfd
-romfs/
-exefs/
-
-# Machine-specific paths (game dumps, keys, Blender, tools) for the asset pipeline
-tools/local_paths.json
+node_modules/
+dist/
+tools/assets/.cache/
+tools/assets/out/
+test-results/
+playwright-report/

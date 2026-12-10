@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "manifest.schema.json",
+  "title": "PRR-remake asset manifest",
+  "type": "object",
+  "required": ["schemaVersion", "assetsRoot", "directionOrders", "trainers", "pokemon", "env", "items", "vfx", "data"],
+  "properties": {
+    "schemaVersion": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "generatedAt": { "type": "string" },
+    "assetsRoot": { "const": "assets/" },
+    "directionOrders": {
+      "type": "object",
+      "required": ["trainer4", "pmd8"],
+      "properties": {
+        "trainer4": { "const": ["down", "left", "right", "up"] },
+        "pmd8": { "const": ["down", "downRight", "right", "upRight", "up", "upLeft", "left", "downLeft"] }
+      }
+    },
+    "trainers": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/trainer" } },
+    "pokemon": { "type": "array", "items": { "$ref": "#/$defs/pokemon" } },
+    "env": {
+      "type": "object",
+      "required": ["grass", "tall_grass", "path", "water", "cliff", "wall", "roof_red", "roof_blue", "tree"],
+      "additionalProperties": { "$ref": "#/$defs/envTile" }
+    },
+    "items": { "type": "object", "additionalProperties": { "$ref": "#/$defs/item" } },
+    "vfx": { "type": "object", "additionalProperties": { "$ref": "#/$defs/vfx" } },
+    "data": {
+      "type": "object",
+      "required": ["pokedex", "moves", "typechart", "lootTable"],
+      "additionalProperties": { "$ref": "#/$defs/src" }
+    }
+  },
+  "$defs": {
+    "src": { "type": "string", "pattern": "^(https://\\S+|(?!.*\\.\\.)[a-z0-9][a-z0-9_\\-/.]*\\.(png|json|ogg|m4a))$" },
+    "credit": {
+      "type": "object",
+      "required": ["source", "license"],
+      "properties": {
+        "source": { "type": "string" },
+        "license": { "type": "string" },
+        "authors": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "trainer": {
+      "type": "object",
+      "required": ["id", "name", "src", "frameWidth", "frameHeight", "cols", "rows", "directionOrder", "walkCycle", "idleColumn", "fps", "credit"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "name": { "type": "string" },
+        "src": { "$ref": "#/$defs/src" },
+        "frameWidth": { "type": "integer", "minimum": 8 },
+        "frameHeight": { "type": "integer", "minimum": 8 },
+        "cols": { "type": "integer", "minimum": 1 },
+        "rows": { "const": 4 },
+        "directionOrder": { "const": "trainer4" },
+        "walkCycle": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2 },
+        "idleColumn": { "type": "integer", "minimum": 0 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 },
+        "portrait": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["src", "width", "height"],
+              "properties": {
+                "src": { "$ref": "#/$defs/src" },
+                "width": { "type": "integer" },
+                "height": { "type": "integer" },
+                "credit": { "$ref": "#/$defs/credit" }
+              }
+            }
+          ]
+        },
+        "credit": { "$ref": "#/$defs/credit" }
+      }
+    },
+    "anim": {
+      "type": "object",
+      "required": ["src", "frameWidth", "frameHeight", "durations", "rows"],
+      "properties": {
+        "src": { "$ref": "#/$defs/src" },
+        "frameWidth": { "type": "integer" },
+        "frameHeight": { "type": "integer" },
+        "durations": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1, "description": "ticks of 1/60 s" },
+        "rows": { "enum": [1, 8] },
+        "resolvedFrom": { "type": "string" }
+      }
+    },
+    "pokemon": {
+      "type": "object",
+      "required": ["dex", "id", "name", "types", "role", "anims", "credit"],
+      "properties": {
+        "dex": { "type": "integer", "minimum": 1, "maximum": 1025 },
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string" },
+        "types": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": { "enum": ["normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground", "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy"] }
+        },
+        "role": { "enum": ["starter", "wild", "boss"] },
+        "evolvesTo": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["dex"],
+            "properties": { "dex": { "type": "integer" }, "level": { "type": "integer" }, "item": { "type": "string" } }
+          }
+        },
+        "anims": {
+          "type": "object",
+          "required": ["Walk"],
+          "properties": {
+            "Walk": { "$ref": "#/$defs/anim" },
+            "Idle": { "$ref": "#/$defs/anim" },
+            "Attack": { "$ref": "#/$defs/anim" },
+            "Hurt": { "$ref": "#/$defs/anim" },
+            "Sleep": { "$ref": "#/$defs/anim" }
+          }
+        },
+        "shadowSize": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "cry": {
+          "type": "object",
+          "properties": {
+            "ogg": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/src" }] },
+            "m4a": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/src" }] }
+          }
+        },
+        "credit": { "$ref": "#/$defs/credit" }
+      }
+    },
+    "envTile": {
+      "type": "object",
+      "required": ["src", "px", "kind"],
+      "properties": {
+        "src": { "$ref": "#/$defs/src" },
+        "px": { "const": 32 },
+        "width": { "type": "integer", "minimum": 16 },
+        "height": { "type": "integer", "minimum": 16 },
+        "kind": { "enum": ["tile", "cutout"] },
+        "credit": { "$ref": "#/$defs/credit" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["src", "width", "height", "category"],
+      "properties": {
+        "src": { "$ref": "#/$defs/src" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "category": { "enum": ["ball", "heal", "revive", "stone", "tm", "held", "evo", "xp"] },
+        "tmType": { "type": "string" },
+        "generated": { "type": "boolean" }
+      }
+    },
+    "vfx": {
+      "type": "object",
+      "required": ["src", "size", "blend"],
+      "properties": {
+        "src": { "$ref": "#/$defs/src" },
+        "size": { "type": "integer", "maximum": 128 },
+        "blend": { "enum": ["additive", "normal"] }
+      }
+    }
+  }
+}
