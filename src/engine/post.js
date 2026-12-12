@@ -1,4 +1,4 @@
-// Post-processing: RenderPass -> tilt-shift (sharp band on the player) ->
+// Post-processing: RenderPass -> scene passes (Effekseer) -> tilt-shift (sharp band on the player) ->
 // subtle UnrealBloom -> OutputPass. The low tier skips all of it.
 import { Vector2 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -49,13 +49,15 @@ const TiltShiftShader = {
     }`,
 };
 
-export function createPost(renderer, scene, camera, { width, height, pixelRatio }) {
+/** `scenePasses` draw over the rendered scene, with its depth, before any blur or bloom. */
+export function createPost(renderer, scene, camera, { width, height, pixelRatio }, { scenePasses = [] } = {}) {
   const composer = new EffectComposer(renderer);
   const horizontal = new ShaderPass(TiltShiftShader);
   const vertical = new ShaderPass(TiltShiftShader);
   vertical.uniforms.direction.value.set(0, 1);
   const bloom = new UnrealBloomPass(new Vector2(width, height), 0.22, 0.35, 0.9);
   composer.addPass(new RenderPass(scene, camera));
+  for (const pass of scenePasses) composer.addPass(pass);
   composer.addPass(horizontal);
   composer.addPass(vertical);
   composer.addPass(bloom);

@@ -1,8 +1,14 @@
+import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-// 404s for assets that are missing on purpose are expected: the whole pack in the
-// default run, one fixture file in the fixture run. Every other console error fails.
+// 404s for assets that are missing on purpose are expected: the whole pack in the default run when the
+// branch has none, one fixture file in the fixture run. The remote extras (Polyfork models, Effekseer's
+// sample effects) have fallbacks, so an outage there must not fail CI; their reports are still checked
+// below. Every other console error fails.
 const EXPECTED_MISSING = /\/royale-saph\/(assets|__fixtures__)\//;
+const REMOTE_EXTRAS = /^https:\/\/(polyfork\.dev|raw\.githubusercontent\.com)\//;
+// The default build serves public/assets/ as it is on this branch: absent until the asset pack lands.
+const HAS_PACK = existsSync(new URL('../../public/assets/manifest.json', import.meta.url));
 
 /** Number of distinct colours in a square around the centre of a PNG screenshot. */
 async function centreColours(page, png, size = 64) {
@@ -31,7 +37,7 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const url = message.location()?.url ?? '';
-    if (message.text().startsWith('Failed to load resource') && EXPECTED_MISSING.test(url)) return;
+    if (message.text().startsWith('Failed to load resource') && (EXPECTED_MISSING.test(url) || REMOTE_EXTRAS.test(url))) return;
     errors.push(`${message.text()} (${url})`);
   });
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
@@ -52,9 +58,21 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
     expect(game.assetReport.loaded).toBeGreaterThanOrEqual(1);
     expect(game.assetReport.fallbacks.length).toBeGreaterThanOrEqual(1);
   } else {
-    expect(game.assetReport.manifest).toBe('missing');
+    expect(game.assetReport.manifest).toBe(HAS_PACK ? 'ok' : 'missing');
   }
 
+  // Props: loaded or fallen back to sprites, never left hanging.
+  expect(['ok', 'partial', 'failed']).toContain(game.props.status);
+  // Effects: the pixelfx bakes for match start, and the vendored Effekseer runtime started.
+  expect(game.vfx.pixelfx.baked).toBeGreaterThanOrEqual(2);
+  expect(game.vfx.pixelfx.failed).toEqual([]);
+  await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.runtime), { timeout: 20_000 }).toBe('ok');
+  await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.status), { timeout: 20_000 }).not.toBe('loading');
+  // A dodge roll kicks up dust.
+  await page.keyboard.press('Space');
+  await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.pixelfx.active), { timeout: 5_000 }).toBeGreaterThan(0);
+
+  testInfo.annotations.push({ type: 'vfx', description: JSON.stringify(await page.evaluate(() => window.__GAME__.vfx)) });
   const png = await page.screenshot({ path: `test-results/phase1${fixture ? '-fixture' : ''}.png` });
   expect(await centreColours(page, png)).toBeGreaterThan(8);
   expect(errors).toEqual([]);

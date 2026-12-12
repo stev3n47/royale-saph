@@ -89,6 +89,8 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT }) {
     rng,
     tick: 0,
     player: actors[0],
+    /** Things that happened, oldest first, for the view to react to. Drain with drainEvents(). */
+    events: [],
     get alive() {
       let n = 0;
       for (const a of actors) if (a.alive) n++;
@@ -113,6 +115,22 @@ function shift(map, actor, dx, dy) {
 
 const nearby = [];
 
+/** Most events kept when nobody drains them (e.g. headless tests); the oldest go first. */
+export const MAX_EVENTS = 256;
+
+function emit(sim, event) {
+  event.tick = sim.tick;
+  sim.events.push(event);
+  if (sim.events.length > MAX_EVENTS) sim.events.splice(0, sim.events.length - MAX_EVENTS);
+}
+
+/** Returns the events since the last drain and clears the queue. */
+export function drainEvents(sim) {
+  const out = sim.events;
+  sim.events = [];
+  return out;
+}
+
 /** Advances the simulation by one fixed step. */
 export function stepSim(sim, dt) {
   const { map, grid, actors } = sim;
@@ -123,7 +141,7 @@ export function stepSim(sim, dt) {
     if (!a.alive) continue;
     a.rollCooldown = Math.max(0, a.rollCooldown - dt);
     if (a.intent.roll) {
-      tryStartRoll(a);
+      if (tryStartRoll(a)) emit(sim, { type: 'roll', id: a.id, x: a.x, y: a.y, dirX: a.rollDirX, dirY: a.rollDirY });
       a.intent.roll = false;
     }
     const rolling = a.rollTime > 0;

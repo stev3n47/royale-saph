@@ -10,6 +10,7 @@ import { createInput } from './input/input.js';
 import { createMatch } from './match.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
+import { loadPropModels } from './world/props.js';
 
 const params = new URLSearchParams(location.search);
 const fixedSeed = params.has('seed');
@@ -32,6 +33,8 @@ const game = {
   tier: startTier.tier,
   drawCalls: 0,
   selection: null,
+  props: null, // { status: 'ok'|'partial'|'failed', loaded, failed }
+  vfx: null, // { pixelfx: { baked, active, failed }, effekseer: { status, runtime, loaded, failed } }
 };
 window.__GAME__ = game;
 
@@ -43,16 +46,20 @@ let quality = null;
 let lastAlpha = 1;
 
 const EMPTY_LOAD = { report: { manifest: 'missing', loaded: 0, fallbacks: [] }, manifest: null, rootUrl: '', trainers: [], env: {}, pokemon: [] };
-const assetsReady = loadAssets()
-  .catch((err) => {
+// The manifest and the 3D props load side by side, each inside the same 5 s budget.
+const assetsReady = Promise.all([
+  loadAssets().catch((err) => {
     console.warn('[assets] Loader failed; using procedural art.', err);
     return EMPTY_LOAD;
-  })
-  .then((loaded) => {
-    library = buildLibrary(loaded);
-    game.assetReport = library.report;
-    return library;
-  });
+  }),
+  loadPropModels(),
+]).then(([loaded, props]) => {
+  library = buildLibrary(loaded);
+  library.props = props;
+  game.assetReport = library.report;
+  game.props = props.report;
+  return library;
+});
 
 function setState(state) {
   game.state = state;
@@ -122,6 +129,7 @@ function startMatch(trainerIndex, starterId) {
       console.info(`[quality] Dropped to the ${tier} tier.`);
     },
   });
+  game.vfx = match.vfx.report;
   if (debug) game.match = match; // ?debug=1 only: live access for inspection in the console
   hud.start(match.map);
   canvas.classList.add('active');
@@ -159,6 +167,15 @@ function quitToMenu() {
 
 input.on('pause', () => (game.state === 'match' ? pause() : resume()));
 input.on('storm', () => match?.storm.toggle());
+
+if (debug) {
+  // ?debug=1: V plays the next effect from the gallery at the player.
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyV' || game.state !== 'match') return;
+    const { name, ok } = match.vfx.playNext(match.sim.player.x, match.sim.player.y);
+    console.info(`[vfx] ${name}${ok ? '' : ' (not loaded yet)'}`);
+  });
+}
 
 const timer = new Timer();
 timer.connect(document);

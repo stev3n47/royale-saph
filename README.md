@@ -29,7 +29,7 @@ If Playwright's own Chromium is not installed, point it at another one with `PW_
 ### URL options
 
 - `?seed=1234`: replay the same island and spawns. Without it, each match gets a new seed.
-- `?debug=1`: FPS, draw calls, seed, quality tier and asset report overlay.
+- `?debug=1`: FPS, draw calls, seed, quality tier and asset report overlay. In a match, V plays the next effect from the effect gallery at the player.
 - `?quality=high|med|low`: fix the quality tier. Without it, the game starts on `high` (desktop) or `med` (touch) and drops a tier when the frame rate stays low.
 - `?storm=preview`: start with the storm preview on.
 
@@ -39,22 +39,40 @@ The game runs without any asset pack: everything missing is drawn procedurally. 
 
 `VITE_ASSETS_FIXTURE=1` serves `tests/fixtures/manifest.partial.json` instead, for tests.
 
+### Effects and props
+
+- **Pixel effects** come from [pixelfx](https://github.com/patch-gg/pixelfx), installed from a pinned commit. Each effect is drawn by code, baked once into a sprite-sheet atlas in the browser and played as an upright quad at the same 32 texels per unit as the sprites. A dodge roll kicks up dust; the list of effects is in `src/engine/vfx/catalog.js`.
+- **Glow effects** use the [Effekseer](https://effekseer.github.io/) WebGL runtime 1.80.8, vendored in `public/vendor/effekseer/`. It loads in the background after a match starts and draws over the scene before tilt-shift and bloom. Its sample effects load from a pinned commit of EffekseerForWebGL. The low tier skips it.
+- **Trees, bushes and rocks** are low-poly models from [Polyfork](https://polyfork.dev/), loaded from its CDN within the same 5 s budget as the asset pack and drawn as instanced meshes. Without them, the tree tiles use sprites.
+
+`window.__GAME__.vfx` and `window.__GAME__.props` show what loaded. Every remote extra has a fallback, so the game also runs offline.
+
 ## Repository layout
 
 - `schema/manifest.schema.json`: the asset manifest contract (JSON Schema Draft 2020-12).
 - `public/assets/`: game assets and `manifest.json`.
 - `tools/assets/`: the asset pipeline.
 - `src/core/`, `src/gameplay/`: the fixed-step simulation. It never imports three.js.
-- `src/world/`: island generation (`mapGen.js`, plain data) and its meshes (`mapBuild.js`).
-- `src/engine/`: renderer, camera, lighting, billboards and post-processing.
+- `src/world/`: island generation (`mapGen.js`, plain data), its meshes (`mapBuild.js`) and 3D props (`props.js`).
+- `src/engine/`: renderer, camera, lighting, billboards and post-processing; `src/engine/vfx/` for effects.
+- `public/vendor/`: third-party runtime files and their licences. Engine-owned, unlike `public/assets/`.
 - `src/assets/`: manifest loading, procedural placeholders and colour keying.
 - `src/ui/`, `src/input/`, `src/audio/`: menus and HUD, keyboard and touch, the cry stub.
 - `tests/unit/`, `tests/smoke/`, `tests/fixtures/`: Vitest, Playwright and test data.
 
 Contributors and agents follow the rules in [`AGENTS.md`](AGENTS.md).
 
+## Credits
+
+Game art and audio from the asset pack are credited in `ASSETS_CREDITS.md`. The engine also uses:
+
+- **pixelfx**, Copyright (c) 2026 Patch and Hugo Duprez, MIT License. Some of its effects adapt Sprite Fusion's pixel-art VFX (Copyright (c) 2026 Hugo Duprez, MIT) and Hollow Crown (Copyright (c) 2026 rehan-remade, MIT). See `public/vendor/pixelfx/`. The Patch Pixel font is not used.
+- **Effekseer for WebGL** 1.80.8 and its sample effects (`Light`, `ToonWater`, `ToonHit`, `Blow1`, `Cure1`, `Arrow1`), Copyright (c) 2011 Effekseer Project, MIT License. See `public/vendor/effekseer/LICENSE`.
+- **Polyfork** models, CC BY 4.0, loaded from polyfork.dev, not redistributed: [Broadleaf Oak](https://polyfork.dev/asset/broadleaf-oak-997c22), [Tall Pine Tree](https://polyfork.dev/asset/tall-pine-tree-ab4108), [Young Pine](https://polyfork.dev/asset/young-pine-0d7695), [Round Bush](https://polyfork.dev/asset/round-bush-cd2ac0) and [Large Boulder](https://polyfork.dev/asset/large-boulder-a29b99), by Polyfork. Terms: <https://polyfork.dev/licensing>.
+- **three.js**, MIT License, and **Vite**, MIT License.
+
 ## Disclaimer
 
 This is an unofficial fan game, made for free and for non-commercial purposes only. It is not affiliated with, endorsed, sponsored or approved by Nintendo, Game Freak, Creatures Inc. or The Pokémon Company. Pokémon and all related names, characters and images are trademarks of their respective owners.
 
-The project ships no ROMs. Every asset is credited in `ASSETS_CREDITS.md`.
+The project ships no ROMs. Every asset is credited in `ASSETS_CREDITS.md` and under Credits above.

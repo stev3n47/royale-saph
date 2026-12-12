@@ -19,6 +19,7 @@ import {
 import { createRng } from '../core/rng.js';
 import { configurePixelTexture } from '../assets/pixelTexture.js';
 import { PPU } from '../engine/spriteAnim.js';
+import { buildProps } from './props.js';
 import { TILE } from './tiles.js';
 
 export const WATER_LEVEL = -0.45;
@@ -243,7 +244,12 @@ export function buildWorld(scene, map, library) {
   }
 
   const treeSpots = map.trees.map((t) => [t.x + 0.5, t.y + 0.5]);
-  group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => [r.range(0.9, 1.15), r.range(0.9, 1.15)], castShadow: true }));
+  const props = library.props?.geometries ?? {};
+  if (Object.keys(props).length) {
+    group.add(buildProps(treeSpots, props, rng.fork('props')));
+  } else {
+    group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => [r.range(0.9, 1.15), r.range(0.9, 1.15)], castShadow: true }));
+  }
   const grassSpots = [];
   for (let i = 0; i < map.tiles.length; i++) {
     if (map.tiles[i] === TILE.TALL_GRASS) grassSpots.push([(i % map.size) + 0.5, Math.floor(i / map.size) + 0.5]);
@@ -259,7 +265,9 @@ export function buildWorld(scene, map, library) {
     dispose() {
       scene.remove(group);
       group.traverse((object) => {
-        object.geometry?.dispose();
+        // Prop geometry belongs to the library and is reused by the next match.
+        if (!object.userData.sharedGeometry) object.geometry?.dispose();
+        if (object.isInstancedMesh) object.dispose(); // frees the per-instance buffers
         object.material?.dispose();
         object.customDepthMaterial?.dispose();
       });

@@ -18,6 +18,7 @@
     "validate-manifest": "node scripts/validate-manifest.mjs"
   },
   "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx#5294518ce7c72e48b6100a744596e0acf57f2826",
     "three": "0.187.0"
   },
   "devDependencies": {

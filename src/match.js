@@ -7,9 +7,10 @@ import { createFollowCamera } from './engine/camera.js';
 import { createLighting } from './engine/lighting.js';
 import { createPost } from './engine/post.js';
 import { TIERS } from './engine/renderer.js';
+import { createVfx } from './engine/vfx/vfx.js';
 import { createBots, updateBots } from './gameplay/ai.js';
 import { applyPlayerInput } from './gameplay/player.js';
-import { createSim } from './gameplay/sim.js';
+import { createSim, drainEvents } from './gameplay/sim.js';
 import { generateMap } from './world/mapGen.js';
 import { buildWorld } from './world/mapBuild.js';
 import { createStormPreview } from './world/stormPreview.js';
@@ -38,6 +39,8 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   const cam = createFollowCamera({ aspect: viewport.width / viewport.height });
   const appearances = assignAppearances(library, sim.actors.length, playerTrainerIndex);
   const actors = createActorViews(scene, sim.actors, appearances, { blobShadows: TIERS[tier].blobShadows });
+  // The low tier skips Effekseer's download; pixelfx effects play on every tier.
+  const vfx = createVfx({ renderer, scene, camera: cam.camera, effekseer: TIERS[tier].post });
 
   const loop = createFixedLoop({
     update(dt) {
@@ -49,6 +52,12 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
 
   cam.snapTo(sim.player.x, sim.player.y);
   lighting.follow(sim.player.x, sim.player.y);
+  vfx.play('dropIn', sim.player.x, sim.player.y);
+  // Effekseer arrives a moment later; greet the player with its glow if the match has only just begun.
+  let disposed = false;
+  vfx.ready.then(() => {
+    if (!disposed && sim.tick < 8 * 60) vfx.play('aura', sim.player.x, sim.player.y);
+  });
 
   let currentTier = tier;
   let size = { ...viewport };
@@ -62,7 +71,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     lighting.setShadowMapSize(settings.shadowMapSize);
     actors.setBlobShadows(settings.blobShadows);
     if (settings.post && !post) {
-      post = createPost(renderer, scene, cam.camera, size);
+      post = createPost(renderer, scene, cam.camera, size, { scenePasses: vfx.pass ? [vfx.pass] : [] });
     } else if (!settings.post && post) {
       post.dispose();
       post = null;
@@ -73,14 +82,18 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   return {
     map,
     sim,
+    scene,
     storm,
+    vfx,
     get tier() {
       return currentTier;
     },
     setTier,
     /** Runs as many fixed steps as `dt` covers. */
     advance(dt) {
-      return loop.advance(dt);
+      const result = loop.advance(dt);
+      if (sim.events.length) vfx.handle(drainEvents(sim));
+      return result;
     },
     render(dt, alpha) {
       elapsed += dt;
@@ -92,6 +105,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       actors.update(alpha, dt, cam.yaw, elapsed);
       world.update(elapsed);
       storm.update(elapsed);
+      vfx.update(dt, cam.yaw);
       renderer.info.reset();
       if (post) {
         focusPoint.set(px, 0.5, pz).project(cam.camera);
@@ -99,6 +113,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         post.render(dt);
       } else {
         renderer.render(scene, cam.camera);
+        vfx.drawDirect();
       }
     },
     resize(width, height, pixelRatio) {
@@ -107,6 +122,8 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       post?.setSize(width, height, pixelRatio);
     },
     dispose() {
+      disposed = true;
+      vfx.dispose();
       post?.dispose();
       actors.dispose();
       storm.dispose();
