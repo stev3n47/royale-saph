@@ -44,8 +44,9 @@ The game runs without any asset pack: everything missing is drawn procedurally. 
 - **Pixel effects** come from [pixelfx](https://github.com/patch-gg/pixelfx), installed from a pinned commit. Each effect is drawn by code, baked once into a sprite-sheet atlas in the browser and played as an upright quad at the same 32 texels per unit as the sprites. A dodge roll kicks up dust; the list of effects is in `src/engine/vfx/catalog.js`.
 - **Glow effects** use the [Effekseer](https://effekseer.github.io/) WebGL runtime 1.80.8, vendored in `public/vendor/effekseer/`. It loads in the background after a match starts and draws over the scene before tilt-shift and bloom. Its sample effects load from a pinned commit of EffekseerForWebGL. The low tier skips it.
 - **Trees, bushes and rocks** are low-poly models from [Polyfork](https://polyfork.dev/), loaded from its CDN within the same 5 s budget as the asset pack and drawn as instanced meshes. Without them, the tree tiles use sprites.
+- **Partner Pokémon** follow their trainer along the trainer's own path, as in HeartGold and SoulSilver. Your partner is the starter you picked; the other trainers get a seeded one. The models, textures and animations are [Cobblemon](https://gitlab.com/cable-mc/cobblemon-assets)'s Blockbench files for Bulbasaur, Charmander, Squirtle and Pikachu. They load in the background from GitLab's API at a pinned commit, up to 4 requests at a time and 20 s per species. Partners appear with a puff of smoke once their species arrives; a species that fails to load has no partner. `src/engine/bedrock/` turns the Bedrock geometry into one skinned mesh per partner and plays its animations, including the Molang expressions they use.
 
-`window.__GAME__.vfx` and `window.__GAME__.props` show what loaded. Every remote extra has a fallback, so the game also runs offline.
+`window.__GAME__.vfx`, `window.__GAME__.props` and `window.__GAME__.partners` show what loaded. Every remote extra has a fallback, so the game also runs offline.
 
 ## Repository layout
 
@@ -54,9 +55,9 @@ The game runs without any asset pack: everything missing is drawn procedurally. 
 - `tools/assets/`: the asset pipeline.
 - `src/core/`, `src/gameplay/`: the fixed-step simulation. It never imports three.js.
 - `src/world/`: island generation (`mapGen.js`, plain data), its meshes (`mapBuild.js`) and 3D props (`props.js`).
-- `src/engine/`: renderer, camera, lighting, billboards and post-processing; `src/engine/vfx/` for effects.
+- `src/engine/`: renderer, camera, lighting, billboards and post-processing; `src/engine/vfx/` for effects; `partners.js` and `trail.js` for partner Pokémon, drawn with `src/engine/bedrock/` (Bedrock geometry, animation and Molang).
 - `public/vendor/`: third-party runtime files and their licences. Engine-owned, unlike `public/assets/`.
-- `src/assets/`: manifest loading, procedural placeholders and colour keying.
+- `src/assets/`: manifest loading, procedural placeholders, colour keying and the Cobblemon model loader (`cobblemon.js`).
 - `src/ui/`, `src/input/`, `src/audio/`: menus and HUD, keyboard and touch, the cry stub.
 - `tests/unit/`, `tests/smoke/`, `tests/fixtures/`: Vitest, Playwright and test data.
 
@@ -69,6 +70,7 @@ Game art and audio from the asset pack are credited in `ASSETS_CREDITS.md`. The 
 - **pixelfx**, Copyright (c) 2026 Patch and Hugo Duprez, MIT License. Some of its effects adapt Sprite Fusion's pixel-art VFX (Copyright (c) 2026 Hugo Duprez, MIT) and Hollow Crown (Copyright (c) 2026 rehan-remade, MIT). See `public/vendor/pixelfx/`. The Patch Pixel font is not used.
 - **Effekseer for WebGL** 1.80.8 and its sample effects (`Light`, `ToonWater`, `ToonHit`, `Blow1`, `Cure1`, `Arrow1`), Copyright (c) 2011 Effekseer Project, MIT License. See `public/vendor/effekseer/LICENSE`.
 - **Polyfork** models, CC BY 4.0, loaded from polyfork.dev, not redistributed: [Broadleaf Oak](https://polyfork.dev/asset/broadleaf-oak-997c22), [Tall Pine Tree](https://polyfork.dev/asset/tall-pine-tree-ab4108), [Young Pine](https://polyfork.dev/asset/young-pine-0d7695), [Round Bush](https://polyfork.dev/asset/round-bush-cd2ac0) and [Large Boulder](https://polyfork.dev/asset/large-boulder-a29b99), by Polyfork. Terms: <https://polyfork.dev/licensing>.
+- **Cobblemon** models, textures and animations for Bulbasaur, Charmander, Squirtle and Pikachu, by the Cobblemon team, licensed under [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/). Source: <https://gitlab.com/cable-mc/cobblemon-assets>, commit `e8d71a5c`. They are loaded from GitLab, not redistributed, and converted to three.js meshes in the browser; otherwise they are unmodified, except that Bulbasaur's battle vines are hidden.
 - **three.js**, MIT License, and **Vite**, MIT License.
 
 ## Disclaimer

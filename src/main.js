@@ -2,6 +2,7 @@
 import './style.css';
 import { Timer } from 'three';
 import { buildLibrary } from './assets/library.js';
+import { loadPartnerModels } from './assets/cobblemon.js';
 import { loadAssets } from './assets/manifest.js';
 import { playCry } from './audio/cries.js';
 import { parseSeed } from './core/rng.js';
@@ -35,6 +36,7 @@ const game = {
   selection: null,
   props: null, // { status: 'ok'|'partial'|'failed', loaded, failed }
   vfx: null, // { pixelfx: { baked, active, failed }, effekseer: { status, runtime, loaded, failed } }
+  partners: null, // { status: 'loading'|'ok'|'partial'|'failed', loaded, failed, skipped, active }
 };
 window.__GAME__ = game;
 
@@ -60,6 +62,11 @@ const assetsReady = Promise.all([
   game.props = props.report;
   return library;
 });
+
+// Partner Pokémon models load in the background from the start; matches add them as they arrive.
+const partnerLoad = loadPartnerModels();
+game.partners = partnerLoad.report;
+game.partners.active = 0;
 
 function setState(state) {
   game.state = state;
@@ -118,6 +125,8 @@ function startMatch(trainerIndex, starterId) {
     stormPreview,
     input,
     viewport: viewport(),
+    starterId,
+    partnerModels: partnerLoad.done,
   });
   quality = createQualityController({
     tier: startTier.tier,
@@ -160,6 +169,7 @@ function quitToMenu() {
   match = null;
   delete game.match;
   quality = null;
+  game.partners.active = 0;
   game.alive = 0;
   setState('menu');
   menu.showMain();
@@ -202,6 +212,7 @@ renderer.setAnimationLoop((time) => {
   game.alive = match.sim.alive;
   game.tick = match.sim.tick;
   game.tier = match.tier;
+  game.partners.active = match.partners.report.active;
   game.drawCalls = renderer.info.render.calls;
   hud.update(
     {

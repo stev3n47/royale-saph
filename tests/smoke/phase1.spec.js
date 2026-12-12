@@ -3,10 +3,11 @@ import { expect, test } from '@playwright/test';
 
 // 404s for assets that are missing on purpose are expected: the whole pack in the default run when the
 // branch has none, one fixture file in the fixture run. The remote extras (Polyfork models, Effekseer's
-// sample effects) have fallbacks, so an outage there must not fail CI; their reports are still checked
-// below. Every other console error fails.
+// sample effects, Cobblemon partners from GitLab, which throttles shared addresses such as CI runners)
+// have fallbacks, so an outage there must not fail CI; their reports are still checked below. Every other
+// console error fails.
 const EXPECTED_MISSING = /\/royale-saph\/(assets|__fixtures__)\//;
-const REMOTE_EXTRAS = /^https:\/\/(polyfork\.dev|raw\.githubusercontent\.com)\//;
+const REMOTE_EXTRAS = /^https:\/\/(polyfork\.dev|raw\.githubusercontent\.com|gitlab\.com)\//;
 // The default build serves public/assets/ as it is on this branch: absent until the asset pack lands.
 const HAS_PACK = existsSync(new URL('../../public/assets/manifest.json', import.meta.url));
 
@@ -68,11 +69,18 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   expect(game.vfx.pixelfx.failed).toEqual([]);
   await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.runtime), { timeout: 20_000 }).toBe('ok');
   await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.status), { timeout: 20_000 }).not.toBe('loading');
+  // Partner Pokémon: loaded or given up on, and if loaded, following their trainers.
+  await expect.poll(() => page.evaluate(() => window.__GAME__.partners.status), { timeout: 30_000 }).not.toBe('loading');
+  if (await page.evaluate(() => window.__GAME__.partners.loaded > 0)) {
+    await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(0);
+  }
+  const partners = await page.evaluate(() => window.__GAME__.partners);
   // A dodge roll kicks up dust.
   await page.keyboard.press('Space');
   await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.pixelfx.active), { timeout: 5_000 }).toBeGreaterThan(0);
 
   testInfo.annotations.push({ type: 'vfx', description: JSON.stringify(await page.evaluate(() => window.__GAME__.vfx)) });
+  testInfo.annotations.push({ type: 'partners', description: JSON.stringify(partners) });
   const png = await page.screenshot({ path: `test-results/phase1${fixture ? '-fixture' : ''}.png` });
   expect(await centreColours(page, png)).toBeGreaterThan(8);
   expect(errors).toEqual([]);
