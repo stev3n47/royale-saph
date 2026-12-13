@@ -28,7 +28,7 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
     const def = pixelEffect(name, typeColours);
     if (!def || report.pixelfx.failed.includes(name)) return false;
     try {
-      sprites.register(name, bakePixelFx(def.mod, def.options, { fps: def.fps }));
+      sprites.register(name, bakePixelFx(def.mod, def.options, { fps: def.fps, drop: def.drop }));
       report.pixelfx.baked++;
       return true;
     } catch (err) {

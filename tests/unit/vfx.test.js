@@ -60,6 +60,24 @@ describe('pixelfx baking', () => {
     expect(bakePixelFx(mod, { ...options, seed: options.seed + 1 }).data).not.toEqual(a.data);
   });
 
+  it('leaves out dropped colours but keeps their glow', () => {
+    const baked = bakePixelFx(tiny, {}, { drop: ['#00ff00'] });
+    expect(texel(baked, 1, 3, 1)).toEqual([0, 0, 0, 0]);
+    expect(texel(baked, 0, 0, 0)).toEqual([128, 0, 0, 128]);
+    expect(texel(baked, 0, 1, 0)).toEqual([255, 0, 0, 0]);
+  });
+
+  it("bakes the roll's dust without the landing's soot-black dent and cracks", () => {
+    const { mod, options, drop } = PIXEL_EFFECTS.rollDust;
+    const dark = (baked) => {
+      let n = 0;
+      for (let i = 0; i < baked.data.length; i += 4) if (baked.data[i + 3] > 128 && baked.data[i] + baked.data[i + 1] + baked.data[i + 2] < 120) n++;
+      return n;
+    };
+    expect(dark(bakePixelFx(mod, options))).toBeGreaterThan(1000);
+    expect(dark(bakePixelFx(mod, options, { drop }))).toBe(0);
+  });
+
   it('can lower the bake rate', () => {
     const { mod } = PIXEL_EFFECTS.splash;
     const full = bakePixelFx(mod, {}, { fps: 30 });
@@ -72,7 +90,7 @@ describe('pixelfx baking', () => {
 describe('effect catalog', () => {
   it('bakes every pixel effect into an atlas modest GPUs can hold', () => {
     for (const [name, def] of Object.entries(PIXEL_EFFECTS)) {
-      const baked = bakePixelFx(def.mod, def.options, { fps: def.fps });
+      const baked = bakePixelFx(def.mod, def.options, { fps: def.fps, drop: def.drop });
       expect(baked.atlasWidth, name).toBeLessThanOrEqual(2048);
       expect(baked.atlasHeight, name).toBeLessThanOrEqual(2048);
       expect(baked.data.some((v, i) => i % 4 === 3 && v > 0), `${name} draws something`).toBe(true);

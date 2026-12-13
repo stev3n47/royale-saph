@@ -16,14 +16,17 @@ import * as splash from 'pixelfx/fx/water/splash';
 
 // Pale grey-white so the puff reads on both the sandy paths and the grass.
 const DUST = ['#6b6670', '#9a96a0', '#c4c1c8', '#e6e4ea', '#ffffff'];
+/** pixelfx's soot and outline colours: the dent and cracks a landing paints into the floor, and edging. */
+const SOOT = ['#0d0a12', '#1a1422'];
 
 /**
  * Pixel effects. `options` go to the effect; a fixed seed keeps every bake identical. `fps` lowers the
- * bake rate for long or big effects to keep their atlas small. Effects drawn on pixelfx's stand-in character
+ * bake rate for long or big effects to keep their atlas small; `drop` leaves colours out (pixelBake.js). Effects drawn on pixelfx's stand-in character
  * (meta.onBody: outlines, recolours, shut eyes) are left out: they would not line up with our trainers.
  */
 export const PIXEL_EFFECTS = {
-  rollDust: { mod: heavyLanding, options: { seed: 5, palette: DUST, stone: '#6e6252' } },
+  // A roll kicks up dust: the landing's dent and cracks would float as a black streak on an upright quad.
+  rollDust: { mod: heavyLanding, options: { seed: 5, palette: DUST, stone: '#6e6252' }, drop: SOOT },
   dropIn: { mod: collectBurst, options: { seed: 3 } },
   pickup: { mod: collectBurst, options: { seed: 11 } },
   hitSpark: { mod: hitSpark, options: { seed: 9 } },

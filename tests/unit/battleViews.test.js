@@ -1,0 +1,137 @@
+import { PerspectiveCamera, Scene } from 'three';
+import { describe, expect, it } from 'vitest';
+import { STEP } from '../../src/core/loop.js';
+import { SHAPES, TYPE_LOOK, createBattleViews } from '../../src/engine/battleViews.js';
+import { MOVES, partnerFor } from '../../src/gameplay/moves.js';
+import { createSim, drainEvents, stepSim } from '../../src/gameplay/sim.js';
+import { TYPES } from '../../src/gameplay/types.js';
+import { effectText, feedLine, noticeText, resultText } from '../../src/ui/hud.js';
+import { generateMap, tileAt } from '../../src/world/mapGen.js';
+import { isOutdoorTile } from '../../src/world/tiles.js';
+
+const map = generateMap(1234);
+
+/** Two trainers four tiles apart on open ground: Charmander (fire) left of Bulbasaur (grass). */
+function duel() {
+  const sim = createSim({ map, seed: 1234, actorCount: 2, storm: { enabled: false }, partners: [partnerFor(4), partnerFor(1)] });
+  for (let y = 10; y < map.size - 10; y++) {
+    for (let x = 10; x < map.size - 16; x++) {
+      let open = true;
+      for (let dx = 0; dx < 6 && open; dx++) for (let dy = -1; dy <= 1 && open; dy++) open = isOutdoorTile(tileAt(map, x + dx, y + dy));
+      if (!open) continue;
+      sim.actors.forEach((a, i) => {
+        a.x = a.px = x + 0.5 + i * 4;
+        a.y = a.py = y + 0.5;
+        sim.grid.updateDynamic(a.id, a.x, a.y, 0.3);
+      });
+      return sim;
+    }
+  }
+  throw new Error('no open ground');
+}
+
+/** A battle view with recording stand-ins for the partners, trainers and effects it drives. */
+function views(sim, pixel = false) {
+  const calls = [];
+  const record = (what) => (...args) => calls.push([what, ...args]);
+  const camera = new PerspectiveCamera(40, 16 / 9, 0.1, 200);
+  camera.position.set(sim.player.x, 12, sim.player.y + 12);
+  camera.lookAt(sim.player.x, 0, sim.player.y);
+  const scene = new Scene();
+  const view = createBattleViews(scene, sim, {
+    pixel,
+    camera,
+    partners: { positionOf: () => null, attack: record('partner.attack'), hurt: record('partner.hurt') },
+    actors: { hurt: record('actor.hurt'), aim: record('actor.aim') },
+    vfx: { play: (name) => (calls.push(['vfx', name]), true) },
+  });
+  return { scene, view, calls };
+}
+
+describe('battle views', () => {
+  it('has a look for every type and a shape for every move', () => {
+    for (const type of TYPES) {
+      expect(TYPE_LOOK[type], type).toBeDefined();
+      expect(TYPE_LOOK[type].core).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(TYPE_LOOK[type].glow).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+    for (const [key, move] of Object.entries(MOVES)) expect(SHAPES[move.look], key).toBeTypeOf('number');
+  });
+
+  it('draws a fight: the partner lunges, the move flies, the hit lands on the right trainer', () => {
+    const sim = duel();
+    const { scene, view, calls } = views(sim);
+    const [you, rival] = sim.actors;
+    you.intent.attack = true;
+    let hit = null;
+    for (let t = 0; t < 90 && !hit; t++) {
+      stepSim(sim, STEP);
+      you.intent.attack = false;
+      const events = drainEvents(sim);
+      view.handle(events);
+      view.update(STEP, 1);
+      hit ??= events.find((e) => e.type === 'hit');
+      if (t === 2) expect(view.count).toBeGreaterThan(0); // the move in flight, and its puff
+    }
+    expect(hit).toMatchObject({ id: rival.id, by: you.id, move: 'fire', effect: 'super' });
+    const attack = calls.find((c) => c[0] === 'partner.attack');
+    expect(attack.slice(1, 3)).toEqual([you.id, 1]); // straight at the rival, to the right
+    expect(attack[4]).toBe(false); // Ember is a ranged move
+    expect(calls).toContainEqual(['actor.aim', you.id, 1, 0]);
+    expect(calls).toContainEqual(['vfx', 'hit:fire']);
+    expect(calls).toContainEqual(['vfx', 'impact']); // super effective
+    expect(calls).toContainEqual(['actor.hurt', rival.id]);
+    expect(calls).toContainEqual(['partner.hurt', rival.id]);
+    view.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('rings the rival your move would aim at, and no one out of reach', () => {
+    const sim = duel();
+    const { view } = views(sim);
+    const lock = view.group.children.find((c) => c.type === 'Group');
+    view.update(STEP, 1);
+    expect(lock.visible).toBe(true);
+    expect(lock.position.x).toBeCloseTo(sim.actors[1].x);
+    sim.actors[1].x = sim.actors[1].px = sim.actors[1].x + 40;
+    view.update(STEP, 1);
+    expect(lock.visible).toBe(false);
+  });
+
+  it('draws in whole texels in the HD-2D look', () => {
+    const sim = duel();
+    const pixel = views(sim, true).view;
+    const smooth = views(sim, false).view;
+    const material = (v) => v.group.children.find((c) => c.isMesh && c.material.isShaderMaterial).material;
+    expect('PIXEL' in material(pixel).defines).toBe(true);
+    expect('PIXEL' in material(smooth).defines).toBe(false);
+    expect(material(pixel).fragmentShader).toContain('#include <colorspace_fragment>');
+  });
+});
+
+describe('battle HUD text', () => {
+  it('says how effective a hit was', () => {
+    expect(effectText('super')).toBe('Super effective!');
+    expect(effectText('weak')).toBe('Not very effective…');
+    expect(effectText('normal')).toBe('');
+  });
+
+  it('feeds knockouts with names escaped, and toasts yours', () => {
+    const ko = { kind: 'eliminated', id: 4, name: '<Ivo>', place: 21, you: false, cause: 'battle', by: 2, byName: 'Sam', byYou: false };
+    expect(feedLine(ko)).toBe('<span class="place">#21</span> <b>Sam</b> knocked out <b>&#60;Ivo&#62;</b>');
+    expect(feedLine({ ...ko, by: 0, byName: 'Kai', byYou: true })).toContain('<b class="you">You</b> knocked out');
+    expect(feedLine({ ...ko, id: 0, name: 'Kai', you: true })).toContain('<b>Sam</b> knocked out <b>you</b>');
+    expect(noticeText({ ...ko, name: 'Ivo', byYou: true })).toBe('You knocked out Ivo!');
+    expect(noticeText(ko)).toBe('');
+  });
+
+  it('says who knocked you out and counts your knockouts', () => {
+    expect(resultText({ won: false, place: 9, of: 24, seconds: 200, kos: 1, cause: 'battle', byName: 'Tess' })).toEqual({
+      kicker: 'Knocked out by Tess',
+      title: '#9',
+      detail: 'of 24 trainers · 1 KO · survived 3:20',
+    });
+    expect(resultText({ won: false, place: 3, of: 24, seconds: 61, kos: 0, cause: 'storm' }).kicker).toBe('Caught by the storm');
+    expect(resultText({ won: true, place: 1, of: 24, seconds: 400, kos: 5 }).detail).toBe('You outlasted 23 trainers in 6:40 · 5 KOs');
+  });
+});

@@ -34,11 +34,12 @@ const MAX_NUMBERS = 24;
 /** How high over a trainer's feet a damage number starts, in world units. */
 const NUMBER_HEIGHT = 1.5;
 /**
- * Hits on the same trainer this close together add up in one number (Razor Leaf's pair, a crowd's volley),
- * and other numbers this young near the same spot stack upward by NUMBER_STACK pixels each.
+ * Hits on the same trainer within NUMBER_MERGE seconds add up in one number (Razor Leaf's pair, a crowd's
+ * volley); a new number near others younger than NUMBER_CROWD stacks NUMBER_STACK pixels above them.
  */
 const NUMBER_MERGE = 0.35;
-const NUMBER_STACK = 22;
+const NUMBER_CROWD = 0.6;
+const NUMBER_STACK = 26;
 /** Seconds the screen's edge flashes red after a rival's hit. */
 const HIT_FLASH = 0.28;
 const DISCLAIMER = 'Unofficial fan game — not affiliated with Nintendo, Game Freak or The Pokémon Company';
@@ -434,7 +435,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     }
     let lift = 0;
     for (const n of numbers) {
-      if (n.live && n.time < NUMBER_MERGE && Math.hypot(n.x - x, n.y - y) < 1.2) lift = Math.max(lift, n.lift + 1);
+      if (n.live && n.time < NUMBER_CROWD && Math.hypot(n.x - x, n.y - y) < 1.2) lift = Math.max(lift, n.lift + 1);
     }
     let number = numbers.find((n) => !n.live);
     if (!number) {

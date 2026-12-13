@@ -2,7 +2,9 @@
 
 /* ---------------------------------------------------------------- HUD */
 
-.hud {
+/* #ui gives its children pointer events (style.css); the HUD covers the game, so clicks must pass through it
+   to the canvas, where the mouse aims your partner's move. Its panels take them back below. */
+#ui > .hud {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -680,6 +682,13 @@
 
   .hud-health-bar {
     width: clamp(5.5rem, 17vw, 12rem);
+  }
+}
+
+/* Small phones: the bag above already counts the potions, and the move buttons leave no room for it twice. */
+@media (pointer: coarse) and (max-width: 700px) {
+  .hud-health-hint {
+    display: none;
   }
 }
 

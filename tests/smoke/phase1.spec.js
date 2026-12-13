@@ -110,6 +110,20 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
     await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(0);
   }
   const partners = await page.evaluate(() => window.__GAME__.partners);
+  // Battles: your partner's move beside your health, no knockouts yet; J uses the move, and so does a held
+  // click on the game (the HUD over it must let the click through).
+  expect(game.battle).toMatchObject({ kos: 0, cooldown: 0 });
+  await expect(page.getByTestId('kos')).toHaveText('0 KO');
+  await expect(page.getByTestId('move')).toBeVisible();
+  const cooldown = () => page.evaluate(() => window.__GAME__.battle.cooldown);
+  await page.keyboard.press('KeyJ');
+  await expect.poll(cooldown, { timeout: 5_000 }).toBeGreaterThan(0);
+  await expect.poll(cooldown, { timeout: 20_000 }).toBe(0); // the sim runs slow on software rendering
+  const view = page.viewportSize();
+  await page.mouse.move(view.width * 0.3, view.height * 0.5);
+  await page.mouse.down();
+  await expect.poll(cooldown, { timeout: 5_000 }).toBeGreaterThan(0);
+  await page.mouse.up();
   // A dodge roll kicks up dust.
   await page.keyboard.press('Space');
   await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.pixelfx.active), { timeout: 5_000 }).toBeGreaterThan(0);
