@@ -1,6 +1,8 @@
 // Crisp pixel-art placeholders drawn on canvases. Used whenever the manifest or
 // an individual entry is missing, so the game always has something to show.
 import { createRng, deriveSeed, hashString } from '../core/rng.js';
+import { pixelsToCanvas } from './gameTextures.js';
+import { grassPixelArt, pathPixelArt, rockPixelArt, roofPixelArt, sandPixelArt, tallGrassPixelArt, wallPixelArt } from './pixelEnv.js';
 
 export const PLACEHOLDER_TRAINER = Object.freeze({
   frameWidth: 32,
@@ -152,56 +154,11 @@ export function makeTrainerSheet(id) {
 
 // ---------------------------------------------------------------- environment
 
-const lerp = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
-
-function grassTile(rng) {
-  return paint(32, 32, (x, y) => {
-    const n = rng.next();
-    if (n < 0.08 || ((x * 7 + y * 3) % 13 === 0 && n < 0.5)) return [70, 140, 52];
-    if (n > 0.96) return [134, 198, 92];
-    return [92, 168, 64];
-  });
-}
-
-function pathTile(rng) {
-  return paint(32, 32, () => {
-    const n = rng.next();
-    if (n < 0.12) return [194, 168, 118];
-    if (n > 0.95) return [234, 216, 172];
-    return [216, 192, 140];
-  });
-}
-
 function waterTile(rng) {
   return paint(32, 32, (x, y) => {
     const wave = (y + Math.round(2 * Math.sin((x / 32) * Math.PI * 2))) % 8 === 0;
     if (wave) return [150, 204, 244];
     return rng.next() < 0.06 ? [54, 124, 200] : [66, 142, 216];
-  });
-}
-
-function cliffTile(rng) {
-  return paint(32, 32, (x, y) => {
-    if (y < 3) return [92, 168, 64];
-    if (y === 3) return [58, 116, 44];
-    if (y % 7 === 0 || (x * 5 + y * 11) % 23 === 0) return [104, 78, 54];
-    return rng.next() < 0.1 ? [122, 92, 64] : [140, 106, 74];
-  });
-}
-
-function wallTile(rng) {
-  return paint(32, 32, (x, y) => {
-    if (y < 2 || y > 29 || x < 2) return [150, 104, 70];
-    return rng.next() < 0.08 ? [222, 210, 186] : [238, 228, 206];
-  });
-}
-
-function roofTile(base, dark) {
-  return paint(32, 32, (x, y) => {
-    const row = Math.floor(y / 8);
-    const seam = (x + (row % 2) * 4) % 8 === 0;
-    if (y % 8 >= 6 || seam) return dark;
-    return y % 8 === 0 ? lerp(base, [255, 255, 255], 0.18) : base;
   });
 }
 
@@ -223,38 +180,24 @@ function treeCutout(rng) {
   });
 }
 
-function tallGrassCutout(rng) {
-  const pixels = new Map();
-  for (let i = 0; i < 22; i++) {
-    const bx = rng.int(1, 30);
-    const height = rng.int(12, 26);
-    const lean = rng.range(-0.25, 0.25);
-    for (let k = 0; k <= height; k++) {
-      const x = Math.round(bx + lean * k);
-      const y = 31 - k;
-      const t = k / height;
-      const colour = t > 0.8 ? [128, 196, 86] : t > 0.35 ? [74, 152, 58] : [50, 118, 44];
-      pixels.set(`${x},${y}`, colour);
-      if (t < 0.4) pixels.set(`${x + 1},${y}`, [44, 104, 40]);
-    }
-  }
-  return paint(32, 32, (x, y) => pixels.get(`${x},${y}`) ?? [0, 0, 0, 0]);
-}
-
-/** A 32 px tile (or 32x64 tree cutout) for one of the nine env keys. */
+/**
+ * A pixel-art texture for one of the nine env keys, or 'sand' (drawn in code only): ground textures span four
+ * tiles (pixelEnv.js), rock two, a wall a tile wide and a house tall, the rest a tile (the tree 1 x 2).
+ */
 export function makeEnvTile(key) {
   const rng = createRng(hashString(key));
   switch (key) {
-    case 'grass': return grassTile(rng);
-    case 'tall_grass': return tallGrassCutout(rng);
-    case 'path': return pathTile(rng);
+    case 'grass': return pixelsToCanvas(grassPixelArt());
+    case 'tall_grass': return pixelsToCanvas(tallGrassPixelArt());
+    case 'path': return pixelsToCanvas(pathPixelArt());
+    case 'sand': return pixelsToCanvas(sandPixelArt());
     case 'water': return waterTile(rng);
-    case 'cliff': return cliffTile(rng);
-    case 'wall': return wallTile(rng);
-    case 'roof_red': return roofTile([202, 72, 60], [150, 46, 40]);
-    case 'roof_blue': return roofTile([72, 112, 202], [44, 74, 150]);
+    case 'cliff': return pixelsToCanvas(rockPixelArt());
+    case 'wall': return pixelsToCanvas(wallPixelArt());
+    case 'roof_red': return pixelsToCanvas(roofPixelArt([206, 74, 60]));
+    case 'roof_blue': return pixelsToCanvas(roofPixelArt([70, 112, 204]));
     case 'tree': return treeCutout(rng);
-    default: return grassTile(rng);
+    default: return pixelsToCanvas(grassPixelArt());
   }
 }
 

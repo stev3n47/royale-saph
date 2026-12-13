@@ -10,6 +10,7 @@ import { parseSeed } from './core/rng.js';
 import { createQualityController, createRenderer, initialTier, isCoarsePointer, pixelRatioFor } from './engine/renderer.js';
 import { createGameTrainerKinds } from './engine/gameTrainers.js';
 import { openPokemon3d } from './engine/pokemon3dModels.js';
+import { releasePortraitRenderer, renderPokemonPortrait } from './engine/pokemonPortraits.js';
 import { renderGamePortraits } from './engine/trainerPortraits.js';
 import { createTrainerKinds } from './engine/trainerModels.js';
 import { createInput } from './input/input.js';
@@ -162,8 +163,32 @@ const hud = createHud(ui, {
   onQuit: () => quitToMenu(),
 });
 
+/** Starter portraits per look, each drawn once from that look's models while the select screen shows. */
+const starterPortraits = new Map();
+function starterPortrait(modelSet, starter) {
+  const key = `${modelSet}/${starter.id}`;
+  if (!starterPortraits.has(key)) {
+    const source = pokemonSource(modelSet);
+    const portrait = source.species(starter.id).then((model) =>
+      // A model that arrives after Start waits for the next visit to the select screen.
+      game.state === 'select' ? renderPokemonPortrait(model, { build: source.build, pixel: modelSet === 'cobblemon' }) : null,
+    );
+    starterPortraits.set(key, portrait);
+    // Missing or failed portraits are tried again the next time the select screen shows.
+    portrait.then(
+      (canvas) => canvas || starterPortraits.delete(key),
+      (err) => {
+        starterPortraits.delete(key);
+        console.warn(`[menu] No ${modelSet} portrait of ${starter.id}: ${err.message}`);
+      },
+    );
+  }
+  return starterPortraits.get(key).catch(() => null);
+}
+
 const menu = createMenu(ui, {
   modelSets: MODEL_SETS,
+  starterPortrait,
   modelSet: initialModelSet(),
   async onQuickMatch() {
     setState('select');
@@ -199,6 +224,7 @@ async function startMatch(trainerIndex, starterId, modelSet = MODEL_SETS[0].id) 
   const library = libraries[modelSet] ?? libraries[MODEL_SETS[0].id];
   game.selection = { trainerId: library.trainers[trainerIndex]?.id ?? null, starterId, modelSet };
   menu.hide();
+  releasePortraitRenderer();
   match = createMatch({
     renderer,
     library,

@@ -1,6 +1,7 @@
-// Smooth, tileable textures for the game-style look, painted in code: grass, dirt path, rock, water, surf,
-// plaster walls and roof shingles. Unlike the pixel-art tiles (procedural.js), these are drawn at a higher
-// resolution and filtered smoothly, with mipmaps, so they sit beside the Pokémon 3D API models.
+// Smooth, tileable textures for the game-style look, painted in code: grass, dirt path, sand, rock, plaster
+// walls and roof shingles (the sea is shaded in code: water.js). Unlike the pixel-art tiles (procedural.js),
+// these are drawn at a higher resolution and filtered smoothly, with mipmaps, so they sit beside the Pokémon
+// 3D API models.
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from 'three';
 import { hashString, mulberry32 } from '../core/rng.js';
 
@@ -136,27 +137,23 @@ export function cliffPixels() {
   });
 }
 
-export function waterPixels() {
-  const a = tileFbm('water-a', 3, 3);
-  const b = tileNoise(12, 'water-b');
-  return paintPixels(SIZE, SIZE, (u, v) => {
-    // Soft caustic lines where two noise fields cross mid-grey.
-    const ridge = 1 - Math.min(1, Math.abs(b(u, v) - a(u, v)) * 9);
-    const base = mix(hex('#2c86c7'), hex('#46a8de'), a(u, v));
-    return mix(base, hex('#bfe9fb'), Math.pow(ridge, 4) * 0.32);
+export function sandPixels() {
+  const broad = tileFbm('sand', 4, 4);
+  const grain = tileNoise(128, 'sand-grain');
+  const ripples = tileNoise(6, 'sand-ripples');
+  const pixels = paintPixels(SIZE, SIZE, (u, v) => {
+    // Wind ripples: soft bands that wander, over a fine grain.
+    const band = Math.sin((v * 9 + u * 2 + ripples(u, v) * 2.2) * Math.PI * 2) * 0.5 + 0.5;
+    const t = broad(u, v) * 0.55 + band * 0.18 + grain(u, v) * 0.27;
+    return mix(hex('#d9bf8c'), hex('#f3e2b8'), t);
   });
-}
-
-/** Surf along the shore: white at the cliff (v = 0), fading out with a frothy edge. */
-export function foamPixels() {
-  const n = tileNoise(16, 'foam');
-  const fine = tileNoise(48, 'foam-fine');
-  return paintPixels(SIZE, 64, (u, v) => {
-    const edge = 0.55 + (n(u, v * 0.25) - 0.5) * 0.5;
-    const froth = fine(u, v * 0.25);
-    const alpha = Math.max(0, 1 - v / edge) * (0.55 + froth * 0.45);
-    return [255, 255, 255, alpha * 235];
-  });
+  // Specks of shell and darker grit.
+  const rng = mulberry32(hashString('shells'));
+  for (let n = 0; n < 220; n++) {
+    const tone = rng() < 0.7 ? mix(hex('#b89a6a'), hex('#a08058'), rng()) : mix(hex('#fff8ec'), hex('#f4c8b8'), rng());
+    stamp(pixels, rng() * SIZE, rng() * SIZE, 0.8 + rng() * 1.1, tone, 0.7);
+  }
+  return pixels;
 }
 
 /**
@@ -237,9 +234,8 @@ export function makeGameEnv() {
   const env = {
     grass: grassPixels(),
     path: pathPixels(),
+    sand: sandPixels(),
     cliff: cliffPixels(),
-    water: waterPixels(),
-    foam: foamPixels(),
     wall: wallPixels(),
     roof_red: roofPixels('#d4473d'),
     roof_blue: roofPixels('#3d6fc9'),
