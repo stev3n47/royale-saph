@@ -1,8 +1,9 @@
 // The island in the game-style look, beside the Pokémon 3D API models: smooth textures with mipmaps, paths
 // that blend into the grass with an uneven edge, rock cliffs with surf at their feet, Polyfork's houses
 // (polyforkHouses.js; plastered houses with shingled roofs, made here, when those don't load), rounded trees
-// and swaying clumps of tall grass. Same map, same footprint and roughly the same draw calls as the HD-2D
-// island (mapBuild.js).
+// and swaying clumps of tall grass. The houses you can enter are drawn on their own, so each can fade away
+// over its room (interiors.js) as the player walks in. Same map, same footprint and roughly the same draw
+// calls as the HD-2D island (mapBuild.js).
 import {
   BufferAttribute,
   BufferGeometry,
@@ -27,6 +28,7 @@ import { tileNoise } from '../assets/gameTextures.js';
 import { CLIFF_DEPTH, ROOF_OVERHANG, ROOF_RISE, WALL_HEIGHT, WATER_LEVEL } from './dimensions.js';
 import { gamePropGeometries, grassClumpGeometry } from './gameProps.js';
 import { GeometryBuilder } from './geometryBuilder.js';
+import { buildRooms } from './interiors.js';
 import { buildPolyforkHouses } from './polyforkHouses.js';
 import { buildProps } from './props.js';
 import { TILE } from './tiles.js';
@@ -72,7 +74,7 @@ export function buildBlendedGround(map, { seed = map.seed } = {}) {
         path += t === TILE.PATH ? 1 : 0;
         tall += t === TILE.TALL_GRASS ? 1 : 0;
         tree += t === TILE.TREE ? 1 : 0;
-        house += t === TILE.BUILDING ? 1 : 0;
+        house += t === TILE.BUILDING || t === TILE.FLOOR ? 1 : 0;
       }
     }
     land = Math.max(1, land);
@@ -207,15 +209,15 @@ const STONE = srgb('#a9a39a');
 const BRICK = srgb('#9a5a46');
 const ROOF_TRIM = { red: srgb('#8f2c27'), blue: srgb('#284a8c') };
 
-/** Pokémon-town houses on the map's building footprints: walls, shingled roofs and wooden details. */
-function buildHouses(map) {
+/** Pokémon-town houses on building footprints: walls, shingled roofs and wooden details. */
+function buildHouses(map, buildings) {
   const walls = new GeometryBuilder();
   const roofs = { red: new GeometryBuilder(), blue: new GeometryBuilder() };
   const trim = new GeometryBuilder(true);
   const H = WALL_HEIGHT;
   const o = ROOF_OVERHANG;
-  const rng = createRng(map.seed).fork('houses');
-  for (const b of map.buildings) {
+  for (const b of buildings) {
+    const rng = createRng(map.seed).fork(`house-${b.x}-${b.y}`);
     const x0 = b.x;
     const x1 = b.x + b.w;
     const z0 = b.y;
@@ -382,7 +384,7 @@ function flowers(map, rng) {
   return group;
 }
 
-/** Adds the game-style island to `scene`. Returns { group, update(elapsed), dispose() }, as buildWorld(). */
+/** Adds the game-style island to `scene`. Returns { group, rooms, openness(id), update(elapsed, focus), dispose() }, as buildWorld(). */
 export function buildGameWorld(scene, map, library) {
   const rng = createRng(map.seed).fork('gameWorld');
   const env = library.env;
@@ -419,24 +421,48 @@ export function buildGameWorld(scene, map, library) {
   water.position.set(map.size / 2, WATER_LEVEL, map.size / 2);
   add(water, { receive: false });
 
-  // Polyfork's houses where they loaded, else houses made here.
-  const town = library.houses ? buildPolyforkHouses(map, library.houses.geometries) : null;
-  if (town) add(town, { cast: true });
-  else {
-    const houses = buildHouses(map);
+  // Polyfork's houses where they loaded, else houses made here. Each house you can enter is a shell of its own.
+  const polyfork = library.houses ? buildPolyforkHouses(map, library.houses.geometries) : null;
+  let shells;
+  if (polyfork) {
+    if (polyfork.town) add(polyfork.town, { cast: true });
+    shells = polyfork.shells;
+  } else {
     const wallTexture = own(env.wall.texture);
     const redTexture = own(env.roof_red.texture);
     const blueTexture = own(env.roof_blue.texture);
-    for (const [geometry, material, cast] of [
-      [houses.walls, new MeshLambertMaterial({ map: wallTexture }), true],
-      [houses.red, new MeshLambertMaterial({ map: redTexture, side: DoubleSide }), true],
-      [houses.blue, new MeshLambertMaterial({ map: blueTexture, side: DoubleSide }), true],
-      [houses.trim, new MeshLambertMaterial({ vertexColors: true }), true],
-    ]) {
-      material.shadowSide = DoubleSide;
-      add(new Mesh(geometry, material), { cast });
-    }
+    const meshesOf = (houses) => {
+      const list = [];
+      for (const [geometry, material] of [
+        [houses.walls, new MeshLambertMaterial({ map: wallTexture })],
+        [houses.red, new MeshLambertMaterial({ map: redTexture, side: DoubleSide })],
+        [houses.blue, new MeshLambertMaterial({ map: blueTexture, side: DoubleSide })],
+        [houses.trim, new MeshLambertMaterial({ vertexColors: true })],
+      ]) {
+        if (!geometry.index.count) {
+          geometry.dispose();
+          material.dispose();
+          continue;
+        }
+        material.shadowSide = DoubleSide;
+        const mesh = new Mesh(geometry, material);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        list.push(mesh);
+      }
+      return list;
+    };
+    for (const mesh of meshesOf(buildHouses(map, map.buildings.filter((b) => b.room < 0)))) group.add(mesh);
+    shells = map.rooms.map((room) => {
+      const shell = new Group();
+      shell.name = `house-${room.id}`;
+      for (const mesh of meshesOf(buildHouses(map, [map.buildings[room.building]]))) shell.add(mesh);
+      return shell;
+    });
   }
+  for (const shell of shells) if (shell) group.add(shell);
+  const rooms = buildRooms(map, shells);
+  group.add(rooms.group);
 
   const treeSpots = map.trees.map((t) => [t.x + 0.5, t.y + 0.5]);
   group.add(buildProps(treeSpots, gamePropGeometries(), rng.fork('props')));
@@ -445,9 +471,16 @@ export function buildGameWorld(scene, map, library) {
   group.add(flowers(map, rng.fork('flowers')));
 
   scene.add(group);
+  let last = 0;
   return {
     group,
-    update(elapsed) {
+    rooms,
+    /** How far each room's house has faded away, 0 to 1. */
+    openness: rooms.openness,
+    /** `focus`: the player's position { x, z }, which opens the room they are in or at the door of. */
+    update(elapsed, focus) {
+      if (focus) rooms.update(focus.x, focus.z, Math.max(0, elapsed - last));
+      last = elapsed;
       time.value = elapsed;
       waterTexture.offset.set((elapsed * 0.012) % 1, (elapsed * 0.008) % 1);
       foamTexture.offset.x = (elapsed * 0.03) % 1;

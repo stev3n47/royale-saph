@@ -3,12 +3,15 @@
 import { createRng } from '../core/rng.js';
 import { SpatialGrid } from '../world/spatialGrid.js';
 import { tileAt } from '../world/mapGen.js';
-import { isWalkableTile } from '../world/tiles.js';
+import { isOutdoorTile } from '../world/tiles.js';
 import { moveCircle, overlapsSolid, resolveCircle } from './collision.js';
+import { ITEMS, X_SPEED_BOOST, rollItem } from './items.js';
 import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './player.js';
 
 export const ACTOR_RADIUS = 0.3;
 export const ACTOR_COUNT = 24;
+/** An actor picks up loot whose centre comes this close to theirs. */
+export const PICKUP_RADIUS = 0.55;
 
 function makeActor(id, kind, x, y) {
   return {
@@ -28,14 +31,16 @@ function makeActor(id, kind, x, y) {
     rollDirX: 0,
     rollDirY: 1,
     intent: { mx: 0, my: 0, roll: false },
+    bag: {}, // item id -> count
+    boostTime: 0, // seconds of X Speed left
   };
 }
 
-/** A tile whose 3x3 neighbourhood is walkable, so a spawn never starts against a wall. */
+/** A tile whose 3x3 neighbourhood is open ground outside, so a spawn never starts against a wall or indoors. */
 function isOpenSpot(map, x, y) {
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      if (!isWalkableTile(tileAt(map, x + dx, y + dy))) return false;
+      if (!isOutdoorTile(tileAt(map, x + dx, y + dy))) return false;
     }
   }
   return true;
@@ -82,6 +87,17 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT }) {
   const actors = findSpawns(map, actorCount, rng).map((s, i) => makeActor(i, i === 0 ? 'player' : 'bot', s.x, s.y));
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS, a);
 
+  // Loot on every spot in every room, from a stream of its own so spawns stay as they were.
+  const lootRng = createRng(seed).fork('loot');
+  const loot = [];
+  const lootByRoom = map.rooms.map((room) =>
+    room.spots.map((s) => {
+      const item = { id: loot.length, item: rollItem(lootRng), x: s.x, y: s.y, room: room.id, takenBy: -1 };
+      loot.push(item);
+      return item;
+    }),
+  );
+
   const sim = {
     map,
     grid,
@@ -89,6 +105,16 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT }) {
     rng,
     tick: 0,
     player: actors[0],
+    /** Every item lying in the rooms; `takenBy` is the id of whoever picked it up, or -1. */
+    loot,
+    /** The same items, by room id. */
+    lootByRoom,
+    /** Items not picked up yet. */
+    get lootLeft() {
+      let n = 0;
+      for (const item of loot) if (item.takenBy < 0) n++;
+      return n;
+    },
     /** Things that happened, oldest first, for the view to react to. Drain with drainEvents(). */
     events: [],
     get alive() {
@@ -145,8 +171,10 @@ export function stepSim(sim, dt) {
       a.intent.roll = false;
     }
     const rolling = a.rollTime > 0;
-    const vx = rolling ? a.rollDirX * ROLL_SPEED : a.intent.mx * WALK_SPEED;
-    const vy = rolling ? a.rollDirY * ROLL_SPEED : a.intent.my * WALK_SPEED;
+    const walk = a.boostTime > 0 ? WALK_SPEED * X_SPEED_BOOST : WALK_SPEED;
+    a.boostTime = Math.max(0, a.boostTime - dt);
+    const vx = rolling ? a.rollDirX * ROLL_SPEED : a.intent.mx * walk;
+    const vy = rolling ? a.rollDirY * ROLL_SPEED : a.intent.my * walk;
     if (rolling) a.rollTime = Math.max(0, a.rollTime - dt);
     moveCircle(map, a, vx * dt, vy * dt, ACTOR_RADIUS);
     a.vx = (a.x - a.px) / dt;
@@ -180,5 +208,28 @@ export function stepSim(sim, dt) {
   }
 
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS);
+  pickUpLoot(sim);
   sim.tick++;
+}
+
+/** Whoever stands on an item picks it up, lowest id first: a Poké Ball or potion goes in the bag, an X Speed works at once. */
+function pickUpLoot(sim) {
+  const { map, actors, lootByRoom } = sim;
+  if (!lootByRoom.length) return;
+  for (const a of actors) {
+    if (!a.alive) continue;
+    const tx = Math.floor(a.x);
+    const ty = Math.floor(a.y);
+    if (tx < 0 || ty < 0 || tx >= map.size || ty >= map.size) continue;
+    const room = map.roomIndex[ty * map.size + tx];
+    if (room < 0) continue;
+    for (const item of lootByRoom[room]) {
+      if (item.takenBy >= 0 || (item.x - a.x) ** 2 + (item.y - a.y) ** 2 > PICKUP_RADIUS * PICKUP_RADIUS) continue;
+      item.takenBy = a.id;
+      const boost = ITEMS[item.item].boost;
+      if (boost) a.boostTime = boost;
+      else a.bag[item.item] = (a.bag[item.item] ?? 0) + 1;
+      emit(sim, { type: 'pickup', id: a.id, item: item.item, loot: item.id, x: item.x, y: item.y });
+    }
+  }
 }

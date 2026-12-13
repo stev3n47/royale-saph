@@ -149,3 +149,83 @@
   pointer-events: auto;
   touch-action: none;
 }
+
+/* ---------------------------------------------------------------- loot */
+
+.hud-bag {
+  position: absolute;
+  left: 50%;
+  bottom: max(0.9rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  max-width: min(92vw, 40rem);
+  pointer-events: none;
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.4rem;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: var(--line);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--ink);
+  white-space: nowrap;
+}
+
+.hud-chip i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.hud-chip b {
+  color: var(--accent);
+}
+
+.hud-boost {
+  background: #d9f2ff;
+}
+
+.hud-toast {
+  position: absolute;
+  top: calc(max(0.8rem, env(safe-area-inset-top)) + 3.6rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.45rem 1rem;
+  font-weight: 900;
+  font-size: 1.05rem;
+  color: var(--ink);
+  background: var(--gold);
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 4px 0 var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hud-toast.show {
+  animation: hud-toast-in 0.25s ease-out;
+}
+
+@keyframes hud-toast-in {
+  from {
+    transform: translateX(-50%) translateY(-0.6rem) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* On touch screens the bag sits above the joystick and roll button. */
+@media (pointer: coarse) {
+  .hud-bag {
+    bottom: calc(max(0.9rem, env(safe-area-inset-bottom)) + 9.5rem);
+  }
+}

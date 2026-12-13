@@ -10,6 +10,8 @@ export const TILE = Object.freeze({
   TALL_GRASS: 3,
   BUILDING: 4,
   TREE: 5,
+  // Inside a house you can enter: walkable, but the room's walls and furniture are solid (map.rooms).
+  FLOOR: 6,
 });
 
 const SOLID = new Uint8Array(8);
@@ -23,4 +25,9 @@ export function isSolidTile(tile) {
 
 export function isWalkableTile(tile) {
   return SOLID[tile] === 0;
+}
+
+/** Open ground outside: walkable and not inside a house. */
+export function isOutdoorTile(tile) {
+  return SOLID[tile] === 0 && tile !== TILE.FLOOR;
 }

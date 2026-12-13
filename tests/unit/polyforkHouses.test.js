@@ -110,21 +110,24 @@ describe('fitting houses to plots', () => {
     expect(placeHouses(map.buildings, { none: null }, createRng(3))).toEqual([]);
   });
 
-  it('bakes the town into one mesh, each house inside its plot with its roof in the plot colour', () => {
+  it('bakes the houses you cannot enter into one mesh and each you can into its own, inside its plot with its roof in the plot colour', () => {
     const map = generateMap(1234);
     const houses = { cottage: prepareHouse(fakeHouse(), SPEC) };
-    const mesh = buildPolyforkHouses(map, houses);
-    expect(mesh.name).toBe('houses');
-    expect(mesh.castShadow).toBe(true);
+    const { town, shells } = buildPolyforkHouses(map, houses);
+    expect(town.name).toBe('houses');
+    expect(town.castShadow).toBe(true);
+    const closed = map.buildings.filter((b) => b.room < 0);
     const per = houses.cottage.red.attributes.position.count;
-    const p = mesh.geometry.attributes.position;
-    const c = mesh.geometry.attributes.color;
-    expect(p.count).toBe(per * map.buildings.length);
+    expect(town.geometry.attributes.position.count).toBe(per * closed.length);
+    expect(shells).toHaveLength(map.rooms.length);
+    expect(new Set(shells.map((s) => s.material)).size).toBe(map.rooms.length); // each fades on its own
     const red = new Color(ROOF_PAINT.red);
     const blue = new Color(ROOF_PAINT.blue);
-    map.buildings.forEach((b, k) => {
+    const check = (b, geometry, from) => {
+      const p = geometry.attributes.position;
+      const c = geometry.attributes.color;
       let roof = null;
-      for (let i = k * per; i < (k + 1) * per; i++) {
+      for (let i = from; i < from + per; i++) {
         expect(p.getX(i)).toBeGreaterThanOrEqual(b.x - 1e-6);
         expect(p.getX(i)).toBeLessThanOrEqual(b.x + b.w + 1e-6);
         expect(p.getZ(i)).toBeGreaterThanOrEqual(b.y - 1e-6);
@@ -133,7 +136,9 @@ describe('fitting houses to plots', () => {
         if (Math.abs(c.getX(i) - blue.r) < 1e-4 && Math.abs(c.getZ(i) - blue.b) < 1e-4) roof = 'blue';
       }
       expect(roof).toBe(b.roof);
-    });
+    };
+    closed.forEach((b, k) => check(b, town.geometry, k * per));
+    for (const room of map.rooms) check(map.buildings[room.building], shells[room.id].geometry, 0);
     expect(buildPolyforkHouses(map, {})).toBeNull();
   });
 });
@@ -175,7 +180,8 @@ describe('the game-style island with Polyfork houses', () => {
     const polyfork = buildWorld(scene, map, { style: 'game', env, houses: { geometries: { cottage: prepareHouse(fakeHouse(), SPEC) } } });
     expect(own.group.getObjectByName('houses')).toBeUndefined();
     expect(polyfork.group.getObjectByName('houses').isMesh).toBe(true);
-    expect(meshes(polyfork)).toBe(meshes(own) - 3); // one mesh for four
+    // One mesh for the four of the closed houses; one for the walls, roof and trim of each you can enter.
+    expect(meshes(polyfork)).toBe(meshes(own) - 3 - 2 * map.rooms.length);
     // Without any house model, it builds its own.
     const none = buildWorld(scene, map, { style: 'game', env, houses: { geometries: {} } });
     expect(meshes(none)).toBe(meshes(own));

@@ -145,23 +145,43 @@ export function placeHouses(buildings, houses, rng) {
   });
 }
 
-/** Bakes the town into one vertex-coloured mesh, or returns null if no house model loaded. */
+/**
+ * Bakes the town: the houses you cannot enter into one vertex-coloured mesh, `town` (null if every house
+ * opens), and each house you can into a mesh of its own, `shells[roomId]`, with a material of its own so it
+ * can fade over its room. Returns null if no house model loaded.
+ */
 export function buildPolyforkHouses(map, houses) {
   const placements = placeHouses(map.buildings, houses, createRng(map.seed).fork('polyforkHouses'));
   if (!placements.length) return null;
   const m = new Matrix4();
-  const parts = placements.map(({ building: b, name, scale }) => {
+  const closed = [];
+  const shells = [];
+  for (const { building: b, name, scale } of placements) {
     const source = houses[name][b.roof === 'blue' ? 'blue' : 'red'];
     m.makeScale(...scale).setPosition(b.x + b.w / 2, 0, b.y + b.d / 2);
-    return source.clone().applyMatrix4(m);
-  });
-  const geometry = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  geometry.computeBoundingSphere();
-  const mesh = new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true }));
-  mesh.name = 'houses';
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.userData.placements = placements.map(({ building, name }) => ({ x: building.x, y: building.y, name }));
-  return mesh;
+    const part = source.clone().applyMatrix4(m);
+    if (!(b.room >= 0)) {
+      closed.push(part);
+      continue;
+    }
+    part.computeBoundingSphere();
+    const shell = new Mesh(part, new MeshLambertMaterial({ vertexColors: true }));
+    shell.name = `house-${b.room}`;
+    shell.castShadow = true;
+    shell.receiveShadow = true;
+    shells[b.room] = shell;
+  }
+  let town = null;
+  if (closed.length) {
+    const geometry = mergeGeometries(closed);
+    for (const part of closed) part.dispose();
+    geometry.computeBoundingSphere();
+    town = new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true }));
+    town.name = 'houses';
+    town.castShadow = true;
+    town.receiveShadow = true;
+  }
+  const placed = placements.map(({ building, name }) => ({ x: building.x, y: building.y, name }));
+  if (town) town.userData.placements = placed;
+  return { town, shells, placements: placed };
 }

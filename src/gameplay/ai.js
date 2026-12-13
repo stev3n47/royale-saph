@@ -1,8 +1,10 @@
 // Bot brains: wander between waypoints, steer around solid tiles by probing the
 // tile grid, keep a little distance from other actors, and unstick when they
-// make no progress for 2 s. THREE-free and deterministic for a given seed.
-import { tileAt } from '../world/mapGen.js';
-import { isWalkableTile } from '../world/tiles.js';
+// make no progress for 2 s. Now and then a bot goes into a nearby house that
+// still holds loot: up to its door, through the doorway, from item to item, and
+// out again. THREE-free and deterministic for a given seed.
+import { roomAt, tileAt } from '../world/mapGen.js';
+import { isOutdoorTile } from '../world/tiles.js';
 import { overlapsSolid } from './collision.js';
 import { ACTOR_RADIUS } from './sim.js';
 
@@ -11,6 +13,20 @@ const STUCK_PROGRESS = 0.5; // units of progress that count
 const PROBES = [0.7, 1.4]; // look-ahead distances
 const ANGLES = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.8, -1.8, 2.4, -2.4, Math.PI];
 const SEPARATION_RANGE = 1.2;
+const LOOT_CHANCE = 0.05; // of a new waypoint being a house with loot, when one is near
+const LOOT_RANGE = 20; // how far a bot will walk to a house's door for loot
+const ROUTE_REACH = 0.3; // how close counts as at a point of a route
+const OUTSIDE = 0.85; // how far in front of a doorway a bot lines up
+const INSIDE = 0.7; // how far inside it a bot steps
+
+/** True if the room still holds an item nobody has picked up. */
+const hasLoot = (sim, room) => sim.lootByRoom[room.id].some((item) => item.takenBy < 0);
+
+/** Route points out of `room`: just inside the doorway, then in front of it. */
+const exitRoute = (room) => [
+  { x: room.door.x, y: room.door.y - INSIDE, direct: true },
+  { x: room.door.x, y: room.door.y + OUTSIDE + 0.4, direct: true },
+];
 
 function clearAhead(map, x, y, dx, dy) {
   for (const d of PROBES) {
@@ -19,10 +35,53 @@ function clearAhead(map, x, y, dx, dy) {
   return true;
 }
 
+/**
+ * A route into a house with loot near the bot: in front of its doorway, through it, from item to item, and
+ * out. Points marked `direct` are walked in a straight line: the doorway and the room are clear between them.
+ */
+function lootRoute(sim, actor, rng) {
+  const near = [];
+  for (const room of sim.map.rooms) {
+    const d = Math.hypot(room.door.x - actor.x, room.door.y - actor.y);
+    if (d < LOOT_RANGE && hasLoot(sim, room)) near.push({ room, d });
+  }
+  if (!near.length) return null;
+  near.sort((a, b) => a.d - b.d || a.room.id - b.room.id);
+  const { room } = near[rng.int(0, Math.min(1, near.length - 1))];
+  const route = [
+    { x: room.door.x, y: room.door.y + OUTSIDE, direct: false },
+    { x: room.door.x, y: room.door.y - INSIDE, direct: true },
+  ];
+  // Item to item, nearest first.
+  let at = route[1];
+  const items = sim.lootByRoom[room.id].filter((item) => item.takenBy < 0);
+  while (items.length) {
+    let best = 0;
+    for (let i = 1; i < items.length; i++) {
+      if (Math.hypot(items[i].x - at.x, items[i].y - at.y) < Math.hypot(items[best].x - at.x, items[best].y - at.y)) best = i;
+    }
+    at = items.splice(best, 1)[0];
+    route.push({ x: at.x, y: at.y, direct: true });
+  }
+  route.push(...exitRoute(room));
+  return route;
+}
+
 function pickWaypoint(sim, actor, brain, rng) {
   const { map } = sim;
   brain.bestDist = Infinity;
   brain.progressTimer = 0;
+  brain.route = null;
+  // Indoors, the only way on is out through the doorway.
+  const room = roomAt(map, actor.x, actor.y);
+  if (room) {
+    brain.route = exitRoute(room);
+    return;
+  }
+  if (map.rooms.length && rng.chance(LOOT_CHANCE)) {
+    brain.route = lootRoute(sim, actor, rng);
+    if (brain.route) return;
+  }
   for (let i = 0; i < 24; i++) {
     let x;
     let y;
@@ -38,7 +97,7 @@ function pickWaypoint(sim, actor, brain, rng) {
     }
     const tx = Math.floor(x);
     const ty = Math.floor(y);
-    if (!isWalkableTile(tileAt(map, tx, ty))) continue;
+    if (!isOutdoorTile(tileAt(map, tx, ty))) continue;
     brain.wpX = tx + 0.5;
     brain.wpY = ty + 0.5;
     return;
@@ -79,6 +138,7 @@ export function createBots(sim) {
       escY: 0,
       side: rng.chance(0.5) ? 1 : -1,
       speed: rng.range(0.7, 1),
+      route: null, // [{ x, y, direct }], the points still ahead, when going into a house
     };
     brains.set(actor.id, brain);
   }
@@ -110,10 +170,22 @@ export function updateBots(sim, bots, dt) {
       continue;
     }
 
-    const dx = brain.wpX - a.x;
-    const dy = brain.wpY - a.y;
+    const route = brain.route;
+    const goal = route ? route[0] : null;
+    const dx = (goal ? goal.x : brain.wpX) - a.x;
+    const dy = (goal ? goal.y : brain.wpY) - a.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 0.6) {
+    if (goal && dist < ROUTE_REACH) {
+      route.shift();
+      brain.bestDist = Infinity;
+      brain.progressTimer = 0;
+      if (!route.length) {
+        brain.route = null;
+        brain.pause = rng.range(0.4, 1.4);
+      }
+      continue;
+    }
+    if (!goal && dist < 0.6) {
       brain.pause = rng.range(0.4, 2.2);
       continue;
     }
@@ -126,9 +198,16 @@ export function updateBots(sim, bots, dt) {
       continue;
     }
 
-    // Steer: the first direction near the goal whose look-ahead is clear.
     const ux = dx / dist;
     const uy = dy / dist;
+    if (goal?.direct) {
+      // Through a doorway or across a room: straight there, sliding along anything in the way.
+      intent.mx = ux * brain.speed;
+      intent.my = uy * brain.speed;
+      continue;
+    }
+
+    // Steer: the first direction near the goal whose look-ahead is clear.
     let sx = 0;
     let sy = 0;
     let found = false;

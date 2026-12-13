@@ -1,6 +1,8 @@
 // Builds three.js meshes for a generated map: one merged mesh per ground
 // texture, cliff faces, a water plane, merged buildings, and instanced crossed
-// quads for trees and tall grass. Roughly ten draw calls for the whole island.
+// quads for trees and tall grass. Roughly ten draw calls for the whole island,
+// plus a few for each house you can enter: it is drawn on its own, so it can
+// fade away over its room (interiors.js) as the player walks in.
 import {
   DoubleSide,
   Group,
@@ -20,6 +22,7 @@ import { PPU } from '../engine/spriteAnim.js';
 import { CLIFF_DEPTH, ROOF_OVERHANG, ROOF_RISE, WALL_HEIGHT, WATER_LEVEL } from './dimensions.js';
 import { buildGameWorld } from './gameWorld.js';
 import { GeometryBuilder } from './geometryBuilder.js';
+import { buildRooms } from './interiors.js';
 import { buildProps } from './props.js';
 import { TILE } from './tiles.js';
 
@@ -38,7 +41,7 @@ function buildGround(map, rng) {
     for (let x = 0; x < size; x++) {
       const tile = tiles[y * size + x];
       if (tile === TILE.WATER) continue;
-      if (tile !== TILE.BUILDING) {
+      if (tile !== TILE.BUILDING && tile !== TILE.FLOOR) {
         const flip = rng.chance(0.5);
         const u0 = flip ? 1 : 0;
         const u1 = flip ? 0 : 1;
@@ -61,13 +64,13 @@ function buildGround(map, rng) {
   return { grass: grass.build(), path: path.build(), cliffs: cliffs.build() };
 }
 
-function buildBuildings(map) {
+function buildBuildings(buildings) {
   const walls = new GeometryBuilder();
   const roofs = { red: new GeometryBuilder(), blue: new GeometryBuilder() };
   const details = new GeometryBuilder(true);
   const H = WALL_HEIGHT;
   const o = ROOF_OVERHANG;
-  for (const b of map.buildings) {
+  for (const b of buildings) {
     const x0 = b.x;
     const x1 = b.x + b.w;
     const z0 = b.y;
@@ -147,7 +150,11 @@ function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08 })
   return mesh;
 }
 
-/** Adds the island to `scene`. Returns { group, update(elapsed), dispose() }. */
+/**
+ * Adds the island to `scene`. Returns { group, rooms, openness(id), update(elapsed, focus), dispose() }:
+ * `focus`, the player's { x, z }, opens the room they are in or at the door of; openness(id) says how far
+ * that room's house has faded away, 0 to 1.
+ */
 export function buildWorld(scene, map, library) {
   if (library.style === 'game') return buildGameWorld(scene, map, library);
   const rng = createRng(map.seed).fork('mapBuild');
@@ -176,20 +183,42 @@ export function buildWorld(scene, map, library) {
   water.position.set(map.size / 2, WATER_LEVEL, map.size / 2);
   add(water, { receive: false });
 
-  const houses = buildBuildings(map);
   const wallTexture = repeating(env.wall.texture);
   const redTexture = repeating(env.roof_red.texture);
   const blueTexture = repeating(env.roof_blue.texture);
   owned.push(wallTexture, redTexture, blueTexture);
-  for (const [geometry, material] of [
-    [houses.walls, lambert(wallTexture)],
-    [houses.red, lambert(redTexture)],
-    [houses.blue, lambert(blueTexture)],
-    [houses.details, new MeshLambertMaterial({ vertexColors: true })],
-  ]) {
-    material.shadowSide = DoubleSide;
-    add(new Mesh(geometry, material), { cast: geometry !== houses.details });
-  }
+  // The houses you cannot enter in four meshes; each you can in meshes of its own, a shell over its room.
+  const meshesOf = (houses) => {
+    const list = [];
+    for (const [geometry, material] of [
+      [houses.walls, lambert(wallTexture)],
+      [houses.red, lambert(redTexture)],
+      [houses.blue, lambert(blueTexture)],
+      [houses.details, new MeshLambertMaterial({ vertexColors: true })],
+    ]) {
+      if (!geometry.index.count) {
+        geometry.dispose();
+        material.dispose();
+        continue;
+      }
+      material.shadowSide = DoubleSide;
+      const mesh = new Mesh(geometry, material);
+      mesh.castShadow = geometry !== houses.details;
+      mesh.receiveShadow = true;
+      list.push(mesh);
+    }
+    return list;
+  };
+  for (const mesh of meshesOf(buildBuildings(map.buildings.filter((b) => b.room < 0)))) group.add(mesh);
+  const shells = map.rooms.map((room) => {
+    const shell = new Group();
+    shell.name = `house-${room.id}`;
+    for (const mesh of meshesOf(buildBuildings([map.buildings[room.building]]))) shell.add(mesh);
+    group.add(shell);
+    return shell;
+  });
+  const rooms = buildRooms(map, shells);
+  group.add(rooms.group);
 
   const treeSpots = map.trees.map((t) => [t.x + 0.5, t.y + 0.5]);
   const props = library.props?.geometries ?? {};
@@ -205,9 +234,14 @@ export function buildWorld(scene, map, library) {
   group.add(cutoutMesh(env.tall_grass, grassSpots, rng, { scale: (r) => [r.range(0.95, 1.25), r.range(0.45, 0.7)], castShadow: false, jitter: 0.22 }));
 
   scene.add(group);
+  let last = 0;
   return {
     group,
-    update(elapsed) {
+    rooms,
+    openness: rooms.openness,
+    update(elapsed, focus) {
+      if (focus) rooms.update(focus.x, focus.z, Math.max(0, elapsed - last));
+      last = elapsed;
       waterTexture.offset.set((elapsed * 0.04) % 1, (elapsed * 0.025) % 1);
     },
     dispose() {

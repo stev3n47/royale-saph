@@ -89,8 +89,12 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   // never left hanging.
   expect(['ok', 'partial', 'failed']).toContain(game.props.status);
   expect(['ok', 'partial', 'failed']).toContain(game.houses.status);
+  // Houses you can enter, with loot in them.
+  expect(game.loot.rooms).toBeGreaterThan(0);
+  expect(game.loot.items).toBeGreaterThanOrEqual(game.loot.rooms * 2);
+  expect(game.loot.left).toBeLessThanOrEqual(game.loot.items);
   // Effects: the pixelfx bakes for match start, and the vendored Effekseer runtime started.
-  expect(game.vfx.pixelfx.baked).toBeGreaterThanOrEqual(2);
+  expect(game.vfx.pixelfx.baked).toBeGreaterThanOrEqual(3);
   expect(game.vfx.pixelfx.failed).toEqual([]);
   await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.runtime), { timeout: 20_000 }).toBe('ok');
   await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.status), { timeout: 20_000 }).not.toBe('loading');

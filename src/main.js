@@ -48,6 +48,7 @@ const game = {
   pokemonModels: null, // per match: 'pokemon3d' or 'cobblemon', the look's Pokémon model set
   look: null, // per match: 'game' (smooth island and trainers) or 'hd2d'
   partners: null, // per match: { status: 'loading'|'ok'|'partial'|'failed', loaded, failed, skipped, active, wild }
+  loot: null, // per match: { rooms, items, left, open, bag, boost }: houses you can enter, their loot, the player's bag
 };
 window.__GAME__ = game;
 
@@ -255,6 +256,7 @@ function quitToMenu() {
   delete game.match;
   quality = null;
   game.alive = 0;
+  game.loot = null;
   setState('menu');
   menu.showMain();
 }
@@ -297,6 +299,7 @@ renderer.setAnimationLoop((time) => {
   game.tick = match.sim.tick;
   game.tier = match.tier;
   game.drawCalls = renderer.info.render.calls;
+  game.loot = match.loot;
   hud.update(
     {
       actors: match.sim.actors,
@@ -308,6 +311,9 @@ renderer.setAnimationLoop((time) => {
       tier: game.tier,
       tick: game.tick,
       report: game.assetReport,
+      player: match.sim.player,
+      lootByRoom: match.sim.lootByRoom,
+      notices: match.takeNotices(),
     },
     running ? dt : 0,
   );

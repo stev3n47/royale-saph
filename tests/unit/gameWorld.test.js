@@ -136,7 +136,9 @@ describe('the game-style island', () => {
     });
     expect(meshes).toBeGreaterThan(8);
     // Ground, shore, water, houses, grass and flowers, plus the forest: a mesh per model per chunk, as HD-2D.
-    expect(meshes).toBeLessThan(100);
+    // Each house you can enter adds its own shell (walls, roof, trim) and its room, shown only when open.
+    expect(meshes).toBeLessThan(100 + map.rooms.length * 4);
+    expect(world.group.getObjectByName('rooms').children.filter((o) => o.visible)).toHaveLength(1); // the doormats
     expect(world.group.getObjectByName('tall-grass').count).toBe(map.tiles.filter((t) => t === TILE.TALL_GRASS).length);
     world.update(2);
     world.dispose();

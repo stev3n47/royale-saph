@@ -6,6 +6,7 @@ import { createFixedLoop } from './core/loop.js';
 import { createActorViews } from './engine/actorViews.js';
 import { createFollowCamera } from './engine/camera.js';
 import { createLighting } from './engine/lighting.js';
+import { createLootViews } from './engine/lootViews.js';
 import { createPartners } from './engine/partners.js';
 import { createSpeciesCache } from './engine/pokemonModels.js';
 import { createPost } from './engine/post.js';
@@ -78,6 +79,12 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   const report = pokemon.report;
   Object.assign(report, { active: 0, wild: 0 });
 
+  // Loot in the houses you can enter, and what the player has picked up.
+  const loot = createLootViews(scene, sim, { onPickup: (x, y) => vfx.play('pickup', x, y) });
+  const lootReport = { rooms: map.rooms.length, items: sim.loot.length, left: sim.lootLeft, open: -1, bag: sim.player.bag, boost: 0 };
+  /** The player's pickups since the HUD last asked: [{ item }]. */
+  let notices = [];
+
   const loop = createFixedLoop({
     update(dt) {
       applyPlayerInput(sim.player, input.read());
@@ -99,6 +106,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   let post = null;
   let elapsed = 0;
   const focusPoint = new Vector3();
+  const focus = { x: 0, z: 0 };
 
   function setTier(name) {
     currentTier = name;
@@ -131,8 +139,21 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     /** Runs as many fixed steps as `dt` covers. */
     advance(dt) {
       const result = loop.advance(dt);
-      if (sim.events.length) vfx.handle(drainEvents(sim));
+      if (sim.events.length) {
+        const events = drainEvents(sim);
+        vfx.handle(events);
+        loot.handle(events, world.openness);
+        for (const e of events) if (e.type === 'pickup' && e.id === sim.player.id) notices.push({ item: e.item });
+      }
       return result;
+    },
+    /** { rooms, items, left, open, bag, boost }: the houses you can enter, their loot, and the player's bag. */
+    loot: lootReport,
+    /** Returns the player's pickups since the last call, oldest first. */
+    takeNotices() {
+      const out = notices;
+      notices = [];
+      return out;
     },
     render(dt, alpha) {
       elapsed += dt;
@@ -147,7 +168,13 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       wild.update(dt);
       report.active = partners.report.active;
       report.wild = wild.report.active;
-      world.update(elapsed);
+      focus.x = px;
+      focus.z = pz;
+      world.update(elapsed, focus);
+      loot.update(elapsed, world.openness);
+      lootReport.left = sim.lootLeft;
+      lootReport.open = world.rooms.open;
+      lootReport.boost = sim.player.boostTime;
       storm.update(elapsed);
       vfx.update(dt, cam.yaw);
       renderer.info.reset();
@@ -168,6 +195,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     dispose() {
       disposed = true;
       vfx.dispose();
+      loot.dispose();
       partners.dispose();
       wild.dispose();
       species.dispose();

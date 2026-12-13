@@ -25,6 +25,7 @@ const DUST = ['#6b6670', '#9a96a0', '#c4c1c8', '#e6e4ea', '#ffffff'];
 export const PIXEL_EFFECTS = {
   rollDust: { mod: heavyLanding, options: { seed: 5, palette: DUST, stone: '#6e6252' } },
   dropIn: { mod: collectBurst, options: { seed: 3 } },
+  pickup: { mod: collectBurst, options: { seed: 11 } },
   hitSpark: { mod: hitSpark, options: { seed: 9 } },
   poof: { mod: poof, options: { seed: 21 } },
   fireball: { mod: fireball, options: { seed: 4 } },
@@ -36,8 +37,8 @@ export const PIXEL_EFFECTS = {
   lootBeam: { mod: lootBeam, options: { seed: 1 } },
 };
 
-/** Baked when a match starts, so the first roll doesn't stall a frame. */
-export const PREBAKED = ['rollDust', 'dropIn'];
+/** Baked when a match starts, so the first roll or pickup doesn't stall a frame. */
+export const PREBAKED = ['rollDust', 'dropIn', 'pickup'];
 
 /** EffekseerForWebGL's sample effects (MIT), at a pinned commit so they can't change under us. */
 export const EFFEKSEER_BASE =

@@ -253,6 +253,123 @@ function plantVegetation(tiles, size, zones, rng) {
   return trees;
 }
 
+/** Thickness of a room's walls, in world units. They stand just inside the house's footprint. */
+export const ROOM_WALL = 0.2;
+/** Width of a room's doorway, centred on the house's door tile. */
+export const DOOR_WIDTH = 0.9;
+const OPEN_CHANCE = 0.4; // of a house being one you can enter
+const SHELF_DEPTH = 0.45;
+const SPOT_MARGIN = 0.45; // loot keeps this far from walls and furniture
+
+const within = (x, y, [x0, y0, x1, y1], margin = 0) => x > x0 - margin && x < x1 + margin && y > y0 - margin && y < y1 + margin;
+const boxesMeet = (a, b, margin = 0) => a[0] < b[2] + margin && b[0] < a[2] + margin && a[1] < b[3] + margin && b[1] < a[3] + margin;
+
+/**
+ * The inside of a house you can enter: its walls, with a doorway in the front wall at the door tile;
+ * furniture against the back wall; a rug; and the spots where loot lies. Boxes are [minX, minY, maxX, maxY].
+ */
+function furnishRoom(id, building, b, rng) {
+  const W = ROOM_WALL;
+  const x0 = b.x;
+  const x1 = b.x + b.w;
+  const y0 = b.y;
+  const y1 = b.y + b.d;
+  const doorX = b.doorX + 0.5;
+  const walls = [
+    [x0, y0, x1, y0 + W], // back
+    [x0, y0, x0 + W, y1], // west
+    [x1 - W, y0, x1, y1], // east
+    [x0, y1 - W, doorX - DOOR_WIDTH / 2, y1], // front, left of the doorway
+    [doorX + DOOR_WIDTH / 2, y1 - W, x1, y1], // front, right of it
+  ];
+  const inner = [x0 + W, y0 + W, x1 - W, y1 - W];
+  const furniture = [];
+  // A shelf against the back wall, to one side, and a potted plant in the other back corner.
+  const shelfWidth = Math.min(b.w - 1.4, rng.range(1.2, 2));
+  const left = rng.chance(0.5);
+  const sx = left ? inner[0] + rng.range(0, 0.3) : inner[2] - shelfWidth - rng.range(0, 0.3);
+  furniture.push({ kind: 'shelf', box: [sx, inner[1], sx + shelfWidth, inner[1] + SHELF_DEPTH] });
+  const px = left ? inner[2] - 0.45 : inner[0];
+  const plant = [px, inner[1], px + 0.45, inner[1] + 0.45];
+  if (!boxesMeet(plant, furniture[0].box, 0.15)) furniture.push({ kind: 'plant', box: plant });
+  // Bigger rooms get a table, on the side away from the doorway.
+  if (b.w >= 4 && b.d >= 4 && rng.chance(0.7)) {
+    const cx = doorX < (x0 + x1) / 2 ? inner[2] - 0.95 : inner[0] + 0.95;
+    const cy = (inner[1] + SHELF_DEPTH + inner[3]) / 2 + 0.1;
+    const table = [cx - 0.4, cy - 0.3, cx + 0.4, cy + 0.3];
+    if (!furniture.some((f) => boxesMeet(table, f.box, 0.6))) furniture.push({ kind: 'table', box: table });
+  }
+  const rug = [x0 + 0.75, inner[1] + SHELF_DEPTH + 0.3, x1 - 0.75, y1 - 0.55];
+
+  // Loot: two or three spots on the floor, apart from each other, clear of furniture and the doorway.
+  const candidates = [];
+  for (let j = 0; inner[1] + SPOT_MARGIN + j * 0.25 <= inner[3] - SPOT_MARGIN + 1e-9; j++) {
+    for (let i = 0; inner[0] + SPOT_MARGIN + i * 0.25 <= inner[2] - SPOT_MARGIN + 1e-9; i++) {
+      const x = inner[0] + SPOT_MARGIN + i * 0.25;
+      const y = inner[1] + SPOT_MARGIN + j * 0.25;
+      if (furniture.some((f) => within(x, y, f.box, SPOT_MARGIN))) continue;
+      if (Math.hypot(x - doorX, y - y1) < 1) continue;
+      candidates.push([x, y]);
+    }
+  }
+  const spots = [];
+  const want = b.w * b.d >= 15 ? 3 : 2;
+  for (let tries = 0; spots.length < want && candidates.length && tries < 80; tries++) {
+    const [x, y] = rng.pick(candidates);
+    if (spots.some((s) => (s.x - x) ** 2 + (s.y - y) ** 2 < 1)) continue;
+    spots.push({ x, y });
+  }
+
+  return {
+    id,
+    building,
+    x: x0,
+    y: y0,
+    w: b.w,
+    d: b.d,
+    /** The middle of the doorway, on the house's front edge. */
+    door: { x: doorX, y: y1 },
+    walls,
+    furniture,
+    /** Everything solid inside: walls and furniture. */
+    solids: [...walls, ...furniture.map((f) => f.box)],
+    rug,
+    /** Which wallpaper and floor the view draws. */
+    style: rng.int(0, 3),
+    spots,
+  };
+}
+
+/**
+ * Opens some houses: about four in ten, and at least the roomiest in every zone. Their tiles become FLOOR.
+ * Returns { rooms, roomIndex }: roomIndex holds the room id of each FLOOR tile, -1 elsewhere.
+ */
+function furnishRooms(tiles, size, buildings, zones, rng) {
+  const open = buildings.map(() => rng.chance(OPEN_CHANCE));
+  for (const zone of zones) {
+    const mine = [];
+    buildings.forEach((b, i) => b.zone === zone.name && mine.push(i));
+    if (!mine.length || mine.some((i) => open[i])) continue;
+    const area = (i) => buildings[i].w * buildings[i].d;
+    open[mine.reduce((best, i) => (area(i) > area(best) ? i : best))] = true;
+  }
+  const rooms = [];
+  const roomIndex = new Int16Array(size * size).fill(-1);
+  buildings.forEach((b, i) => {
+    b.room = -1;
+    if (!open[i]) return;
+    b.room = rooms.length;
+    for (let y = b.y; y < b.y + b.d; y++) {
+      for (let x = b.x; x < b.x + b.w; x++) {
+        tiles[y * size + x] = TILE.FLOOR;
+        roomIndex[y * size + x] = b.room;
+      }
+    }
+    rooms.push(furnishRoom(b.room, i, b, rng));
+  });
+  return { rooms, roomIndex };
+}
+
 /** FNV-1a over the tile grid and building list: equal hashes mean equal maps. */
 export function mapHash(map) {
   let h = 0x811c9dc5;
@@ -274,6 +391,15 @@ export function isSolidAt(map, x, y) {
   return isSolidTile(tileAt(map, x, y));
 }
 
+/** The room a world point (x, y) is in, or null. */
+export function roomAt(map, x, y) {
+  const tx = Math.floor(x);
+  const ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= map.size || ty >= map.size) return null;
+  const id = map.roomIndex[ty * map.size + tx];
+  return id >= 0 ? map.rooms[id] : null;
+}
+
 /** Builds the island for a seed. Same seed, same island. */
 export function generateMap(seed, size = MAP_SIZE) {
   const rng = createRng(seed).fork('map');
@@ -288,7 +414,9 @@ export function generateMap(seed, size = MAP_SIZE) {
     y: size / 2 + rng.range(-10, 10),
     radius: 58,
   };
-  const map = { seed: seed >>> 0, size, tiles, zones, buildings, trees, storm, hash: 0 };
+  // From a stream of its own, so the rest of the island is the same as before rooms existed.
+  const { rooms, roomIndex } = furnishRooms(tiles, size, buildings, zones, createRng(seed).fork('rooms'));
+  const map = { seed: seed >>> 0, size, tiles, zones, buildings, rooms, roomIndex, trees, storm, hash: 0 };
   map.hash = mapHash(map);
   return map;
 }

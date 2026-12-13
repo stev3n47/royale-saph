@@ -1,9 +1,9 @@
 // Wild Pokémon wandering the island: Cobblemon's models, view only, like the partners. Each strolls to a spot
 // nearby, waits, and strolls again; when a trainer comes close it runs away. They stay on open ground: a stroll
-// is only taken if the straight line to it crosses no water, tree or building.
+// is only taken if the straight line to it crosses no water, tree or house, and they never go indoors.
 import { Group } from 'three';
 import { createRng } from '../core/rng.js';
-import { isWalkableTile } from '../world/tiles.js';
+import { isOutdoorTile } from '../world/tiles.js';
 import { tileAt } from '../world/mapGen.js';
 import { createSpeciesCache, scaleFor } from './pokemonModels.js';
 
@@ -19,7 +19,7 @@ const FLEE_DISTANCE = 3.5;
 const PAUSE = [1.5, 5]; // seconds between strolls
 const CLEARANCE = 1; // tiles of open ground around a spawn
 
-const openAt = (map, x, y) => isWalkableTile(tileAt(map, Math.floor(x), Math.floor(y)));
+const openAt = (map, x, y) => isOutdoorTile(tileAt(map, Math.floor(x), Math.floor(y)));
 
 /** True if the straight line from (x0, y0) to (x1, y1) stays on walkable tiles. */
 export function clearPath(map, x0, y0, x1, y1) {
@@ -40,7 +40,7 @@ export function wildSpots(map, count, rng) {
     const ty = rng.int(0, map.size - 1);
     let open = true;
     for (let dy = -CLEARANCE; dy <= CLEARANCE && open; dy++) {
-      for (let dx = -CLEARANCE; dx <= CLEARANCE && open; dx++) open = isWalkableTile(tileAt(map, tx + dx, ty + dy));
+      for (let dx = -CLEARANCE; dx <= CLEARANCE && open; dx++) open = isOutdoorTile(tileAt(map, tx + dx, ty + dy));
     }
     if (!open) continue;
     const x = tx + 0.5;
