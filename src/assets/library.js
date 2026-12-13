@@ -119,10 +119,11 @@ export function cobblemonTrainers(kinds) {
 
 /**
  * The game-style look, beside the Pokémon 3D API models: the same cast in the same outfits, as smooth 3D
- * trainers (createGameTrainerKinds()), and a smooth island (makeGameEnv()). Starters come from `base`.
- * Portraits are drawn later, where there is WebGL (renderGamePortraits()).
+ * trainers (createGameTrainerKinds()), and a smooth island (makeGameEnv()) with Polyfork's houses where they
+ * loaded (`houses`, from loadHouseModels()). Starters come from `base`. Portraits are drawn later, where
+ * there is WebGL (renderGamePortraits()).
  */
-export function buildGameLibrary(base, { trainerKinds, env }) {
+export function buildGameLibrary(base, { trainerKinds, env, houses = null }) {
   const trainers = COBBLEMON_CAST.map(([name, body]) => ({
     id: `game-${name.toLowerCase()}`,
     name,
@@ -143,6 +144,7 @@ export function buildGameLibrary(base, { trainerKinds, env }) {
     env,
     starters: base.starters,
     props: null,
+    houses,
   };
 }
 

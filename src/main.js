@@ -16,6 +16,7 @@ import { createInput } from './input/input.js';
 import { createMatch } from './match.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
+import { loadHouseModels } from './world/polyforkHouses.js';
 import { loadPropModels } from './world/props.js';
 
 const params = new URLSearchParams(location.search);
@@ -40,6 +41,7 @@ const game = {
   drawCalls: 0,
   selection: null,
   props: null, // { status: 'ok'|'partial'|'failed', loaded, failed }
+  houses: null, // the game-style look's Polyfork houses, as `props`
   vfx: null, // { pixelfx: { baked, active, failed }, effekseer: { status, runtime, loaded, failed } }
   cobblemon: null, // { source: 'loading'|'bundle'|'gitlab', pokemon, trainers }: what Cobblemon models can load
   trainers: null, // the HD-2D look's: { style: '3d'|'sprites', kinds: [...] }
@@ -110,23 +112,25 @@ async function loadTrainerKinds() {
 }
 
 const EMPTY_LOAD = { report: { manifest: 'missing', loaded: 0, fallbacks: [] }, manifest: null, rootUrl: '', trainers: [], env: {}, pokemon: [] };
-// The manifest, the 3D props and the trainer models load side by side, each inside its own budget.
+// The manifest, the 3D props, the houses and the trainer models load side by side, each inside its own budget.
 const assetsReady = Promise.all([
   loadAssets().catch((err) => {
     console.warn('[assets] Loader failed; using procedural art.', err);
     return EMPTY_LOAD;
   }),
   loadPropModels(),
+  loadHouseModels(),
   loadTrainerKinds(),
-]).then(([loaded, props, trainerKinds]) => {
+]).then(([loaded, props, houses, trainerKinds]) => {
   const hd2d = buildLibrary(loaded, { trainerKinds });
   hd2d.props = props;
-  // The game-style look is made in code: its trainers, textures and plants need nothing loaded.
-  const gameLook = buildGameLibrary(hd2d, { trainerKinds: createGameTrainerKinds(), env: makeGameEnv() });
+  // The game-style look's trainers, textures and plants are made in code; its houses are Polyfork's.
+  const gameLook = buildGameLibrary(hd2d, { trainerKinds: createGameTrainerKinds(), env: makeGameEnv(), houses });
   renderGamePortraits(gameLook.trainers);
   libraries = { pokemon3d: gameLook, cobblemon: hd2d };
   game.assetReport = hd2d.report;
   game.props = props.report;
+  game.houses = houses.report;
   game.trainers = { style: hd2d.trainersAre3d ? '3d' : 'sprites', kinds: Object.keys(hd2d.trainerKinds) };
   return libraries;
 });

@@ -1,7 +1,8 @@
 // The island in the game-style look, beside the Pokémon 3D API models: smooth textures with mipmaps, paths
-// that blend into the grass with an uneven edge, rock cliffs with surf at their feet, plastered houses with
-// shingled roofs, rounded trees and swaying clumps of tall grass. Same map, same footprint and roughly the
-// same draw calls as the HD-2D island (mapBuild.js).
+// that blend into the grass with an uneven edge, rock cliffs with surf at their feet, Polyfork's houses
+// (polyforkHouses.js; plastered houses with shingled roofs, made here, when those don't load), rounded trees
+// and swaying clumps of tall grass. Same map, same footprint and roughly the same draw calls as the HD-2D
+// island (mapBuild.js).
 import {
   BufferAttribute,
   BufferGeometry,
@@ -26,6 +27,7 @@ import { tileNoise } from '../assets/gameTextures.js';
 import { CLIFF_DEPTH, ROOF_OVERHANG, ROOF_RISE, WALL_HEIGHT, WATER_LEVEL } from './dimensions.js';
 import { gamePropGeometries, grassClumpGeometry } from './gameProps.js';
 import { GeometryBuilder } from './geometryBuilder.js';
+import { buildPolyforkHouses } from './polyforkHouses.js';
 import { buildProps } from './props.js';
 import { TILE } from './tiles.js';
 
@@ -417,18 +419,23 @@ export function buildGameWorld(scene, map, library) {
   water.position.set(map.size / 2, WATER_LEVEL, map.size / 2);
   add(water, { receive: false });
 
-  const houses = buildHouses(map);
-  const wallTexture = own(env.wall.texture);
-  const redTexture = own(env.roof_red.texture);
-  const blueTexture = own(env.roof_blue.texture);
-  for (const [geometry, material, cast] of [
-    [houses.walls, new MeshLambertMaterial({ map: wallTexture }), true],
-    [houses.red, new MeshLambertMaterial({ map: redTexture, side: DoubleSide }), true],
-    [houses.blue, new MeshLambertMaterial({ map: blueTexture, side: DoubleSide }), true],
-    [houses.trim, new MeshLambertMaterial({ vertexColors: true }), true],
-  ]) {
-    material.shadowSide = DoubleSide;
-    add(new Mesh(geometry, material), { cast });
+  // Polyfork's houses where they loaded, else houses made here.
+  const town = library.houses ? buildPolyforkHouses(map, library.houses.geometries) : null;
+  if (town) add(town, { cast: true });
+  else {
+    const houses = buildHouses(map);
+    const wallTexture = own(env.wall.texture);
+    const redTexture = own(env.roof_red.texture);
+    const blueTexture = own(env.roof_blue.texture);
+    for (const [geometry, material, cast] of [
+      [houses.walls, new MeshLambertMaterial({ map: wallTexture }), true],
+      [houses.red, new MeshLambertMaterial({ map: redTexture, side: DoubleSide }), true],
+      [houses.blue, new MeshLambertMaterial({ map: blueTexture, side: DoubleSide }), true],
+      [houses.trim, new MeshLambertMaterial({ vertexColors: true }), true],
+    ]) {
+      material.shadowSide = DoubleSide;
+      add(new Mesh(geometry, material), { cast });
+    }
   }
 
   const treeSpots = map.trees.map((t) => [t.x + 0.5, t.y + 0.5]);

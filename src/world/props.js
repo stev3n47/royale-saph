@@ -25,11 +25,11 @@ export const PROP_MODELS = {
 export const CHUNK = 40;
 
 /**
- * Merges every mesh under `root` into one geometry with POSITION, NORMAL and COLOR, stands it on y = 0,
- * centres it on x/z and scales it uniformly to `height`, or less if its footprint would pass `width`.
+ * Merges every mesh under `root` into one non-indexed geometry with POSITION, NORMAL and COLOR (RGB floats;
+ * white where a part has none), stood on y = 0 and centred on x/z, at the model's own size.
  * Returns null if there is nothing to merge.
  */
-export function normalizeModel(root, height, width = Infinity) {
+export function mergeModel(root) {
   root.updateMatrixWorld(true);
   const parts = [];
   root.traverse((object) => {
@@ -51,8 +51,21 @@ export function normalizeModel(root, height, width = Infinity) {
   const geometry = parts.length === 1 ? parts[0] : mergeGeometries(parts);
   geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox;
-  const scale = Math.min(height / Math.max(1e-6, max.y - min.y), width / Math.max(1e-6, max.x - min.x, max.z - min.z));
   geometry.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/**
+ * mergeModel(), then scaled uniformly to `height`, or less if its footprint would pass `width`.
+ * Returns null if there is nothing to merge.
+ */
+export function normalizeModel(root, height, width = Infinity) {
+  const geometry = mergeModel(root);
+  if (!geometry) return null;
+  const { min, max } = geometry.boundingBox;
+  const scale = Math.min(height / Math.max(1e-6, max.y - min.y), width / Math.max(1e-6, max.x - min.x, max.z - min.z));
   geometry.scale(scale, scale, scale);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
@@ -60,10 +73,18 @@ export function normalizeModel(root, height, width = Infinity) {
 }
 
 /**
- * Loads PROP_MODELS within `budgetMs`. Never rejects.
+ * Loads `models` (PROP_MODELS by default) from Polyfork's CDN within `budgetMs`, turning each into a
+ * geometry with `prepare(gltf, spec)`. Never rejects. `fallback` says, in the warning, what stands in for
+ * the models that don't arrive.
  * Returns { report: { status: 'ok'|'partial'|'failed', loaded, failed }, geometries: { name: BufferGeometry } }.
  */
-export async function loadPropModels({ models = PROP_MODELS, budgetMs = LOAD_BUDGET_MS, load } = {}) {
+export async function loadPropModels({
+  models = PROP_MODELS,
+  budgetMs = LOAD_BUDGET_MS,
+  load,
+  prepare = (gltf, spec) => normalizeModel(gltf.scene, spec.height, spec.width),
+  fallback = 'using sprites where needed',
+} = {}) {
   const loader = load ?? ((url) => new GLTFLoader().setCrossOrigin('anonymous').loadAsync(url));
   const names = Object.keys(models);
   const jobs = names.map((name) => {
@@ -71,7 +92,7 @@ export async function loadPropModels({ models = PROP_MODELS, budgetMs = LOAD_BUD
     return Promise.race([
       Promise.resolve()
         .then(() => loader(`${POLYFORK_CDN}${models[name].id}.glb`))
-        .then((gltf) => normalizeModel(gltf.scene, models[name].height, models[name].width)),
+        .then((gltf) => prepare(gltf, models[name])),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('timeout')), budgetMs);
       }),
@@ -86,7 +107,7 @@ export async function loadPropModels({ models = PROP_MODELS, budgetMs = LOAD_BUD
   });
   const loaded = names.length - failed.length;
   const status = failed.length === 0 ? 'ok' : loaded ? 'partial' : 'failed';
-  if (failed.length) console.warn(`[props] Polyfork models unavailable (${failed.join(', ')}); using sprites where needed.`);
+  if (failed.length) console.warn(`[props] Polyfork models unavailable (${failed.join(', ')}); ${fallback}.`);
   return { report: { status, loaded, failed }, geometries };
 }
 

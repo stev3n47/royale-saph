@@ -85,8 +85,10 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
     expect(game.trainers).toEqual({ style: '3d', kinds: ['trainer', 'trainertall', 'trainershort', 'trainertiny', 'red'] });
     expect(game.cobblemon.pokemon).toBeGreaterThan(800);
   }
-  // Props: loaded or fallen back to sprites, never left hanging.
+  // Props and the game-style look's houses: loaded or fallen back (to sprites, to houses made in code),
+  // never left hanging.
   expect(['ok', 'partial', 'failed']).toContain(game.props.status);
+  expect(['ok', 'partial', 'failed']).toContain(game.houses.status);
   // Effects: the pixelfx bakes for match start, and the vendored Effekseer runtime started.
   expect(game.vfx.pixelfx.baked).toBeGreaterThanOrEqual(2);
   expect(game.vfx.pixelfx.failed).toEqual([]);
