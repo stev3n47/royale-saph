@@ -76,6 +76,26 @@ describe('Polyfork props', () => {
     }
   });
 
+  it('sways plants in the wind, with their shadows, but not rocks', () => {
+    const geometry = normalizeModel(fakeTree(), 1.9);
+    const time = { value: 0 };
+    const group = buildProps([[2, 2], [3, 3], [4, 4], [5, 5]], { oak: geometry, boulder: geometry }, createRng(4), { time });
+    const oaks = group.children.filter((mesh) => mesh.name === 'props:oak');
+    const boulders = group.children.filter((mesh) => mesh.name === 'props:boulder');
+    expect(oaks.length && boulders.length).toBeTruthy();
+    for (const mesh of oaks) {
+      expect(mesh.material.customProgramCacheKey()).toMatch(/^wind-/);
+      expect(mesh.customDepthMaterial.customProgramCacheKey()).toMatch(/^wind-.*-depth/);
+    }
+    for (const mesh of boulders) {
+      expect(mesh.material.customProgramCacheKey()).not.toMatch(/^wind-/);
+      expect(mesh.customDepthMaterial).toBeUndefined();
+    }
+    // Without a clock, nothing sways.
+    const still = buildProps([[2, 2]], { oak: geometry }, createRng(4));
+    expect(still.children[0].material.customProgramCacheKey()).not.toMatch(/^wind-/);
+  });
+
   it('reports models that fail or are too slow, and keeps the rest', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const models = { oak: PROP_MODELS.oak, pine: PROP_MODELS.pine, bush: PROP_MODELS.bush };

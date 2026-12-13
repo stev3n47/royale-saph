@@ -25,6 +25,8 @@ import { GeometryBuilder } from './geometryBuilder.js';
 import { buildHouses } from './houses.js';
 import { buildRooms } from './interiors.js';
 import { buildProps } from './props.js';
+import { addSeeThrough, seeThroughFocus } from './seeThrough.js';
+import { addWind, windDepthMaterial } from './wind.js';
 import { NOISE_GLSL } from './shaderNoise.js';
 import { buildGround, buildShore, groundMask, groundWeights, shoreField } from './terrain.js';
 import { TILE } from './tiles.js';
@@ -155,13 +157,25 @@ function crossedQuads(width, height) {
   return builder.build();
 }
 
-function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08 }) {
+/**
+ * Crossed quads of a cut-out at each position. `wind` ({ time, strength, key }) makes them sway, their tops
+ * stepping a whole texel at a time.
+ */
+function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08, wind = null, focus = null }) {
   const geometry = crossedQuads(entry.width / PPU, entry.height / PPU);
   const material = new MeshLambertMaterial({ map: entry.texture, alphaTest: 0.5, transparent: false });
   material.shadowSide = DoubleSide;
   const mesh = new InstancedMesh(geometry, material, Math.max(1, positions.length));
   mesh.count = positions.length;
-  mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: entry.texture, alphaTest: 0.5, side: DoubleSide });
+  const depth = { map: entry.texture, alphaTest: 0.5, side: DoubleSide };
+  if (wind) {
+    const options = { strength: wind.strength, step: 1 / PPU, key: wind.key };
+    addWind(material, wind.time, options);
+    mesh.customDepthMaterial = windDepthMaterial(wind.time, options, depth);
+  } else {
+    mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, ...depth });
+  }
+  if (focus) addSeeThrough(material, focus);
   const m = new Matrix4();
   const q = new Quaternion();
   const s = new Vector3();
@@ -182,9 +196,9 @@ function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08 })
 }
 
 /**
- * Adds the island to `scene`. Returns { group, rooms, openness(id), update(elapsed, focus), dispose() }:
- * `focus`, the player's { x, z }, opens the room they are in or at the door of; openness(id) says how far
- * that room's house has faded away, 0 to 1.
+ * Adds the island to `scene`. Returns { group, rooms, openness(id), update(elapsed, player), dispose() }:
+ * `player`, their { x, z }, opens the room they are in or at the door of and clears the trees between them
+ * and the camera; openness(id) says how far that room's house has faded away, 0 to 1.
  */
 export function buildWorld(scene, map, library) {
   if (library.style === 'game') return buildGameWorld(scene, map, library);
@@ -258,18 +272,22 @@ export function buildWorld(scene, map, library) {
   const rooms = buildRooms(map, shells);
   group.add(rooms.group);
 
+  const time = { value: 0 };
+  const focus = seeThroughFocus();
   const treeSpots = map.trees.map((t) => [t.x + 0.5, t.y + 0.5]);
   const props = library.props?.geometries ?? {};
   if (Object.keys(props).length) {
-    group.add(buildProps(treeSpots, props, rng.fork('props')));
+    group.add(buildProps(treeSpots, props, rng.fork('props'), { time, focus }));
   } else {
-    group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => [r.range(0.9, 1.15), r.range(0.9, 1.15)], castShadow: true }));
+    const wind = { time, strength: 0.012, key: 'tree-cutout' };
+    group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => [r.range(0.9, 1.15), r.range(0.9, 1.15)], castShadow: true, wind, focus }));
   }
   const grassSpots = [];
   for (let i = 0; i < map.tiles.length; i++) {
     if (map.tiles[i] === TILE.TALL_GRASS) grassSpots.push([(i % map.size) + 0.5, Math.floor(i / map.size) + 0.5]);
   }
-  group.add(cutoutMesh(env.tall_grass, grassSpots, rng, { scale: (r) => [r.range(0.95, 1.25), r.range(0.45, 0.7)], castShadow: false, jitter: 0.22 }));
+  const grassWind = { time, strength: 0.09, key: 'tall-grass-cutout' };
+  group.add(cutoutMesh(env.tall_grass, grassSpots, rng, { scale: (r) => [r.range(0.95, 1.25), r.range(0.45, 0.7)], castShadow: false, jitter: 0.22, wind: grassWind }));
 
   scene.add(group);
   let last = 0;
@@ -277,9 +295,13 @@ export function buildWorld(scene, map, library) {
     group,
     rooms,
     openness: rooms.openness,
-    update(elapsed, focus) {
-      if (focus) rooms.update(focus.x, focus.z, Math.max(0, elapsed - last));
+    update(elapsed, player) {
+      if (player) {
+        rooms.update(player.x, player.z, Math.max(0, elapsed - last));
+        focus.value.set(player.x, player.z);
+      }
       last = elapsed;
+      time.value = elapsed;
       sea.update(elapsed);
     },
     dispose() {

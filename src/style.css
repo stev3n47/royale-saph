@@ -112,9 +112,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   padding: 1.5rem 1rem 3.5rem;
   overflow-y: auto;
+  /* Focus scrolls buttons into view above the notice, not under it. */
+  scroll-padding-bottom: 3.5rem;
 }
 
 body:not([data-state='menu']):not([data-state='select']) .menu {
@@ -127,6 +128,13 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   align-items: center;
   gap: 0.9rem;
   width: min(100%, 60rem);
+  /* Centred while it fits; from the top, scrolling, when it does not. */
+  margin-block: auto;
+}
+
+/* Wide enough for nine trainers in a row. */
+.menu-select {
+  width: min(100%, 68rem);
 }
 
 .logo {
@@ -183,6 +191,12 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   border: 3px solid #2d3458;
   border-radius: 10px;
   cursor: pointer;
+  transition: transform 90ms ease, border-color 90ms ease;
+}
+
+.card:hover {
+  border-color: #4a5590;
+  transform: translateY(-2px);
 }
 
 .card[aria-checked='true'] {
@@ -232,8 +246,19 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   box-sizing: border-box;
 }
 
-.portrait.smooth {
+.portrait.smooth,
+.starter-sprite.smooth {
   image-rendering: auto;
+}
+
+/* The placeholder, while the look's own model is drawn. */
+.starter-sprite.waiting {
+  opacity: 0.35;
+  animation: portrait-wait 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes portrait-wait {
+  to { opacity: 0.15; }
 }
 
 .select-actions {
@@ -261,6 +286,68 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   text-align: center;
   color: var(--muted);
   background: rgba(10, 12, 24, 0.7);
+}
+
+/* ---------------------------------------------------------------- short screens */
+
+/* Landscape phones: smaller cards, so the select screen needs little scrolling. */
+@media (max-height: 560px) {
+  .menu {
+    padding: 0.8rem 0.8rem 2.6rem;
+    scroll-padding-bottom: 2.8rem;
+  }
+
+  .menu-screen {
+    gap: 0.5rem;
+  }
+
+  .menu-select h2 {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  /* The look cards name themselves. */
+  .menu-select .model-heading {
+    display: none;
+  }
+
+  .trainer-grid,
+  .starter-row,
+  .model-row {
+    gap: 0.45rem;
+  }
+
+  .card {
+    width: 4.8rem;
+    padding: 0.35rem;
+    gap: 0.2rem;
+  }
+
+  .portrait,
+  .starter-sprite {
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+
+  .card-name {
+    font-size: 0.7rem;
+  }
+
+  .model-row .card {
+    width: 9rem;
+  }
+
+  .select-actions {
+    margin-top: 0.2rem;
+  }
+
+  .select-actions .btn {
+    padding: 0.5em 1.2em;
+  }
+
+  .disclaimer {
+    padding: 0.4rem 1rem;
+  }
 }
 
 /* ---------------------------------------------------------------- portrait phones */

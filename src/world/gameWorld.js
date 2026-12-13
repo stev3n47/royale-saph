@@ -26,6 +26,8 @@ import { buildHouses } from './houses.js';
 import { buildRooms } from './interiors.js';
 import { buildPolyforkHouses } from './polyforkHouses.js';
 import { buildProps } from './props.js';
+import { seeThroughFocus } from './seeThrough.js';
+import { addWind } from './wind.js';
 import { NOISE_GLSL } from './shaderNoise.js';
 import { GROUND_REPEAT, buildGround, buildShore, shoreField } from './terrain.js';
 import { TILE } from './tiles.js';
@@ -113,24 +115,7 @@ function tallGrass(map, rng, time) {
   for (let i = 0; i < map.tiles.length; i++) {
     if (map.tiles[i] === TILE.TALL_GRASS) spots.push([(i % map.size) + 0.5, Math.floor(i / map.size) + 0.5]);
   }
-  const material = new MeshLambertMaterial({ vertexColors: true });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.time = time;
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;').replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-#ifdef USE_INSTANCING
-vec2 clumpAt = instanceMatrix[3].xz;
-#else
-vec2 clumpAt = vec2(0.0);
-#endif
-float gust = sin(time * 1.6 + clumpAt.x * 0.45 + clumpAt.y * 0.3) * 0.5 + sin(time * 2.7 + clumpAt.x * 1.3) * 0.25;
-float bend = transformed.y * transformed.y * 0.35;
-transformed.x += gust * bend;
-transformed.z += gust * bend * 0.4;`,
-    );
-  };
-  material.customProgramCacheKey = () => 'game-tall-grass';
+  const material = addWind(new MeshLambertMaterial({ vertexColors: true }), time, { strength: 0.35, key: 'game-tall-grass' });
   const geometry = grassClumpGeometry();
   const mesh = new InstancedMesh(geometry, material, Math.max(1, spots.length));
   mesh.count = spots.length;
@@ -203,7 +188,7 @@ function flowers(map, rng) {
   return group;
 }
 
-/** Adds the game-style island to `scene`. Returns { group, rooms, openness(id), update(elapsed, focus), dispose() }, as buildWorld(). */
+/** Adds the game-style island to `scene`. Returns { group, rooms, openness(id), update(elapsed, player), dispose() }, as buildWorld(). */
 export function buildGameWorld(scene, map, library) {
   const rng = createRng(map.seed).fork('gameWorld');
   const env = library.env;
@@ -277,8 +262,9 @@ export function buildGameWorld(scene, map, library) {
   group.add(rooms.group);
 
   const treeSpots = map.trees.map((t) => [t.x + 0.5, t.y + 0.5]);
-  group.add(buildProps(treeSpots, gamePropGeometries(), rng.fork('props')));
   const time = { value: 0 };
+  const focus = seeThroughFocus();
+  group.add(buildProps(treeSpots, gamePropGeometries(), rng.fork('props'), { time, focus }));
   group.add(tallGrass(map, rng.fork('grass'), time));
   group.add(flowers(map, rng.fork('flowers')));
 
@@ -289,9 +275,15 @@ export function buildGameWorld(scene, map, library) {
     rooms,
     /** How far each room's house has faded away, 0 to 1. */
     openness: rooms.openness,
-    /** `focus`: the player's position { x, z }, which opens the room they are in or at the door of. */
-    update(elapsed, focus) {
-      if (focus) rooms.update(focus.x, focus.z, Math.max(0, elapsed - last));
+    /**
+     * `player`: their position { x, z }, which opens the room they are in or at the door of and clears the
+     * trees between them and the camera.
+     */
+    update(elapsed, player) {
+      if (player) {
+        rooms.update(player.x, player.z, Math.max(0, elapsed - last));
+        focus.value.set(player.x, player.z);
+      }
       last = elapsed;
       time.value = elapsed;
       sea.update(elapsed);

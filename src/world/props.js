@@ -6,6 +6,8 @@ import { Float32BufferAttribute, Group, InstancedMesh, Matrix4, MeshLambertMater
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOAD_BUDGET_MS } from '../assets/manifest.js';
+import { addSeeThrough } from './seeThrough.js';
+import { addWind, windDepthMaterial } from './wind.js';
 
 export const POLYFORK_CDN = 'https://polyfork.dev/cdn/';
 
@@ -18,8 +20,11 @@ export const PROP_MODELS = {
   pine: { id: 'tall-pine-tree-ab4108', title: 'Tall Pine Tree', height: 2.3, width: 1.3, weight: 3 },
   youngPine: { id: 'young-pine-0d7695', title: 'Young Pine', height: 1.35, width: 1.0, weight: 2 },
   bush: { id: 'round-bush-cd2ac0', title: 'Round Bush', height: 0.8, width: 1.0, weight: 1 },
-  boulder: { id: 'large-boulder-a29b99', title: 'Large Boulder', height: 0.8, width: 1.0, weight: 1 },
+  boulder: { id: 'large-boulder-a29b99', title: 'Large Boulder', height: 0.8, width: 1.0, weight: 1, rigid: true },
 };
+
+/** How far plants sway: tops move this much per unit of height squared, at the strongest gust. */
+const SWAY = 0.016;
 
 /** Forest chunk size in tiles: offscreen chunks are culled whole. */
 export const CHUNK = 40;
@@ -132,11 +137,23 @@ export function assignProps(spots, geometries, rng, models = PROP_MODELS) {
   return out;
 }
 
-/** Instanced forest: one InstancedMesh per (chunk, model). Returns a Group. */
-export function buildProps(spots, geometries, rng) {
+/**
+ * Instanced forest: one InstancedMesh per (chunk, model). Returns a Group. With `time` (a { value } uniform in
+ * seconds), everything but the rocks sways in the wind, shadows and all; with `focus` (seeThroughFocus()),
+ * the plants between the camera and the player dissolve.
+ */
+export function buildProps(spots, geometries, rng, { time = null, focus = null } = {}) {
   const group = new Group();
   group.name = 'props';
   const material = new MeshLambertMaterial({ vertexColors: true });
+  const wind = { strength: SWAY, key: 'props' };
+  let plants = material;
+  if (time || focus) {
+    plants = new MeshLambertMaterial({ vertexColors: true });
+    if (time) addWind(plants, time, wind);
+    if (focus) addSeeThrough(plants, focus);
+  }
+  const plantDepth = time && windDepthMaterial(time, wind);
   const m = new Matrix4();
   const q = new Quaternion();
   const p = new Vector3();
@@ -150,7 +167,9 @@ export function buildProps(spots, geometries, rng) {
       chunks.get(key).push(spot);
     }
     for (const chunk of chunks.values()) {
-      const mesh = new InstancedMesh(geometries[name], material, chunk.length);
+      const plant = !PROP_MODELS[name]?.rigid;
+      const mesh = new InstancedMesh(geometries[name], plant ? plants : material, chunk.length);
+      if (plant && plantDepth) mesh.customDepthMaterial = plantDepth;
       chunk.forEach(([x, y], i) => {
         const k = rng.range(0.85, 1.15);
         p.set(x + rng.range(-0.15, 0.15), 0, y + rng.range(-0.15, 0.15));
