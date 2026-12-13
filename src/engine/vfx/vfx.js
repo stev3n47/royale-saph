@@ -1,0 +1,78 @@
+// One entry point for effects: names from catalog.js go to pixelfx sprites or to Effekseer.
+import { EFFEKSEER_BASE, EFFEKSEER_EFFECTS, GALLERY, PIXEL_EFFECTS, PREBAKED } from './catalog.js';
+import { EffekseerPass, createEffekseerLayer } from './effekseer.js';
+import { bakePixelFx } from './pixelBake.js';
+import { createSpriteFxLayer } from './spriteFx.js';
+
+/**
+ * @param {object} options
+ * @param {import('three').WebGLRenderer} options.renderer
+ * @param {import('three').Scene} options.scene
+ * @param {import('three').Camera} options.camera
+ * @param {boolean} options.effekseer - false skips the 1.6 MB runtime download (low tier)
+ */
+export function createVfx({ renderer, scene, camera, effekseer = true, createLayer = createEffekseerLayer }) {
+  const sprites = createSpriteFxLayer(scene);
+  const efk = effekseer ? createLayer(renderer, { effects: EFFEKSEER_EFFECTS, effectBase: EFFEKSEER_BASE }) : null;
+  const report = {
+    pixelfx: { baked: 0, active: 0, failed: [] },
+    effekseer: efk ? efk.report : { status: 'off', runtime: 'off', loaded: 0, failed: [] },
+  };
+  let galleryIndex = 0;
+
+  function bake(name) {
+    if (sprites.has(name)) return true;
+    const def = PIXEL_EFFECTS[name];
+    if (!def || report.pixelfx.failed.includes(name)) return false;
+    try {
+      sprites.register(name, bakePixelFx(def.mod, def.options, { fps: def.fps }));
+      report.pixelfx.baked++;
+      return true;
+    } catch (err) {
+      report.pixelfx.failed.push(name);
+      console.warn(`[vfx] pixelfx effect ${name} could not be baked:`, err);
+      return false;
+    }
+  }
+
+  /** Plays `name` at sim (x, y). Returns whether anything started. */
+  function play(name, x, y, options = {}) {
+    if (name in PIXEL_EFFECTS) return bake(name) && sprites.play(name, x, y, options);
+    if (name in EFFEKSEER_EFFECTS) return !!efk?.play(name, x, options.height ?? 0, y, options);
+    return false;
+  }
+
+  for (const name of PREBAKED) bake(name);
+
+  return {
+    report,
+    /** EffectComposer pass for Effekseer, or null when it is off. */
+    pass: efk ? new EffekseerPass(efk, camera) : null,
+    ready: efk ? efk.ready : Promise.resolve(),
+    play,
+    /** Reacts to simulation events (gameplay/sim.js). */
+    handle(events) {
+      for (const event of events) {
+        if (event.type === 'roll') play('rollDust', event.x, event.y, { flip: event.dirX < 0 });
+      }
+    },
+    /** ?debug=1: plays the next gallery effect. Returns { name, ok }. */
+    playNext(x, y) {
+      const name = GALLERY[galleryIndex++ % GALLERY.length];
+      return { name, ok: play(name, x, y) };
+    },
+    update(dt, yaw) {
+      sprites.update(dt, yaw);
+      efk?.update(dt);
+      report.pixelfx.active = sprites.activeCount;
+    },
+    /** The low tier has no composer: Effekseer draws straight onto the canvas after the scene. */
+    drawDirect() {
+      efk?.draw(camera, null);
+    },
+    dispose() {
+      sprites.dispose();
+      efk?.dispose();
+    },
+  };
+}

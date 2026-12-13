@@ -162,7 +162,8 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
 }
 
 .trainer-grid,
-.starter-row {
+.starter-row,
+.model-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -198,6 +199,16 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   font-weight: 700;
 }
 
+.model-row .card {
+  width: 10rem;
+  flex-direction: column-reverse;
+}
+
+.model-note {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
 .portrait,
 .starter-sprite {
   width: 5rem;
@@ -212,6 +223,17 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
 .starter-sprite {
   object-fit: contain;
   object-position: center;
+}
+
+.portrait.full {
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 0.3rem 0;
+  box-sizing: border-box;
+}
+
+.portrait.smooth {
+  image-rendering: auto;
 }
 
 .select-actions {

@@ -1,8 +1,18 @@
+import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-// 404s for assets that are missing on purpose are expected: the whole pack in the
-// default run, one fixture file in the fixture run. Every other console error fails.
-const EXPECTED_MISSING = /\/royale-saph\/(assets|__fixtures__)\//;
+// 404s for assets that are missing on purpose are expected: the whole pack in the default run when the
+// branch has none, one fixture file in the fixture run, and the Cobblemon bundle's index when
+// `npm run cobblemon` has not been run. The remote extras (Polyfork models, Effekseer's sample effects, the
+// Pokémon 3D API models from GitHub and Cobblemon models from GitLab, which throttle shared addresses such as
+// CI runners) have fallbacks, so an outage there must not fail CI; their reports are still checked below.
+// Every other console error fails.
+// The default build serves public/assets/ as it is on this branch: absent until the asset pack lands.
+const HAS_PACK = existsSync(new URL('../../public/assets/manifest.json', import.meta.url));
+// Builds carry the Cobblemon bundle when it has been fetched: then every model must load from it.
+const HAS_BUNDLE = existsSync(new URL('../../.cache/cobblemon/site/index.json', import.meta.url));
+const EXPECTED_MISSING = HAS_BUNDLE ? /\/royale-saph\/(assets|__fixtures__)\// : /\/royale-saph\/(assets\/|__fixtures__\/|cobblemon\/index\.json)/;
+const REMOTE_EXTRAS = /^https:\/\/(polyfork\.dev|raw\.githubusercontent\.com|gitlab\.com)\//;
 
 /** Number of distinct colours in a square around the centre of a PNG screenshot. */
 async function centreColours(page, png, size = 64) {
@@ -25,19 +35,29 @@ async function centreColours(page, png, size = 64) {
   );
 }
 
-test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
-  const fixture = testInfo.project.name === 'fixture';
+/** Console errors and page errors, leaving out the expected 404s and remote outages. */
+function collectErrors(page) {
   const errors = [];
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const url = message.location()?.url ?? '';
-    if (message.text().startsWith('Failed to load resource') && EXPECTED_MISSING.test(url)) return;
+    if (message.text().startsWith('Failed to load resource') && (EXPECTED_MISSING.test(url) || REMOTE_EXTRAS.test(url))) return;
     errors.push(`${message.text()} (${url})`);
   });
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  return errors;
+}
+
+// The default look: Pokémon 3D API models from GitHub on the game-style island, with game-style trainers.
+// An outage at GitHub leaves the trainers alone on the island; that must not fail CI.
+test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
+  const fixture = testInfo.project.name === 'fixture';
+  const errors = collectErrors(page);
 
   await page.goto('./?seed=1234');
   await page.click('#btn-quick-match');
+  await expect(page.locator('[data-models="pokemon3d"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.trainer-grid .card').first()).toHaveAttribute('data-trainer-id', 'game-kai');
   await page.locator('.trainer-grid .card').first().click();
   await page.click('#btn-start');
   await page.waitForTimeout(3000);
@@ -47,15 +67,83 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   expect(game.state).toBe('match');
   expect(game.alive).toBe(24);
   expect(game.tick).toBeGreaterThan(0);
+  expect(game.pokemonModels).toBe('pokemon3d');
+  expect(game.look).toBe('game');
   if (fixture) {
     expect(game.assetReport.manifest).toBe('ok');
     expect(game.assetReport.loaded).toBeGreaterThanOrEqual(1);
     expect(game.assetReport.fallbacks.length).toBeGreaterThanOrEqual(1);
   } else {
-    expect(game.assetReport.manifest).toBe('missing');
+    expect(game.assetReport.manifest).toBe(HAS_PACK ? 'ok' : 'missing');
   }
 
+  // The Cobblemon look's trainers load at boot either way: Cobblemon's 3D models when they loaded, sprites
+  // otherwise; from the bundle, always 3D.
+  expect(game.cobblemon.source).toBe(HAS_BUNDLE ? 'bundle' : 'gitlab');
+  expect(['3d', 'sprites']).toContain(game.trainers.style);
+  if (HAS_BUNDLE) {
+    expect(game.trainers).toEqual({ style: '3d', kinds: ['trainer', 'trainertall', 'trainershort', 'trainertiny', 'red'] });
+    expect(game.cobblemon.pokemon).toBeGreaterThan(800);
+  }
+  // Props and the game-style look's houses: loaded or fallen back (to sprites, to houses made in code),
+  // never left hanging.
+  expect(['ok', 'partial', 'failed']).toContain(game.props.status);
+  expect(['ok', 'partial', 'failed']).toContain(game.houses.status);
+  // Houses you can enter, with loot in them.
+  expect(game.loot.rooms).toBeGreaterThan(0);
+  expect(game.loot.items).toBeGreaterThanOrEqual(game.loot.rooms * 2);
+  expect(game.loot.left).toBeLessThanOrEqual(game.loot.items);
+  // Effects: the pixelfx bakes for match start, and the vendored Effekseer runtime started.
+  expect(game.vfx.pixelfx.baked).toBeGreaterThanOrEqual(3);
+  expect(game.vfx.pixelfx.failed).toEqual([]);
+  await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.runtime), { timeout: 20_000 }).toBe('ok');
+  await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.status), { timeout: 20_000 }).not.toBe('loading');
+  // Pokémon: loaded or given up on, and if loaded, out with their trainers and wandering the island.
+  await expect.poll(() => page.evaluate(() => window.__GAME__.partners.status), { timeout: 60_000 }).not.toBe('loading');
+  if (await page.evaluate(() => window.__GAME__.partners.loaded > 0)) {
+    await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(0);
+  }
+  const partners = await page.evaluate(() => window.__GAME__.partners);
+  // A dodge roll kicks up dust.
+  await page.keyboard.press('Space');
+  await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.pixelfx.active), { timeout: 5_000 }).toBeGreaterThan(0);
+
+  testInfo.annotations.push({ type: 'vfx', description: JSON.stringify(await page.evaluate(() => window.__GAME__.vfx)) });
+  testInfo.annotations.push({ type: 'partners', description: JSON.stringify(partners) });
   const png = await page.screenshot({ path: `test-results/phase1${fixture ? '-fixture' : ''}.png` });
   expect(await centreColours(page, png)).toBeGreaterThan(8);
+  expect(errors).toEqual([]);
+});
+
+// The Cobblemon look, chosen on the select screen: Cobblemon's models on the HD-2D island, with
+// Cobblemon's trainers. From the bundle, every model must load.
+test('the Cobblemon look can be chosen instead', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'fixture', 'the default build covers it');
+  const errors = collectErrors(page);
+  await page.goto('./?seed=1234');
+  await page.click('#btn-quick-match');
+  await page.click('[data-models="cobblemon"]');
+  // The grid shows the Cobblemon look's cast instead.
+  await expect(page.locator('.trainer-grid .card').first()).not.toHaveAttribute('data-trainer-id', 'game-kai');
+  await page.locator('.trainer-grid .card').first().click();
+  await page.click('#btn-start');
+  await expect.poll(() => page.evaluate(() => window.__GAME__.state), { timeout: 20_000 }).toBe('match');
+  expect(await page.evaluate(() => [window.__GAME__.pokemonModels, window.__GAME__.look, localStorage.getItem('royale-saph.look')])).toEqual([
+    'cobblemon',
+    'hd2d',
+    'cobblemon',
+  ]);
+
+  await expect.poll(() => page.evaluate(() => window.__GAME__.partners.status), { timeout: 30_000 }).not.toBe('loading');
+  const partners = await page.evaluate(() => window.__GAME__.partners);
+  testInfo.annotations.push({ type: 'partners', description: JSON.stringify(partners) });
+  if (partners.loaded > 0) {
+    await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(0);
+  }
+  if (HAS_BUNDLE) {
+    expect(partners.status).toBe('ok');
+    await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(20);
+    expect(await page.evaluate(() => window.__GAME__.partners.wild)).toBeGreaterThan(10);
+  }
   expect(errors).toEqual([]);
 });
