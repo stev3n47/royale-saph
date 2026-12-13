@@ -1,5 +1,5 @@
-// Keyboard (WASD / arrows, Space = roll, Esc = pause, F2 = storm preview) and
-// touch (virtual joystick + roll button, shown on coarse-pointer devices).
+// Keyboard (WASD / arrows, Space = roll, Q or H = potion, Esc = pause) and touch (virtual joystick, roll
+// and potion buttons, shown on coarse-pointer devices).
 
 const MOVE_KEYS = {
   KeyW: 'up', ArrowUp: 'up',
@@ -11,9 +11,10 @@ const DEAD_ZONE = 0.12;
 
 export function createInput({ mobile = false, root = document.body } = {}) {
   const held = new Set();
-  const handlers = { pause: [], storm: [] };
+  const handlers = { pause: [] };
   const joystick = { x: 0, y: 0, pointer: null };
   let rollQueued = false;
+  let healQueued = false;
   let active = false;
 
   const emit = (name) => handlers[name].forEach((fn) => fn());
@@ -23,11 +24,6 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       if (!event.repeat) emit('pause');
       return;
     }
-    if (event.code === 'F2') {
-      event.preventDefault();
-      if (!event.repeat) emit('storm');
-      return;
-    }
     if (!active) return;
     if (event.code in MOVE_KEYS) {
       held.add(MOVE_KEYS[event.code]);
@@ -35,6 +31,8 @@ export function createInput({ mobile = false, root = document.body } = {}) {
     } else if (event.code === 'Space') {
       if (!event.repeat) rollQueued = true;
       event.preventDefault();
+    } else if (event.code === 'KeyQ' || event.code === 'KeyH') {
+      if (!event.repeat) healQueued = true;
     }
   });
   window.addEventListener('keyup', (event) => {
@@ -49,7 +47,8 @@ export function createInput({ mobile = false, root = document.body } = {}) {
     touchRoot.hidden = true;
     touchRoot.innerHTML = `
       <div class="joystick" aria-hidden="true"><div class="joystick-knob"></div></div>
-      <button class="roll-button" type="button" aria-label="Dodge roll">ROLL</button>`;
+      <button class="roll-button" type="button" aria-label="Dodge roll">ROLL</button>
+      <button class="heal-button" type="button" aria-label="Use a potion">HEAL</button>`;
     root.append(touchRoot);
     const base = touchRoot.querySelector('.joystick');
     const knob = touchRoot.querySelector('.joystick-knob');
@@ -87,20 +86,25 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       event.preventDefault();
       rollQueued = true;
     });
+    touchRoot.querySelector('.heal-button').addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      healQueued = true;
+    });
   }
 
   return {
     on(name, fn) {
       handlers[name].push(fn);
     },
-    /** Turns gameplay keys on or off; Esc and F2 always work. */
+    /** Turns gameplay keys on or off; Esc always works. */
     setActive(on) {
       active = on;
       held.clear();
       rollQueued = false;
+      healQueued = false;
       if (touchRoot) touchRoot.hidden = !on;
     },
-    /** One snapshot per simulation step. A roll press is consumed by the first read. */
+    /** One snapshot per simulation step. A roll or potion press is consumed by the first read. */
     read() {
       let mx = 0;
       let my = 0;
@@ -118,8 +122,10 @@ export function createInput({ mobile = false, root = document.body } = {}) {
         my /= len;
       }
       const roll = active && rollQueued;
+      const heal = active && healQueued;
       rollQueued = false;
-      return { mx, my, roll };
+      healQueued = false;
+      return { mx, my, roll, heal };
     },
   };
 }

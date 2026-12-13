@@ -9,7 +9,8 @@ export const ROLL_SPEED = 10.5; // units per second while dashing
 /**
  * Copies one frame of player input into the actor's intent.
  * @param {object} actor - the player's actor
- * @param {{ mx: number, my: number, roll: boolean }} input - move vector (-1..1) and a roll press
+ * @param {{ mx: number, my: number, roll: boolean, heal?: boolean }} input - move vector (-1..1), a roll press
+ *   and a heal press
  */
 export function applyPlayerInput(actor, input) {
   let mx = input.mx || 0;
@@ -22,6 +23,7 @@ export function applyPlayerInput(actor, input) {
   actor.intent.mx = mx;
   actor.intent.my = my;
   if (input.roll) actor.intent.roll = true;
+  if (input.heal) actor.intent.heal = true;
 }
 
 /** Starts a roll if the actor may roll now. Returns true if it started. */

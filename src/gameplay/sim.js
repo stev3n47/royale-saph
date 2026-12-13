@@ -5,13 +5,17 @@ import { SpatialGrid } from '../world/spatialGrid.js';
 import { tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { moveCircle, overlapsSolid, resolveCircle } from './collision.js';
-import { ITEMS, X_SPEED_BOOST, rollItem } from './items.js';
+import { ITEMS, X_SPEED_BOOST, choosePotion, rollItem } from './items.js';
 import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './player.js';
+import { createStorm, inStorm, stepStorm } from './storm.js';
 
 export const ACTOR_RADIUS = 0.3;
 export const ACTOR_COUNT = 24;
 /** An actor picks up loot whose centre comes this close to theirs. */
 export const PICKUP_RADIUS = 0.55;
+export const MAX_HP = 100;
+/** Seconds between potions. */
+export const HEAL_COOLDOWN = 1;
 
 function makeActor(id, kind, x, y) {
   return {
@@ -30,9 +34,12 @@ function makeActor(id, kind, x, y) {
     rollCooldown: 0,
     rollDirX: 0,
     rollDirY: 1,
-    intent: { mx: 0, my: 0, roll: false },
+    intent: { mx: 0, my: 0, roll: false, heal: false },
     bag: {}, // item id -> count
     boostTime: 0, // seconds of X Speed left
+    hp: MAX_HP,
+    healCooldown: 0,
+    place: 0, // where they finished, 1 for the winner, once known
   };
 }
 
@@ -75,7 +82,14 @@ export function findSpawns(map, count, rng) {
   return spawns;
 }
 
-export function createSim({ map, seed, actorCount = ACTOR_COUNT }) {
+/**
+ * @param {object} options
+ * @param {object} options.map - from generateMap()
+ * @param {number} options.seed
+ * @param {number} [options.actorCount]
+ * @param {object} [options.storm] - createStorm() options: { enabled, phases }
+ */
+export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {} }) {
   const rng = createRng(seed).fork('sim');
   const grid = new SpatialGrid(map.size, map.size, 4);
   for (const b of map.buildings) {
@@ -98,6 +112,8 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT }) {
     }),
   );
 
+  // The storm's circles, from a stream of their own.
+  const stormRng = createRng(seed).fork('storm');
   const sim = {
     map,
     grid,
@@ -105,6 +121,10 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT }) {
     rng,
     tick: 0,
     player: actors[0],
+    storm: createStorm(map, stormRng, stormOptions),
+    stormRng,
+    /** The id of the last one standing, once there is one; -1 until then. */
+    winner: -1,
     /** Every item lying in the rooms; `takenBy` is the id of whoever picked it up, or -1. */
     loot,
     /** The same items, by room id. */
@@ -209,7 +229,67 @@ export function stepSim(sim, dt) {
 
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS);
   pickUpLoot(sim);
+  usePotions(sim, dt);
+  const change = stepStorm(sim.storm, map, sim.stormRng, dt);
+  if (change) emit(sim, change);
+  if (sim.winner < 0) stormDamage(sim, dt);
   sim.tick++;
+}
+
+/** Whoever asked to heal and can drinks the potion that suits their wounds best. */
+function usePotions(sim, dt) {
+  for (const a of sim.actors) {
+    a.healCooldown = Math.max(0, a.healCooldown - dt);
+    if (!a.intent.heal) continue;
+    a.intent.heal = false;
+    if (!a.alive || a.healCooldown > 0) continue;
+    const item = choosePotion(a.bag, MAX_HP - a.hp);
+    if (!item) continue;
+    a.bag[item]--;
+    const before = a.hp;
+    a.hp = Math.min(MAX_HP, a.hp + ITEMS[item].heal);
+    a.healCooldown = HEAL_COOLDOWN;
+    emit(sim, { type: 'heal', id: a.id, item, amount: a.hp - before, x: a.x, y: a.y });
+  }
+}
+
+/**
+ * Health lost outside the circle; who runs out is out of the match, placed by how many were left. A step
+ * never takes the last ones all at once: of those it would, the one with the most health left holds on.
+ */
+function stormDamage(sim, dt) {
+  const { actors, storm } = sim;
+  if (!storm.enabled) return;
+  const falling = [];
+  let alive = 0;
+  for (const a of actors) {
+    if (!a.alive) continue;
+    alive++;
+    if (!inStorm(storm, a.x, a.y)) continue;
+    a.hp -= storm.damage * dt;
+    if (a.hp <= 0) falling.push(a);
+  }
+  if (!falling.length) return;
+  if (falling.length === alive) {
+    // Most health left, then the lowest id: deterministic.
+    const spared = falling.reduce((best, a) => (a.hp > best.hp ? a : best));
+    spared.hp = Math.max(spared.hp, 0.01);
+    falling.splice(falling.indexOf(spared), 1);
+  }
+  for (const a of falling) {
+    a.hp = 0;
+    a.place = alive--;
+    a.alive = false;
+    a.state = 'idle';
+    a.intent.mx = a.intent.my = 0;
+    emit(sim, { type: 'eliminated', id: a.id, cause: 'storm', place: a.place, x: a.x, y: a.y });
+  }
+  if (alive === 1) {
+    const winner = actors.find((a) => a.alive);
+    winner.place = 1;
+    sim.winner = winner.id;
+    emit(sim, { type: 'winner', id: winner.id, x: winner.x, y: winner.y });
+  }
 }
 
 /** Whoever stands on an item picks it up, lowest id first: a Poké Ball or potion goes in the bag, an X Speed works at once. */

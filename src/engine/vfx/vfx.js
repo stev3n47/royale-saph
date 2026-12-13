@@ -54,6 +54,12 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
     handle(events) {
       for (const event of events) {
         if (event.type === 'roll') play('rollDust', event.x, event.y, { flip: event.dirX < 0 });
+        else if (event.type === 'heal') play('heal', event.x, event.y);
+        else if (event.type === 'eliminated') play('zap', event.x, event.y);
+        else if (event.type === 'winner') {
+          play('lootBeam', event.x, event.y);
+          play('aura', event.x, event.y);
+        }
       }
     },
     /** ?debug=1: plays the next gallery effect. Returns { name, ok }. */
