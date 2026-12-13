@@ -1,7 +1,7 @@
-import { AnimationClip, Bone, Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3, VectorKeyframeTrack } from 'three';
+import { AnimationClip, Bone, Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, VectorKeyframeTrack } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HEIGHT, POKEMON_3D, POKEMON_3D_DEX, parseRanges, pokemon3dRoster, pokemon3dUrl } from '../../src/assets/pokemon3d.js';
-import { clipRoles, createGltfSpecies, limbSwings, openPokemon3d } from '../../src/engine/pokemon3dModels.js';
+import { clipRoles, createGltfSpecies, openPokemon3d } from '../../src/engine/pokemon3dModels.js';
 import { createSpeciesCache } from '../../src/engine/pokemonModels.js';
 
 describe('Pokémon 3D API set', () => {
@@ -58,6 +58,8 @@ describe('clip roles', () => {
     expect(roles.walk).toBeUndefined();
     expect(clipRoles([clip('tokko'), clip('bd_wait00')]).faint).toBeUndefined(); // "ko" counts only after a number or alone
     expect(clipRoles([clip('bd_walk'), clip('bd_wait00')]).idle.name).toBe('bd_wait00');
+    const layered = ['Armature|Armature|pm0887_00_00_ba02_roar01|Base Layer', 'Armature|Armature|pm0887_00_00_ba10_waitA01|Base Layer'];
+    expect(clipRoles(layered.map((name) => clip(name))).idle.name).toBe(layered[1]);
   });
 
   it("loops a lone clip with an exporter's name as idle, and holds a lone clip of another name as a pose", () => {
@@ -66,67 +68,6 @@ describe('clip roles', () => {
     }
     for (const name of ['Impactrueno', 'Dancing']) expect(Object.keys(clipRoles([clip(name)]))).toEqual(['pose']);
     expect(Object.keys(clipRoles([clip('Impactrueno'), clip('Dancing')]))).toEqual([]);
-  });
-});
-
-/** A rig like the games': hips turned a quarter, legs straight down, arms held out in a T-pose. */
-function rig() {
-  const root = new Group();
-  const hips = new Bone();
-  hips.name = 'Hips';
-  hips.rotation.y = Math.PI / 2; // the hips' own x points along the model's z
-  root.add(hips);
-  const limb = (name, from, to) => {
-    const bone = new Bone();
-    bone.name = name;
-    bone.position.copy(from);
-    const end = new Bone();
-    end.name = `${name}End`;
-    end.position.copy(to);
-    bone.add(end);
-    hips.add(bone);
-    return bone;
-  };
-  // Positions are in the hips' space, whose z is the model's x.
-  return {
-    root,
-    lThigh: limb('LThigh', new Vector3(0, 0, -0.2), new Vector3(0, -1, 0)),
-    rThigh: limb('RThigh', new Vector3(0, 0, 0.2), new Vector3(0, -1, 0)),
-    lArm: limb('L_Arm', new Vector3(0, 1, -0.3), new Vector3(0, 0, -1)), // straight out to the model's -x
-    rArm: limb('R_Arm', new Vector3(0, 1, 0.3), new Vector3(0, 0, 1)),
-  };
-}
-
-const endOf = (bone) => {
-  bone.parent.updateMatrixWorld(true);
-  return bone.children[0].getWorldPosition(new Vector3()).sub(bone.getWorldPosition(new Vector3()));
-};
-
-describe('limb swings', () => {
-  it('finds thighs and arms, with opposite signs on each side and arms against legs', () => {
-    const { root, lThigh, rThigh, lArm, rArm } = rig();
-    const swings = limbSwings(root);
-    const sign = (bone) => swings.find((s) => s.bone === bone).sign;
-    expect(swings).toHaveLength(4);
-    expect([sign(lThigh), sign(rThigh), sign(lArm), sign(rArm)]).toEqual([1, -1, -1, 1]);
-  });
-
-  it('lowers arms held out in a T-pose and leaves legs alone', () => {
-    const { root, lThigh, lArm, rArm } = rig();
-    limbSwings(root);
-    expect(endOf(lArm).y).toBeLessThan(-0.8);
-    expect(endOf(rArm).y).toBeLessThan(-0.8);
-    expect(endOf(lThigh).y).toBeCloseTo(-1);
-  });
-
-  it("swings about the model's side-to-side axis, whatever way the parent bone faces", () => {
-    const { root, lThigh } = rig();
-    const swing = limbSwings(root).find((s) => s.bone === lThigh);
-    lThigh.quaternion.setFromAxisAngle(swing.axis, 0.5).multiply(swing.rest);
-    const end = endOf(lThigh);
-    expect(end.x).toBeCloseTo(0); // not sideways
-    expect(Math.abs(end.z)).toBeCloseTo(Math.sin(0.5));
-    expect(end.y).toBeCloseTo(-Math.cos(0.5));
   });
 });
 
@@ -186,6 +127,42 @@ describe('glTF species', () => {
     }
     expect(view.root.rotation.y).toBeCloseTo(1);
     expect(highest).toBeGreaterThan(0.05);
+  });
+
+  it('waddles and leans into its steps if it has nothing inside to animate', () => {
+    const view = createGltfSpecies(model(fakeGltf())).view({ scale: 0.05 });
+    const body = view.root.children[0];
+    let roll = 0;
+    for (let i = 0; i < 60; i++) {
+      view.update(1 / 60, { speed: 3, heading: 0 });
+      roll = Math.max(roll, Math.abs(body.rotation.z));
+    }
+    expect(roll).toBeGreaterThan(0.05);
+    expect(body.rotation.x).toBeLessThan(-0.05);
+  });
+
+  it("animates the games' skeleton when the model has no clips", () => {
+    const gltf = fakeGltf();
+    const thigh = new Bone();
+    thigh.name = 'LThigh_3';
+    thigh.position.set(0.3, 5, -1);
+    const shin = new Bone();
+    shin.name = 'LLeg_4';
+    shin.position.set(0, -1, 0);
+    thigh.add(shin);
+    gltf.scene.add(thigh);
+    const view = createGltfSpecies(model(gltf)).view({ scale: 0.05 });
+    const leg = view.root.getObjectByName('LThigh_3');
+    const rest = leg.quaternion.clone();
+    view.update(1 / 60, {});
+    expect(leg.quaternion.angleTo(rest)).toBeCloseTo(0);
+    let swing = 0;
+    for (let i = 0; i < 30; i++) {
+      view.update(1 / 60, { speed: 3, heading: 0 });
+      swing = Math.max(swing, leg.quaternion.angleTo(rest));
+    }
+    expect(swing).toBeGreaterThan(0.2);
+    expect(view.root.children[0].rotation.z).toBeCloseTo(0); // its legs walk; the body does not waddle
   });
 
   it('floats above the ground if it only flies', () => {

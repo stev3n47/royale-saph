@@ -1,13 +1,14 @@
 // Pokémon 3D API models in the scene (assets/pokemon3d.js), behind the same species interface as Cobblemon's
 // (engine/pokemonModels.js), so partners and wild Pokémon can show either set. Most of these models have no
-// animations and many no skeleton. Where a skeleton has the games' LThigh/RThigh and LArm/RArm bones, legs
-// and arms swing in code; everything else hops as it moves and breathes as it stands.
-import { AnimationMixer, Box3, Group, LoopOnce, Quaternion, Vector3 } from 'three';
+// animations: those with the games' skeletons are animated in code (engine/rigMotion.js), and those without
+// one move as a whole: they waddle, lean into their steps, look around, breathe and now and then hop.
+import { AnimationMixer, Box3, Group, LoopOnce, Vector3 } from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneScene } from 'three/addons/utils/SkeletonUtils.js';
 import { REQUEST_MS, limitConcurrency, withTimeout } from '../assets/cobblemon.js';
 import { pokemon3dRoster, pokemon3dUrl } from '../assets/pokemon3d.js';
+import { createRigMotion, wander } from './rigMotion.js';
 
 const MAX_REQUESTS = 6;
 const IDLE_SPEED = 0.25; // units per second
@@ -15,11 +16,13 @@ const WALK_REFERENCE = 2.6; // speed at which walk clips play at their own pace
 const TURN_RATE = 10; // radians per second
 const HOVER = 0.55; // world units above the ground for Pokémon that only fly
 const FAINT_SECONDS = 0.35;
+const STRIDE = 1.6; // distance covered in one walk cycle (two steps), in body heights
+const MAX_CYCLES = 2.5; // walk cycles per second, at most
 const DEG = Math.PI / 180;
 
 /** Clip roles by name: the games' own (pm0001_00_00_walk01_loop) and the uploaders' (001walk, bd_wait00). */
 const ROLES = {
-  idle: [/defaultwait\d*_loop/, /defaultidle/, /idle/, /idol/, /wait\d*(_loop)?$/, /^base layer$/],
+  idle: [/defaultwait\d*_loop/, /defaultidle/, /idle/, /idol/, /wait[a-z]?\d*(_loop)?$/, /^base layer$/],
   walk: [/walk\d*_loop/, /walk/],
   run: [/run\d*_loop/, /run/],
   faint: [/down\d*_start/, /(^|[^a-z])ko\d*$/, /faint/],
@@ -35,7 +38,8 @@ const GENERIC = /^(\w*action(\.\d+)?|animation|take \d+)$/;
  * frame as a `pose`.
  */
 export function clipRoles(clips) {
-  const names = clips.map((clip) => clip.name.toLowerCase().replace(/^.*\|/, ''));
+  // "Armature|pm0887_00_00_ba10_waitA01|Base Layer" -> "pm0887_00_00_ba10_waita01"
+  const names = clips.map((clip) => clip.name.toLowerCase().replace(/(.)\|base layer$/, '$1').replace(/^.*\|/, ''));
   const roles = {};
   for (const [role, patterns] of Object.entries(ROLES)) {
     for (const pattern of patterns) {
@@ -48,50 +52,6 @@ export function clipRoles(clips) {
   }
   if (clips.length === 1 && !Object.keys(roles).length) roles[GENERIC.test(names[0]) ? 'idle' : 'pose'] = clips[0];
   return roles;
-}
-
-const LIMB = /^(L|R)_?(Thigh|Leg|Arm)(?:_\d+)?$/;
-const ARM_DROP = 65 * DEG;
-
-/** Lowers an upper arm held out sideways, as in a T-pose, by turning it toward the ground. */
-function relaxArm(bone, toParent, toModel) {
-  const child = bone.children.find((node) => node.isBone);
-  if (!child) return;
-  const from = bone.getWorldPosition(new Vector3()).applyMatrix4(toModel);
-  const dir = child.getWorldPosition(new Vector3()).applyMatrix4(toModel).sub(from).normalize();
-  if (Math.abs(dir.y) > 0.45 || Math.abs(dir.x) < 0.6) return; // already down, or a front leg reaching forward
-  const axis = new Vector3().crossVectors(dir, new Vector3(0, -1, 0)).normalize().applyQuaternion(toParent);
-  bone.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis, ARM_DROP));
-  bone.updateMatrixWorld(true);
-}
-
-/**
- * Bones to swing in code: thighs (or legs, if there are no thighs) and arms, which are lowered first if they
- * are held out in a T-pose. Each swings about the model's side-to-side axis (x of `root`), whatever way its
- * own axes point, so `axis` is that axis in its parent's space.
- */
-export function limbSwings(root) {
-  root.updateWorldMatrix(true, true);
-  const toModel = root.matrixWorld.clone().invert();
-  const fromWorld = root.getWorldQuaternion(new Quaternion()).invert();
-  const found = { Thigh: [], Leg: [], Arm: [] };
-  root.traverse((node) => {
-    const match = node.isBone && LIMB.exec(node.name);
-    if (match) found[match[2]].push({ bone: node, left: match[1] === 'L' });
-  });
-  const legs = found.Thigh.length ? found.Thigh : found.Leg;
-  return [...legs.map((l) => ({ ...l, arm: false })), ...found.Arm.map((a) => ({ ...a, arm: true }))].map(({ bone, left, arm }) => {
-    // The parent's orientation in the model's frame, inverted: model directions to the parent's.
-    const toParent = bone.parent.getWorldQuaternion(new Quaternion()).premultiply(fromWorld).invert();
-    if (arm) relaxArm(bone, toParent, toModel);
-    return {
-      bone,
-      rest: bone.quaternion.clone(),
-      axis: new Vector3(1, 0, 0).applyQuaternion(toParent),
-      sign: (left ? 1 : -1) * (arm ? -1 : 1),
-      amplitude: arm ? 20 * DEG : 30 * DEG,
-    };
-  });
 }
 
 /**
@@ -164,7 +124,7 @@ export function createGltfSpecies(model) {
 
 function createGltfView(species, template, clips, roles, fit, { scale, seed = 1, yaw = 0 }) {
   const model = cloneScene(template);
-  const swings = clips.length ? [] : limbSwings(model); // clips own the bones they play
+  const motion = clips.length ? null : createRigMotion(model, { seed }); // clips own the bones they play
   model.position.copy(fit.offset);
   model.traverse((node) => {
     if (!node.isMesh) return;
@@ -175,7 +135,7 @@ function createGltfView(species, template, clips, roles, fit, { scale, seed = 1,
   const turn = new Group(); // glTF fronts face +z; the game's face -z
   turn.rotation.y = Math.PI;
   turn.add(model);
-  const body = new Group(); // hops, tips over and breathes about the feet
+  const body = new Group(); // hops, waddles, tips over and breathes about the feet
   const size = (scale * species.height) / fit.height;
   body.scale.setScalar(size);
   body.add(turn);
@@ -205,12 +165,16 @@ function createGltfView(species, template, clips, roles, fit, { scale, seed = 1,
   let smoothed = 0;
   let fainted = null; // seconds since faint(), or null
   let hopFor = 0; // seconds left of a cry's hop
-  const q = new Quaternion();
+  let gait = 0; // how far into its walk, eased: 0 standing, 1 walking
   const hover = species.meta?.mode === 'air' ? HOVER : 0;
+  const height = scale * species.height;
+  const whole = !mixer && !motion; // nothing to animate inside: the body moves as one piece
+  const waddle = whole || (mixer && !roles.walk) ? 7 * DEG : 0;
+  const bounce = { next: 3 + next() * 6, left: 0 }; // now and then, a whole body hops on the spot
 
   return {
     root,
-    height: scale * species.height,
+    height,
     cry() {
       hopFor = 0.3;
     },
@@ -242,17 +206,29 @@ function createGltfView(species, template, clips, roles, fit, { scale, seed = 1,
 
       // Code-driven motion for what the model's clips don't cover.
       const walking = moving && !roles.walk;
-      phase += walking ? smoothed * dt * 5 : 0;
-      const amount = walking ? Math.min(1, smoothed / WALK_REFERENCE) : 0;
-      for (const limb of swings) {
-        limb.bone.quaternion.copy(q.setFromAxisAngle(limb.axis, Math.sin(phase) * limb.sign * limb.amplitude * amount)).multiply(limb.rest);
-      }
+      gait += ((walking ? Math.min(1, smoothed / WALK_REFERENCE) : 0) - gait) * Math.min(1, dt * 8);
+      if (walking) phase += Math.min(MAX_CYCLES, smoothed / (STRIDE * height)) * 2 * Math.PI * dt;
+      motion?.update(dt, { time, phase, walk: gait, fly: hover > 0 });
+
+      const step = Math.abs(Math.sin(phase)); // 0 as a foot lands, 1 mid-step
+      const lift = step * gait * (motion?.legs ? 0.035 : whole ? 0.09 : 0.06);
       hopFor = Math.max(0, hopFor - dt);
-      const hop = (walking && !swings.length ? Math.abs(Math.sin(phase)) * 0.12 * amount : 0) + Math.sin((hopFor / 0.3) * Math.PI) * 0.15;
-      body.position.y = (hover ? hover + Math.sin(time * 2.2) * 0.06 : 0) + hop;
-      const still = !mixer && !moving && fainted === null;
-      body.scale.set(size, size * (still ? 1 + Math.sin(time * 2.4) * 0.015 : 1), size);
-      if (fainted !== null) {
+      bounce.next -= whole && !moving && fainted === null ? dt : 0;
+      if (bounce.next <= 0) {
+        bounce.left = 0.32;
+        bounce.next = 3 + next() * 6;
+      }
+      bounce.left = Math.max(0, bounce.left - dt);
+      const hops = Math.sin((hopFor / 0.3) * Math.PI) * 0.15 + Math.sin((bounce.left / 0.32) * Math.PI) * 0.07;
+      body.position.y = (hover ? hover + Math.sin(time * 2.2) * 0.06 : 0) + (lift + hops) * height;
+      // A whole body squashes as it lands and stretches mid-step, and breathes while it stands.
+      const stretch = whole ? (step - 0.5) * 0.08 * gait + Math.sin(time * 2.4) * 0.02 * (1 - gait) : 0;
+      body.scale.set(size * (1 - stretch / 2), size * (1 + stretch), size * (1 - stretch / 2));
+      if (fainted === null) {
+        body.rotation.z = Math.sin(phase) * waddle * gait;
+        body.rotation.x = whole ? -5 * DEG * gait : 0; // leans into its steps
+        body.rotation.y = whole ? wander(time, seed % 97) * 12 * DEG * (1 - gait) : 0; // looks around
+      } else {
         fainted += dt;
         if (!(mixer && roles.faint)) body.rotation.z = Math.min(1, fainted / FAINT_SECONDS) * (Math.PI / 2);
       }
