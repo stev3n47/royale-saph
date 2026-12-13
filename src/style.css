@@ -214,6 +214,13 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   object-position: center;
 }
 
+.portrait.full {
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 0.3rem 0;
+  box-sizing: border-box;
+}
+
 .select-actions {
   display: flex;
   gap: 1rem;

@@ -4,3 +4,4 @@ tools/assets/.cache/
 tools/assets/out/
 test-results/
 playwright-report/
+.cache/

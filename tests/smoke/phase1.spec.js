@@ -2,14 +2,16 @@ import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 // 404s for assets that are missing on purpose are expected: the whole pack in the default run when the
-// branch has none, one fixture file in the fixture run. The remote extras (Polyfork models, Effekseer's
-// sample effects, Cobblemon partners from GitLab, which throttles shared addresses such as CI runners)
-// have fallbacks, so an outage there must not fail CI; their reports are still checked below. Every other
-// console error fails.
-const EXPECTED_MISSING = /\/royale-saph\/(assets|__fixtures__)\//;
-const REMOTE_EXTRAS = /^https:\/\/(polyfork\.dev|raw\.githubusercontent\.com|gitlab\.com)\//;
+// branch has none, one fixture file in the fixture run, and the Cobblemon bundle's index when
+// `npm run cobblemon` has not been run. The remote extras (Polyfork models, Effekseer's sample effects,
+// Cobblemon models from GitLab, which throttles shared addresses such as CI runners) have fallbacks, so an
+// outage there must not fail CI; their reports are still checked below. Every other console error fails.
 // The default build serves public/assets/ as it is on this branch: absent until the asset pack lands.
 const HAS_PACK = existsSync(new URL('../../public/assets/manifest.json', import.meta.url));
+// Builds carry the Cobblemon bundle when it has been fetched: then every model must load from it.
+const HAS_BUNDLE = existsSync(new URL('../../.cache/cobblemon/site/index.json', import.meta.url));
+const EXPECTED_MISSING = HAS_BUNDLE ? /\/royale-saph\/(assets|__fixtures__)\// : /\/royale-saph\/(assets\/|__fixtures__\/|cobblemon\/index\.json)/;
+const REMOTE_EXTRAS = /^https:\/\/(polyfork\.dev|raw\.githubusercontent\.com|gitlab\.com)\//;
 
 /** Number of distinct colours in a square around the centre of a PNG screenshot. */
 async function centreColours(page, png, size = 64) {
@@ -62,6 +64,13 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
     expect(game.assetReport.manifest).toBe(HAS_PACK ? 'ok' : 'missing');
   }
 
+  // Trainers: Cobblemon's 3D models when they loaded, sprites otherwise; from the bundle, always 3D.
+  expect(game.cobblemon.source).toBe(HAS_BUNDLE ? 'bundle' : 'gitlab');
+  expect(['3d', 'sprites']).toContain(game.trainers.style);
+  if (HAS_BUNDLE) {
+    expect(game.trainers).toEqual({ style: '3d', kinds: ['trainer', 'trainertall', 'trainershort', 'trainertiny', 'red'] });
+    expect(game.cobblemon.pokemon).toBeGreaterThan(800);
+  }
   // Props: loaded or fallen back to sprites, never left hanging.
   expect(['ok', 'partial', 'failed']).toContain(game.props.status);
   // Effects: the pixelfx bakes for match start, and the vendored Effekseer runtime started.
@@ -69,10 +78,15 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   expect(game.vfx.pixelfx.failed).toEqual([]);
   await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.runtime), { timeout: 20_000 }).toBe('ok');
   await expect.poll(() => page.evaluate(() => window.__GAME__.vfx.effekseer.status), { timeout: 20_000 }).not.toBe('loading');
-  // Partner Pokémon: loaded or given up on, and if loaded, following their trainers.
+  // Pokémon: loaded or given up on, and if loaded, out with their trainers and wandering the island.
   await expect.poll(() => page.evaluate(() => window.__GAME__.partners.status), { timeout: 30_000 }).not.toBe('loading');
   if (await page.evaluate(() => window.__GAME__.partners.loaded > 0)) {
     await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(0);
+  }
+  if (HAS_BUNDLE) {
+    expect(await page.evaluate(() => window.__GAME__.partners.status)).toBe('ok');
+    await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(20);
+    expect(await page.evaluate(() => window.__GAME__.partners.wild)).toBeGreaterThan(10);
   }
   const partners = await page.evaluate(() => window.__GAME__.partners);
   // A dodge roll kicks up dust.

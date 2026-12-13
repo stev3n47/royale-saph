@@ -44,6 +44,22 @@ describe('Molang subset', () => {
     expect(run('q.is_on_ground + v.speed + 1')).toBe(1);
   });
 
+  it('reads the variables the caller sets, and converts angles', () => {
+    const ctx = { animTime: 0, lifeTime: 0, variables: { limb_swing: 3, limb_swing_amount: 0.5 } };
+    expect(run('v.limb_swing * variable.limb_swing_amount', ctx)).toBe(1.5);
+    expect(run('v.constructor + v.toString', ctx)).toBe(0); // only the caller's own
+    expect(run('math.r2d(math.pi)')).toBeCloseTo(180);
+    expect(run('math.d2r(90)')).toBeCloseTo(Math.PI / 2);
+    for (let i = 0; i < 50; i++) {
+      const r = run('math.random(-0.5, 2)');
+      expect(r).toBeGreaterThanOrEqual(-0.5);
+      expect(r).toBeLessThan(2);
+      expect([1, 2, 3]).toContain(run('math.random_integer(1, 3)'));
+    }
+    // Cobblemon's trainer walk: legs swing with distance walked.
+    expect(run('math.r2d(math.cos(v.limb_swing * 38.17) * v.limb_swing_amount * 1.4)', ctx)).toBeCloseTo((Math.cos(3 * 38.17 * (Math.PI / 180)) * 0.5 * 1.4 * 180) / Math.PI);
+  });
+
   it('rejects anything outside the subset instead of running it', () => {
     for (const bad of ['math.sin(90)*', 'alert(1)', 'constructor', 'math.sin(', '1;2', "'a'", 'a = 1', 'x[0]']) {
       expect(() => compileMolang(bad), bad).toThrow(/Molang/);

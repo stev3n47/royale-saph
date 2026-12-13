@@ -14,6 +14,7 @@ npm run preview            # serve the built site locally
 npm run lint               # ESLint
 npm test                   # unit tests (Vitest)
 npm run validate-manifest  # check public/assets/manifest.json against the schema
+npm run cobblemon          # fetch Cobblemon's models into .cache/cobblemon/ (see below; --force to rebuild)
 npm run test:smoke         # Playwright smoke test (run `npx playwright install chromium` once)
 ```
 
@@ -44,9 +45,19 @@ The game runs without any asset pack: everything missing is drawn procedurally. 
 - **Pixel effects** come from [pixelfx](https://github.com/patch-gg/pixelfx), installed from a pinned commit. Each effect is drawn by code, baked once into a sprite-sheet atlas in the browser and played as an upright quad at the same 32 texels per unit as the sprites. A dodge roll kicks up dust; the list of effects is in `src/engine/vfx/catalog.js`.
 - **Glow effects** use the [Effekseer](https://effekseer.github.io/) WebGL runtime 1.80.8, vendored in `public/vendor/effekseer/`. It loads in the background after a match starts and draws over the scene before tilt-shift and bloom. Its sample effects load from a pinned commit of EffekseerForWebGL. The low tier skips it.
 - **Trees, bushes and rocks** are low-poly models from [Polyfork](https://polyfork.dev/), loaded from its CDN within the same 5 s budget as the asset pack and drawn as instanced meshes. Without them, the tree tiles use sprites.
-- **Partner Pokémon** follow their trainer along the trainer's own path, as in HeartGold and SoulSilver. Your partner is the starter you picked; the other trainers get a seeded one. The models, textures and animations are [Cobblemon](https://gitlab.com/cable-mc/cobblemon-assets)'s Blockbench files for Bulbasaur, Charmander, Squirtle and Pikachu. They load in the background from GitLab's API at a pinned commit, up to 4 requests at a time and 20 s per species. Partners appear with a puff of smoke once their species arrives; a species that fails to load has no partner. `src/engine/bedrock/` turns the Bedrock geometry into one skinned mesh per partner and plays its animations, including the Molang expressions they use.
+`window.__GAME__.vfx` and `window.__GAME__.props` show what loaded. Every remote extra has a fallback, so the game also runs offline.
 
-`window.__GAME__.vfx`, `window.__GAME__.props` and `window.__GAME__.partners` show what loaded. Every remote extra has a fallback, so the game also runs offline.
+### Cobblemon trainers and Pokémon
+
+Trainers and Pokémon are 3D pixel-art models from [Cobblemon](https://gitlab.com/cable-mc/cobblemon-assets)'s asset repository, read at a pinned commit. `src/engine/bedrock/` turns Bedrock geometry into one skinned mesh per model, plays its animations (including the Molang expressions they use) and converts Blockbench projects (`.bbmodel`) to Bedrock files.
+
+- **Trainers** use Cobblemon's NPC trainer bodies (regular, tall, short and tiny) and their animations: a walk driven by distance covered, blinks, a Poké Ball throw when the partner comes out, and lose and win poses. Cobblemon's own trainer texture is a stand-in skin, so every trainer wears an original skin painted in the browser (`src/assets/trainerSkins.js`): 8 selectable trainers and a seeded look for each bot. Red uses Cobblemon's Red model and texture and turns up as a rival. Without the models, trainers fall back to sprites.
+- **Partner Pokémon** follow their trainer along the trainer's own path, as in HeartGold and SoulSilver. Your partner is the starter you picked; each bot gets a seeded one from the whole roster. A partner comes out of its trainer's Poké Ball once its model arrives, and faints when its trainer is beaten.
+- **Wild Pokémon** (36 on the high tier, 28 on medium, 18 on low) wander the island on open ground and run from trainers who come close. They are only scenery: the simulation knows nothing of them.
+
+`npm run cobblemon` builds a bundle of all 897 species and the trainers (about 62 MB) in `.cache/cobblemon/site/`: a blobless git fetch of only the files needed, checked and indexed by `scripts/fetch-cobblemon.mjs`. Vite serves it under `cobblemon/` in development and copies it into the build; CI and the Pages deploy fetch it and cache it by the pinned commit. Without the bundle (or with `VITE_COBBLEMON=0`), the game reads the trainers and the four starters from GitLab's API instead, which throttles bursts, so partners and wild Pokémon are then drawn from the starters only. Requests run up to 8 at a time from the bundle (4 from GitLab), 15 s each; whatever fails to arrive is left out.
+
+`window.__GAME__.cobblemon` shows the source (`bundle` or `gitlab`) and how many models it offers, `window.__GAME__.trainers` whether trainers are 3D, and `window.__GAME__.partners` what loaded in the current match and how many partners and wild Pokémon are out.
 
 ## Repository layout
 
@@ -55,9 +66,10 @@ The game runs without any asset pack: everything missing is drawn procedurally. 
 - `tools/assets/`: the asset pipeline.
 - `src/core/`, `src/gameplay/`: the fixed-step simulation. It never imports three.js.
 - `src/world/`: island generation (`mapGen.js`, plain data), its meshes (`mapBuild.js`) and 3D props (`props.js`).
-- `src/engine/`: renderer, camera, lighting, billboards and post-processing; `src/engine/vfx/` for effects; `partners.js` and `trail.js` for partner Pokémon, drawn with `src/engine/bedrock/` (Bedrock geometry, animation and Molang).
+- `src/engine/`: renderer, camera, lighting, billboards and post-processing; `src/engine/vfx/` for effects; `trainerModels.js` for 3D trainers; `pokemonModels.js`, `partners.js`, `trail.js` and `wildPokemon.js` for Pokémon. They are drawn with `src/engine/bedrock/` (Bedrock geometry, animation, Molang and the `.bbmodel` converter).
 - `public/vendor/`: third-party runtime files and their licences. Engine-owned, unlike `public/assets/`.
-- `src/assets/`: manifest loading, procedural placeholders, colour keying and the Cobblemon model loader (`cobblemon.js`).
+- `src/assets/`: manifest loading, procedural placeholders, colour keying, the Cobblemon model loader (`cobblemon.js`, `cobblemonCatalog.js`) and trainer skins (`trainerSkins.js`).
+- `scripts/`: build and check scripts, including `fetch-cobblemon.mjs`.
 - `src/ui/`, `src/input/`, `src/audio/`: menus and HUD, keyboard and touch, the cry stub.
 - `tests/unit/`, `tests/smoke/`, `tests/fixtures/`: Vitest, Playwright and test data.
 
@@ -70,7 +82,7 @@ Game art and audio from the asset pack are credited in `ASSETS_CREDITS.md`. The 
 - **pixelfx**, Copyright (c) 2026 Patch and Hugo Duprez, MIT License. Some of its effects adapt Sprite Fusion's pixel-art VFX (Copyright (c) 2026 Hugo Duprez, MIT) and Hollow Crown (Copyright (c) 2026 rehan-remade, MIT). See `public/vendor/pixelfx/`. The Patch Pixel font is not used.
 - **Effekseer for WebGL** 1.80.8 and its sample effects (`Light`, `ToonWater`, `ToonHit`, `Blow1`, `Cure1`, `Arrow1`), Copyright (c) 2011 Effekseer Project, MIT License. See `public/vendor/effekseer/LICENSE`.
 - **Polyfork** models, CC BY 4.0, loaded from polyfork.dev, not redistributed: [Broadleaf Oak](https://polyfork.dev/asset/broadleaf-oak-997c22), [Tall Pine Tree](https://polyfork.dev/asset/tall-pine-tree-ab4108), [Young Pine](https://polyfork.dev/asset/young-pine-0d7695), [Round Bush](https://polyfork.dev/asset/round-bush-cd2ac0) and [Large Boulder](https://polyfork.dev/asset/large-boulder-a29b99), by Polyfork. Terms: <https://polyfork.dev/licensing>.
-- **Cobblemon** models, textures and animations for Bulbasaur, Charmander, Squirtle and Pikachu, by the Cobblemon team, licensed under [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/). Source: <https://gitlab.com/cable-mc/cobblemon-assets>, commit `e8d71a5c`. They are loaded from GitLab, not redistributed, and converted to three.js meshes in the browser; otherwise they are unmodified, except that Bulbasaur's battle vines are hidden.
+- **Cobblemon** Pokémon models, textures and animations (897 species), and the trainer, tall trainer, short trainer, tiny trainer and Red models with their animations and Red's texture, by the Cobblemon team, licensed under [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/). Source: <https://gitlab.com/cable-mc/cobblemon-assets>, commit `e8d71a5c`. The deployed site serves copies of these files, with Cobblemon's licence, under `cobblemon/`; they are not committed to this repository. Changes: the trainer projects are converted from Blockbench to Bedrock format and keep only their generic animations; the trainers other than Red wear original skins instead of Cobblemon's texture; riding animations are left out; Bulbasaur's battle vines are hidden; models are converted to three.js meshes in the browser.
 - **three.js**, MIT License, and **Vite**, MIT License.
 
 ## Disclaimer

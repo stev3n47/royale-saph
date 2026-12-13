@@ -2,11 +2,12 @@
 import './style.css';
 import { Timer } from 'three';
 import { buildLibrary } from './assets/library.js';
-import { loadPartnerModels } from './assets/cobblemon.js';
+import { TRAINER_MODELS, openCobblemon } from './assets/cobblemon.js';
 import { loadAssets } from './assets/manifest.js';
 import { playCry } from './audio/cries.js';
 import { parseSeed } from './core/rng.js';
 import { createQualityController, createRenderer, initialTier, isCoarsePointer, pixelRatioFor } from './engine/renderer.js';
+import { createTrainerKinds } from './engine/trainerModels.js';
 import { createInput } from './input/input.js';
 import { createMatch } from './match.js';
 import { createHud } from './ui/hud.js';
@@ -36,7 +37,9 @@ const game = {
   selection: null,
   props: null, // { status: 'ok'|'partial'|'failed', loaded, failed }
   vfx: null, // { pixelfx: { baked, active, failed }, effekseer: { status, runtime, loaded, failed } }
-  partners: null, // { status: 'loading'|'ok'|'partial'|'failed', loaded, failed, skipped, active }
+  cobblemon: null, // { source: 'loading'|'bundle'|'gitlab', pokemon, trainers }: what Cobblemon models can load
+  trainers: null, // { style: '3d'|'sprites', kinds: [...] }
+  partners: null, // per match: { status: 'loading'|'ok'|'partial'|'failed', loaded, failed, skipped, active, wild }
 };
 window.__GAME__ = game;
 
@@ -47,26 +50,51 @@ let match = null;
 let quality = null;
 let lastAlpha = 1;
 
+// Cobblemon's models: the site's bundle, or GitLab. Trainers are part of the boot; Pokémon load per match.
+const cobblemon = openCobblemon();
+game.cobblemon = cobblemon.info;
+/** How long the select screen waits for trainer models before falling back to sprites. */
+const TRAINER_BUDGET_MS = 8000;
+
+async function loadTrainerKinds() {
+  const models = {};
+  const all = cobblemon.ready.then(() =>
+    Promise.allSettled(
+      Object.keys(TRAINER_MODELS).map((id) =>
+        cobblemon.trainer(id).then(
+          (model) => (models[id] = model),
+          (err) => console.warn(`[cobblemon] Trainer ${id} unavailable: ${err.message}`),
+        ),
+      ),
+    ),
+  );
+  await Promise.race([all, new Promise((resolve) => setTimeout(resolve, TRAINER_BUDGET_MS))]);
+  try {
+    // In TRAINER_MODELS order, whichever arrived first.
+    return createTrainerKinds(Object.fromEntries(Object.keys(TRAINER_MODELS).flatMap((id) => (models[id] ? [[id, models[id]]] : []))));
+  } catch (err) {
+    console.warn('[cobblemon] Trainer models could not be built; using sprites.', err);
+    return {};
+  }
+}
+
 const EMPTY_LOAD = { report: { manifest: 'missing', loaded: 0, fallbacks: [] }, manifest: null, rootUrl: '', trainers: [], env: {}, pokemon: [] };
-// The manifest and the 3D props load side by side, each inside the same 5 s budget.
+// The manifest, the 3D props and the trainer models load side by side, each inside its own budget.
 const assetsReady = Promise.all([
   loadAssets().catch((err) => {
     console.warn('[assets] Loader failed; using procedural art.', err);
     return EMPTY_LOAD;
   }),
   loadPropModels(),
-]).then(([loaded, props]) => {
-  library = buildLibrary(loaded);
+  loadTrainerKinds(),
+]).then(([loaded, props, trainerKinds]) => {
+  library = buildLibrary(loaded, { trainerKinds });
   library.props = props;
   game.assetReport = library.report;
   game.props = props.report;
+  game.trainers = { style: library.trainersAre3d ? '3d' : 'sprites', kinds: Object.keys(library.trainerKinds) };
   return library;
 });
-
-// Partner Pokémon models load in the background from the start; matches add them as they arrive.
-const partnerLoad = loadPartnerModels();
-game.partners = partnerLoad.report;
-game.partners.active = 0;
 
 function setState(state) {
   game.state = state;
@@ -126,7 +154,7 @@ function startMatch(trainerIndex, starterId) {
     input,
     viewport: viewport(),
     starterId,
-    partnerModels: partnerLoad.done,
+    cobblemon,
   });
   quality = createQualityController({
     tier: startTier.tier,
@@ -139,6 +167,7 @@ function startMatch(trainerIndex, starterId) {
     },
   });
   game.vfx = match.vfx.report;
+  game.partners = match.pokemon;
   if (debug) game.match = match; // ?debug=1 only: live access for inspection in the console
   hud.start(match.map);
   canvas.classList.add('active');
@@ -169,7 +198,6 @@ function quitToMenu() {
   match = null;
   delete game.match;
   quality = null;
-  game.partners.active = 0;
   game.alive = 0;
   setState('menu');
   menu.showMain();
@@ -212,7 +240,6 @@ renderer.setAnimationLoop((time) => {
   game.alive = match.sim.alive;
   game.tick = match.sim.tick;
   game.tier = match.tier;
-  game.partners.active = match.partners.report.active;
   game.drawCalls = renderer.info.render.calls;
   hud.update(
     {

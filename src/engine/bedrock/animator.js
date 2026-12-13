@@ -1,6 +1,7 @@
 // Plays Bedrock animations on an instantiated model. One looping base animation at a time, cross-faded
 // when it changes (idle -> walk), plus one-shots added on top (a blink). Bedrock animations are offsets
-// from the rest pose: rotations and positions add, scales multiply.
+// from the rest pose: rotations and positions add, scales multiply. `variables` feeds the Molang
+// variables an animation reads (v.limb_swing and the like); the caller keeps them up to date.
 import { finished, localTime, sampleChannel } from './animation.js';
 
 const DEG = Math.PI / 180;
@@ -13,9 +14,10 @@ export function createAnimator(instance, animations) {
   const { bones, byName, rest } = instance;
   const trackCache = new Map();
   const sample = [0, 0, 0];
-  const ctx = { animTime: 0, lifeTime: 0 };
+  const variables = {};
+  const ctx = { animTime: 0, lifeTime: 0, variables };
   const states = []; // base animations: { anim, tracks, time, weight, target, speed }
-  const overlays = []; // one-shots: { anim, tracks, time }
+  const overlays = []; // one-shots: { anim, tracks, time, hold }
   let lifeTime = 0;
   let current = null;
 
@@ -60,6 +62,7 @@ export function createAnimator(instance, animations) {
   }
 
   return {
+    variables,
     has: (name) => animations.has(name),
     get current() {
       return current;
@@ -77,11 +80,14 @@ export function createAnimator(instance, animations) {
       states.push({ anim: animations.get(name), tracks: tracks(name), time: 0, weight: first || fade <= 0 ? 1 : 0, target: 1, speed, fade });
       return true;
     },
-    /** Plays `name` once on top of the base animation. */
-    overlay(name) {
+    /** Plays `name` once on top of the base animation; with `hold`, keeps its last pose until clearOverlays(). */
+    overlay(name, { hold = false } = {}) {
       if (!animations.has(name)) return false;
-      overlays.push({ anim: animations.get(name), tracks: tracks(name), time: 0 });
+      overlays.push({ anim: animations.get(name), tracks: tracks(name), time: 0, hold });
       return true;
+    },
+    clearOverlays() {
+      overlays.length = 0;
     },
     update(dt) {
       lifeTime += dt;
@@ -103,8 +109,9 @@ export function createAnimator(instance, animations) {
       for (let i = overlays.length - 1; i >= 0; i--) {
         const overlay = overlays[i];
         overlay.time += dt;
-        if (finished(overlay.anim, overlay.time)) overlays.splice(i, 1);
-        else apply(overlay, 1);
+        if (!finished(overlay.anim, overlay.time)) apply(overlay, 1);
+        else if (overlay.hold) apply(overlay, 1); // time is past the end: the last pose
+        else overlays.splice(i, 1);
       }
     },
   };

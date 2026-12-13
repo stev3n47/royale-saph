@@ -198,6 +198,23 @@ describe('Bedrock animator', () => {
     expect(bone('head').scale.y).toBe(1);
   });
 
+  it('holds a one-shot’s last pose until told to let go', () => {
+    const { animator, bone } = setup();
+    animator.play('ground_idle');
+    animator.overlay('step', { hold: true });
+    animator.update(5);
+    expect(bone('body').rotation.x).toBeCloseTo((-9 * Math.PI) / 180);
+    animator.clearOverlays();
+    animator.update(0.1);
+    expect(bone('body').rotation.x).toBeCloseTo(0);
+  });
+
+  it('keeps counting time in a loop with no length, for Molang to read', () => {
+    const anim = parseAnimations({ animations: { 'animation.t.idle': { loop: true, bones: { body: { rotation: ['q.anim_time', 0, 0] } } } } }).get('idle');
+    expect(anim.length).toBe(0);
+    expect(localTime(anim, 5)).toBe(5);
+  });
+
   it('ignores animations it does not have and bones the model lacks', () => {
     const { animator } = setup();
     expect(animator.play('fly')).toBe(false);

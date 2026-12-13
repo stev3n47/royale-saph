@@ -1,9 +1,18 @@
 // A safe subset of Molang, the expression language in Bedrock animation files: numbers, + - * /,
-// unary minus, parentheses, query.anim_time / query.life_time and math.* functions. It is parsed into
+// unary minus, parentheses, query.anim_time / query.life_time, variables the game sets (variable.x or
+// v.x, such as Cobblemon's v.limb_swing) and math.* functions. It is parsed into
 // closures, never handed to eval or Function, so a model file can only ever compute a number.
 // Molang is case-insensitive, and its trigonometry works in degrees.
 
 const DEG = Math.PI / 180;
+
+// math.random jitters flames and hair; it only ever moves a model, so a fixed-seed stream is enough
+// (and keeps Math.random out of the game).
+let state = 0x9e3779b9;
+function random() {
+  state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+  return state / 4294967296;
+}
 
 const FUNCTIONS = {
   'math.sin': (x) => Math.sin(x * DEG),
@@ -26,6 +35,11 @@ const FUNCTIONS = {
   'math.mod': (a, b) => a % b,
   'math.clamp': (v, lo, hi) => Math.min(Math.max(v, lo), hi),
   'math.lerp': (a, b, t) => a + (b - a) * t,
+  // Cobblemon's additions: radians to degrees and back.
+  'math.r2d': (x) => x / DEG,
+  'math.d2r': (x) => x * DEG,
+  'math.random': (lo, hi) => lo + (hi - lo) * random(),
+  'math.random_integer': (lo, hi) => Math.round(lo) + Math.floor(random() * (Math.round(hi) - Math.round(lo) + 1)),
 };
 
 const CONSTANTS = { 'math.pi': Math.PI };
@@ -46,7 +60,7 @@ function tokenize(src) {
     match = re.exec(src);
     if (!match) throw new Error(`Molang: unexpected "${src.slice(start, start + 12)}"`);
     if (match[1] !== undefined) tokens.push({ type: 'num', value: Number(match[1]) });
-    else if (match[2] !== undefined) tokens.push({ type: 'id', value: match[2].toLowerCase().replace(/^q\./, 'query.') });
+    else if (match[2] !== undefined) tokens.push({ type: 'id', value: match[2].toLowerCase().replace(/^q\./, 'query.').replace(/^v\./, 'variable.') });
     else tokens.push({ type: 'op', value: match[3] });
   }
   return tokens;
@@ -97,8 +111,12 @@ function parse(tokens) {
         return () => value;
       }
       if (Object.hasOwn(QUERIES, name)) return QUERIES[name];
+      if (name.startsWith('variable.')) {
+        const key = name.slice('variable.'.length);
+        return (ctx) => (ctx.variables && Object.hasOwn(ctx.variables, key) ? ctx.variables[key] : 0);
+      }
       // Bedrock reads unknown queries and variables as 0.
-      if (/^(query|variable|v|temp|t|context|c)\./.test(name)) return () => 0;
+      if (/^(query|temp|t|context|c)\./.test(name)) return () => 0;
       throw new Error(`Molang: unknown name ${name}`);
     }
     throw new Error(`Molang: unexpected "${token.value}"`);
@@ -145,8 +163,9 @@ function parse(tokens) {
 }
 
 /**
- * Compiles a Molang value: a number stays a number, a string becomes (ctx) => number, where
- * ctx is { animTime, lifeTime } in seconds. Throws on anything outside the subset.
+ * Compiles a Molang value: a number stays a number, a string becomes (ctx) => number, where ctx is
+ * { animTime, lifeTime, variables } (times in seconds; variables by name, without the "v." prefix).
+ * Throws on anything outside the subset.
  */
 export function compileMolang(value) {
   if (typeof value === 'number') return value;

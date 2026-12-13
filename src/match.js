@@ -1,21 +1,26 @@
 // One match: island, simulation, bots, and everything that draws them.
 import { Scene, Vector3 } from 'three';
-import { STARTERS, assignAppearances } from './assets/library.js';
+import { assignAppearances } from './assets/library.js';
+import { choosePokemon, loadPartnerModels } from './assets/cobblemon.js';
 import { createFixedLoop } from './core/loop.js';
-import { createRng } from './core/rng.js';
 import { createActorViews } from './engine/actorViews.js';
 import { createFollowCamera } from './engine/camera.js';
 import { createLighting } from './engine/lighting.js';
 import { createPartners } from './engine/partners.js';
+import { createSpeciesCache } from './engine/pokemonModels.js';
 import { createPost } from './engine/post.js';
 import { TIERS } from './engine/renderer.js';
 import { createVfx } from './engine/vfx/vfx.js';
+import { WILD_COUNT, createWildPokemon } from './engine/wildPokemon.js';
 import { createBots, updateBots } from './gameplay/ai.js';
 import { applyPlayerInput } from './gameplay/player.js';
 import { createSim, drainEvents } from './gameplay/sim.js';
 import { generateMap } from './world/mapGen.js';
 import { buildWorld } from './world/mapBuild.js';
 import { createStormPreview } from './world/stormPreview.js';
+
+/** Seconds from a trainer's throw to its partner coming out: Cobblemon's send_out opens the ball at about 1 s. */
+const SEND_OUT_SECONDS = 1;
 
 /**
  * @param {object} options
@@ -28,9 +33,10 @@ import { createStormPreview } from './world/stormPreview.js';
  * @param {{ read(): { mx: number, my: number, roll: boolean } }} options.input
  * @param {{ width: number, height: number, pixelRatio: number }} options.viewport
  * @param {string} [options.starterId] - the player's partner; bots get theirs from the seed
- * @param {Promise<{ models: object }>} [options.partnerModels] - from loadPartnerModels().done
+ * @param {ReturnType<import('./assets/cobblemon.js').openCobblemon>} [options.cobblemon] - partner and wild Pokémon
  */
-export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, stormPreview, input, viewport, starterId, partnerModels }) {
+export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, stormPreview, input, viewport, starterId, cobblemon }) {
+  let disposed = false;
   const map = generateMap(seed);
   const sim = createSim({ map, seed });
   const bots = createBots(sim);
@@ -41,13 +47,36 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   storm.setVisible(stormPreview);
   const lighting = createLighting(scene, { shadowMapSize: TIERS[tier].shadowMapSize });
   const cam = createFollowCamera({ aspect: viewport.width / viewport.height });
-  const appearances = assignAppearances(library, sim.actors.length, playerTrainerIndex);
-  const actors = createActorViews(scene, sim.actors, appearances, { blobShadows: TIERS[tier].blobShadows });
+  const appearances = assignAppearances(library, sim.actors.length, playerTrainerIndex, seed);
   // The low tier skips Effekseer's download; pixelfx effects play on every tier.
   const vfx = createVfx({ renderer, scene, camera: cam.camera, effekseer: TIERS[tier].post });
-  const partnerRng = createRng(seed).fork('partners');
-  const partnerChoices = sim.actors.map((_, i) => (i === 0 && starterId ? starterId : partnerRng.pick(STARTERS).id));
-  const partners = createPartners(scene, { actors: sim.actors, choices: partnerChoices, rng: partnerRng, onAppear: (x, y) => vfx.play('poof', x, y) });
+  const actors = createActorViews(scene, sim.actors, appearances, {
+    blobShadows: TIERS[tier].blobShadows,
+    trainerKinds: library.trainerKinds,
+    onVanish: (x, y) => vfx.play('poof', x, y),
+  });
+
+  // Pokémon: the player's starter, a partner for every bot and wild ones, from whatever Cobblemon offers.
+  const species = createSpeciesCache();
+  const { partnerChoices, wildChoices } = choosePokemon(cobblemon?.roster() ?? [], { seed, count: sim.actors.length, starterId, wild: WILD_COUNT[tier] });
+  const partners = createPartners(scene, {
+    actors: sim.actors,
+    choices: partnerChoices,
+    species,
+    // The trainer throws its Poké Ball; the partner comes out as the ball opens.
+    onSendOut: (i) => (actors.sendOut(i) ? SEND_OUT_SECONDS : 0),
+    onAppear: (x, y) => vfx.play('poof', x, y),
+  });
+  const wild = createWildPokemon(scene, { map, actors: sim.actors, choices: wildChoices, seed, species });
+  const pokemon = loadPartnerModels(cobblemon ?? { species: () => Promise.reject(new Error('no Cobblemon source')) }, [...partnerChoices, ...wildChoices], {
+    onModel(model) {
+      if (disposed) return;
+      partners.add(model);
+      wild.add(model);
+    },
+  });
+  const report = pokemon.report;
+  Object.assign(report, { active: 0, wild: 0 });
 
   const loop = createFixedLoop({
     update(dt) {
@@ -61,13 +90,8 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   lighting.follow(sim.player.x, sim.player.y);
   vfx.play('dropIn', sim.player.x, sim.player.y);
   // Effekseer arrives a moment later; greet the player with its glow if the match has only just begun.
-  let disposed = false;
   vfx.ready.then(() => {
     if (!disposed && sim.tick < 8 * 60) vfx.play('aura', sim.player.x, sim.player.y);
-  });
-  // Partners pop in whenever their models arrive: at once if they already have.
-  partnerModels?.then(({ models }) => {
-    if (!disposed) partners.add(models);
   });
 
   let currentTier = tier;
@@ -97,6 +121,9 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     storm,
     vfx,
     partners,
+    wild,
+    /** { status, loaded, failed, skipped } of the Pokémon models, and how many partners and wild ones are out. */
+    pokemon: report,
     get tier() {
       return currentTier;
     },
@@ -115,7 +142,11 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       cam.follow(px, pz, dt);
       lighting.follow(cam.target.x, cam.target.z);
       actors.update(alpha, dt, cam.yaw, elapsed);
+      species.update(dt);
       partners.update(alpha, dt);
+      wild.update(dt);
+      report.active = partners.report.active;
+      report.wild = wild.report.active;
       world.update(elapsed);
       storm.update(elapsed);
       vfx.update(dt, cam.yaw);
@@ -138,6 +169,8 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       disposed = true;
       vfx.dispose();
       partners.dispose();
+      wild.dispose();
+      species.dispose();
       post?.dispose();
       actors.dispose();
       storm.dispose();

@@ -25,6 +25,11 @@ function trainerFallbackPortrait(trainer) {
 }
 
 function trainerPortrait(trainer) {
+  if (trainer.portrait) {
+    // A 3D trainer's front view, drawn whole.
+    trainer.portrait.className = 'portrait full';
+    return trainer.portrait;
+  }
   if (!trainer.portraitUrl) return trainerFallbackPortrait(trainer);
   const img = document.createElement('img');
   img.className = 'portrait';

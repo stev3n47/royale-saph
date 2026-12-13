@@ -63,7 +63,7 @@ export function parseAnimations(json, skipped = []) {
 
 /** Animation-local time for `t` seconds since it started: wraps when it loops, holds the end otherwise. */
 export function localTime(anim, t) {
-  if (anim.loop === true && anim.length > 0) return t % anim.length;
+  if (anim.loop === true) return anim.length > 0 ? t % anim.length : t; // no length: Molang reads the running time
   return Math.min(t, anim.length);
 }
 
