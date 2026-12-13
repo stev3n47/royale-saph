@@ -1,9 +1,10 @@
 // One match: island, simulation, bots, and everything that draws them.
-import { Scene, Vector3 } from 'three';
+import { Plane, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { assignAppearances } from './assets/library.js';
-import { choosePokemon, loadPartnerModels } from './assets/cobblemon.js';
+import { STARTER_MODELS, choosePokemon, loadPartnerModels } from './assets/cobblemon.js';
 import { STEP, createFixedLoop } from './core/loop.js';
 import { createActorViews } from './engine/actorViews.js';
+import { createBattleViews } from './engine/battleViews.js';
 import { createFollowCamera } from './engine/camera.js';
 import { createLighting } from './engine/lighting.js';
 import { createMotes } from './engine/motes.js';
@@ -15,14 +16,22 @@ import { TIERS } from './engine/renderer.js';
 import { createVfx } from './engine/vfx/vfx.js';
 import { WILD_COUNT, createWildPokemon } from './engine/wildPokemon.js';
 import { createBots, updateBots } from './gameplay/ai.js';
+import { partnerFor } from './gameplay/moves.js';
 import { applyPlayerInput } from './gameplay/player.js';
-import { createSim, drainEvents } from './gameplay/sim.js';
+import { ACTOR_COUNT, createSim, drainEvents } from './gameplay/sim.js';
 import { generateMap } from './world/mapGen.js';
 import { buildWorld } from './world/mapBuild.js';
 import { createStormView } from './world/stormView.js';
 
 /** Seconds from a trainer's throw to its partner coming out: Cobblemon's send_out opens the ball at about 1 s. */
 const SEND_OUT_SECONDS = 1;
+
+/** National Dex numbers by species id, from a source's roster; the starters when there is none. */
+export function dexBySpecies(roster) {
+  const out = new Map(Object.values(STARTER_MODELS).map((entry) => [entry.id, entry.dex]));
+  for (const entry of roster) if (entry.dex) out.set(entry.id, entry.dex);
+  return out;
+}
 
 /**
  * @param {object} options
@@ -32,7 +41,7 @@ const SEND_OUT_SECONDS = 1;
  * @param {number} options.playerTrainerIndex
  * @param {'high'|'med'|'low'} options.tier
  * @param {boolean} [options.storm] - false leaves the island safe for good (?storm=off)
- * @param {{ read(): { mx: number, my: number, roll: boolean, heal: boolean } }} options.input
+ * @param {{ read(): { mx: number, my: number, roll: boolean, heal: boolean, attack: boolean, aim: { x: number, y: number } | null } }} options.input
  * @param {{ width: number, height: number, pixelRatio: number }} options.viewport
  * @param {string} [options.starterId] - the player's partner; bots get theirs from the seed
  * @param {object} [options.pokemon] - where partner and wild Pokémon come from: openCobblemon() or openPokemon3d()
@@ -40,7 +49,12 @@ const SEND_OUT_SECONDS = 1;
 export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, storm: stormOn = true, input, viewport, starterId, pokemon: source }) {
   let disposed = false;
   const map = generateMap(seed);
-  const sim = createSim({ map, seed, storm: { enabled: stormOn } });
+  // Pokémon first: the player's starter, a partner for every bot and wild ones, from whatever the source
+  // offers. Each partner's types decide its trainer's move and how hard others' moves hit them.
+  const roster = source?.roster() ?? [];
+  const { partnerChoices, wildChoices } = choosePokemon(roster, { seed, count: ACTOR_COUNT, starterId, wild: WILD_COUNT[tier] });
+  const dex = dexBySpecies(roster);
+  const sim = createSim({ map, seed, storm: { enabled: stormOn }, partners: partnerChoices.map((id) => partnerFor(dex.get(id) ?? 0)) });
   const bots = createBots(sim);
 
   const scene = new Scene();
@@ -58,9 +72,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     onVanish: (x, y) => vfx.play('poof', x, y),
   });
 
-  // Pokémon: the player's starter, a partner for every bot and wild ones, from whatever the source offers.
   const species = createSpeciesCache({ build: source?.build });
-  const { partnerChoices, wildChoices } = choosePokemon(source?.roster() ?? [], { seed, count: sim.actors.length, starterId, wild: WILD_COUNT[tier] });
   const partners = createPartners(scene, {
     actors: sim.actors,
     choices: partnerChoices,
@@ -70,6 +82,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     onAppear: (x, y) => vfx.play('poof', x, y),
   });
   const wild = createWildPokemon(scene, { map, actors: sim.actors, choices: wildChoices, seed, species });
+  const battle = createBattleViews(scene, sim, { pixel: library.style !== 'game', camera: cam.camera, partners, actors, vfx, seed });
   const pokemon = loadPartnerModels(source ?? { species: () => Promise.reject(new Error('no Pokémon source')) }, [...partnerChoices, ...wildChoices], {
     onModel(model) {
       if (disposed) return;
@@ -85,29 +98,58 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   const lootReport = { rooms: map.rooms.length, items: sim.loot.length, left: sim.lootLeft, open: -1, bag: sim.player.bag, boost: 0 };
   /**
    * What the HUD tells of since it last asked, oldest first: { kind: 'pickup' | 'heal', item, amount },
-   * { kind: 'eliminated', id, name, place, you }, { kind: 'winner', id, name, you } or { kind: 'storm', stage,
-   * phase }.
+   * { kind: 'eliminated', id, name, place, you, cause, by, byName, byYou }, { kind: 'winner', id, name, you },
+   * { kind: 'storm', stage, phase }, { kind: 'hit', dealt, target, damage, effect, move, x, y } for hits you deal or
+   * take, and { kind: 'dodge', x, y } when you roll through a shot.
    */
   let notices = [];
-  /** How your match ended, once it has: { won, place, of, seconds }. */
+  /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName }. */
   let result = null;
   const nameOf = (id) => appearances[id]?.name ?? `Trainer ${id}`;
   function notice(e) {
-    const you = e.id === sim.player.id;
+    const player = sim.player;
+    const you = e.id === player.id;
     if (e.type === 'pickup' && you) notices.push({ kind: 'pickup', item: e.item });
     else if (e.type === 'heal' && you) notices.push({ kind: 'heal', item: e.item, amount: e.amount });
-    else if (e.type === 'eliminated') notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you });
-    else if (e.type === 'winner') notices.push({ kind: 'winner', id: e.id, name: nameOf(e.id), you });
+    else if (e.type === 'hit' && (you || e.by === player.id)) {
+      notices.push({ kind: 'hit', dealt: !you, target: e.id, damage: e.damage, effect: e.effect, move: e.move, x: e.x, y: e.y });
+    } else if (e.type === 'dodge' && you) notices.push({ kind: 'dodge', x: e.x, y: e.y });
+    else if (e.type === 'eliminated') {
+      const by = e.by >= 0 ? { by: e.by, byName: nameOf(e.by), byYou: e.by === player.id } : { by: -1, byName: null, byYou: false };
+      notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you, cause: e.cause, ...by });
+    } else if (e.type === 'winner') notices.push({ kind: 'winner', id: e.id, name: nameOf(e.id), you });
     else if (e.type === 'storm') notices.push({ kind: 'storm', stage: e.stage, phase: e.phase });
     if (you && !result && (e.type === 'eliminated' || e.type === 'winner')) {
       const won = e.type === 'winner';
-      result = { won, place: won ? 1 : e.place, of: sim.actors.length, seconds: sim.tick * STEP };
+      result = {
+        won,
+        place: won ? 1 : e.place,
+        of: sim.actors.length,
+        seconds: sim.tick * STEP,
+        kos: player.kos,
+        cause: won ? null : e.cause,
+        byName: !won && e.by >= 0 ? nameOf(e.by) : null,
+      };
     }
+  }
+
+  // The mouse aims at a point on the ground.
+  const raycaster = new Raycaster();
+  const ground = new Plane(new Vector3(0, 1, 0), 0);
+  const pointer = new Vector2();
+  const aimPoint = new Vector3();
+  function aimAt(screen) {
+    pointer.set(screen.x, screen.y);
+    raycaster.setFromCamera(pointer, cam.camera);
+    if (!raycaster.ray.intersectPlane(ground, aimPoint)) return null;
+    return { x: aimPoint.x - sim.player.x, y: aimPoint.z - sim.player.y };
   }
 
   const loop = createFixedLoop({
     update(dt) {
-      applyPlayerInput(sim.player, input.read());
+      const read = input.read();
+      const aim = read.attack && read.aim ? aimAt(read.aim) : null;
+      applyPlayerInput(sim.player, { ...read, aimX: aim?.x ?? 0, aimY: aim?.y ?? 0 });
       updateBots(sim, bots, dt);
       sim.step(dt);
     },
@@ -126,6 +168,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   let post = null;
   let elapsed = 0;
   const focusPoint = new Vector3();
+  const projected = new Vector3();
   const focus = { x: 0, z: 0 };
 
   function setTier(name) {
@@ -150,6 +193,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     vfx,
     partners,
     wild,
+    battle,
     /** { status, loaded, failed, skipped } of the Pokémon models, and how many partners and wild ones are out. */
     pokemon: report,
     get tier() {
@@ -162,6 +206,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       if (sim.events.length) {
         const events = drainEvents(sim);
         vfx.handle(events);
+        battle.handle(events);
         loot.handle(events, world.openness);
         for (const e of events) notice(e);
       }
@@ -178,6 +223,12 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       const out = notices;
       notices = [];
       return out;
+    },
+    /** Where sim point (x, y), `height` units up, is on screen in CSS pixels: { x, y }, or null if behind. */
+    project(x, y, height = 0) {
+      projected.set(x, height, y).project(cam.camera);
+      if (projected.z > 1) return null;
+      return { x: ((projected.x + 1) / 2) * size.width, y: ((1 - projected.y) / 2) * size.height };
     },
     render(dt, alpha) {
       elapsed += dt;
@@ -200,6 +251,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       lootReport.open = world.rooms.open;
       lootReport.boost = sim.player.boostTime;
       storm.update(elapsed);
+      battle.update(dt, alpha);
       motes.update(elapsed, cam.target.x, cam.target.z, size.pixelRatio);
       vfx.update(dt, cam.yaw);
       renderer.info.reset();
@@ -220,6 +272,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     dispose() {
       disposed = true;
       vfx.dispose();
+      battle.dispose();
       loot.dispose();
       partners.dispose();
       wild.dispose();

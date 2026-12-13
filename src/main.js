@@ -161,6 +161,7 @@ window.addEventListener('resize', applyViewport);
 const hud = createHud(ui, {
   debug,
   mobile,
+  attackButton: input.attackButton,
   onPause: () => pause(),
   onResume: () => resume(),
   onQuit: () => quitToMenu(),
@@ -301,6 +302,7 @@ function endMatch() {
   game.hp = 0;
   game.storm = null;
   game.result = null;
+  game.battle = null;
 }
 
 function quitToMenu() {
@@ -358,6 +360,7 @@ renderer.setAnimationLoop((time) => {
   const { player, storm } = match.sim;
   game.hp = Math.ceil(player.hp);
   game.storm = { enabled: storm.enabled, phase: storm.phase, stage: storm.stage, timeLeft: storm.timeLeft, x: storm.x, y: storm.y, radius: storm.radius };
+  game.battle = { move: player.move, types: player.types, kos: player.kos, shots: match.sim.shots.length };
   hud.update(
     {
       actors: match.sim.actors,
@@ -372,6 +375,7 @@ renderer.setAnimationLoop((time) => {
       player,
       lootByRoom: match.sim.lootByRoom,
       notices: match.takeNotices(),
+      project: match.project,
     },
     running ? dt : 0,
   );

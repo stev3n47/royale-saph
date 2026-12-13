@@ -40,6 +40,25 @@ export const PIXEL_EFFECTS = {
 /** Baked when a match starts, so the first roll or pickup doesn't stall a frame. */
 export const PREBAKED = ['rollDust', 'dropIn', 'pickup'];
 
+/** Seven shades of `hex`, from near black to white, as pixelfx's hit spark wants its palette. */
+export function shades(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const mix = (to, k) => `#${rgb.map((c) => Math.round(c + (to - c) * k).toString(16).padStart(2, '0')).join('')}`;
+  return [mix(0, 0.72), mix(0, 0.4), mix(0, 0), mix(255, 0.28), mix(255, 0.52), mix(255, 0.76), '#ffffff'];
+}
+
+/**
+ * The pixel effect called `name`: one of PIXEL_EFFECTS, or 'hit:<type>', a hit spark in a type's colour
+ * (`colours` maps each type to its colour), baked the first time a move of that type lands. Null if unknown.
+ */
+export function pixelEffect(name, colours = {}) {
+  if (name in PIXEL_EFFECTS) return PIXEL_EFFECTS[name];
+  const type = name.startsWith('hit:') ? name.slice(4) : null;
+  if (!type || !colours[type]) return null;
+  return { mod: hitSpark, options: { seed: 9, palette: shades(colours[type]), height: 16 }, fps: 20 };
+}
+
 /** EffekseerForWebGL's sample effects (MIT), at a pinned commit so they can't change under us. */
 export const EFFEKSEER_BASE =
   'https://raw.githubusercontent.com/effekseer/EffekseerForWebGL/accb827e32e60d3986fe9924237ebe81d98b55f0/tests/Resources/';

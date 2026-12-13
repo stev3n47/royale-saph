@@ -1,5 +1,6 @@
-// Keyboard (WASD / arrows, Space = roll, Q or H = potion, Esc = pause) and touch (virtual joystick, roll
-// and potion buttons, shown on coarse-pointer devices).
+// Keyboard (WASD / arrows, Space = roll, J or K = your partner's move, Q or H = potion, Esc = pause), the
+// mouse (hold the left button on the game to use the move toward the pointer) and touch (virtual joystick,
+// move, roll and potion buttons, shown on coarse-pointer devices).
 
 const MOVE_KEYS = {
   KeyW: 'up', ArrowUp: 'up',
@@ -8,6 +9,7 @@ const MOVE_KEYS = {
   KeyD: 'right', ArrowRight: 'right',
 };
 const DEAD_ZONE = 0.12;
+const ATTACK_KEYS = new Set(['KeyJ', 'KeyK']);
 
 export function createInput({ mobile = false, root = document.body } = {}) {
   const held = new Set();
@@ -15,6 +17,10 @@ export function createInput({ mobile = false, root = document.body } = {}) {
   const joystick = { x: 0, y: 0, pointer: null };
   let rollQueued = false;
   let healQueued = false;
+  let attackQueued = false; // a press, kept until a read even if released before it
+  let attackKeys = 0; // attack keys held
+  let attackTouch = false;
+  const mouse = { held: false, queued: false, x: 0, y: 0 }; // x, y: where the pointer is, -1 to 1 across the view
   let active = false;
 
   const emit = (name) => handlers[name].forEach((fn) => fn());
@@ -33,12 +39,43 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       event.preventDefault();
     } else if (event.code === 'KeyQ' || event.code === 'KeyH') {
       if (!event.repeat) healQueued = true;
+    } else if (ATTACK_KEYS.has(event.code)) {
+      if (!event.repeat) {
+        attackQueued = true;
+        attackKeys++;
+      }
+      event.preventDefault();
     }
   });
   window.addEventListener('keyup', (event) => {
     if (event.code in MOVE_KEYS) held.delete(MOVE_KEYS[event.code]);
+    else if (ATTACK_KEYS.has(event.code)) attackKeys = Math.max(0, attackKeys - 1);
   });
-  window.addEventListener('blur', () => held.clear());
+  const releaseAll = () => {
+    held.clear();
+    attackKeys = 0;
+    attackTouch = false;
+    mouse.held = false;
+  };
+  window.addEventListener('blur', releaseAll);
+
+  // The mouse aims: hold the left button on the game itself (not on a button over it).
+  const pointAt = (event) => {
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -((event.clientY / window.innerHeight) * 2 - 1);
+  };
+  window.addEventListener('pointerdown', (event) => {
+    if (!active || event.pointerType !== 'mouse' || event.button !== 0 || event.target?.tagName !== 'CANVAS') return;
+    pointAt(event);
+    mouse.held = true;
+    mouse.queued = true;
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse') pointAt(event);
+  });
+  window.addEventListener('pointerup', (event) => {
+    if (event.pointerType === 'mouse' && event.button === 0) mouse.held = false;
+  });
 
   let touchRoot = null;
   if (mobile) {
@@ -47,6 +84,7 @@ export function createInput({ mobile = false, root = document.body } = {}) {
     touchRoot.hidden = true;
     touchRoot.innerHTML = `
       <div class="joystick" aria-hidden="true"><div class="joystick-knob"></div></div>
+      <button class="attack-button" type="button" aria-label="Use your partner's move"><span class="attack-name">MOVE</span><i class="attack-cooldown" aria-hidden="true"></i></button>
       <button class="roll-button" type="button" aria-label="Dodge roll">ROLL</button>
       <button class="heal-button" type="button" aria-label="Use a potion">HEAL</button>`;
     root.append(touchRoot);
@@ -90,6 +128,14 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       event.preventDefault();
       healQueued = true;
     });
+    const attackButton = touchRoot.querySelector('.attack-button');
+    attackButton.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      attackButton.setPointerCapture?.(event.pointerId);
+      attackQueued = true;
+      attackTouch = true;
+    });
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) attackButton.addEventListener(name, () => (attackTouch = false));
   }
 
   return {
@@ -99,12 +145,20 @@ export function createInput({ mobile = false, root = document.body } = {}) {
     /** Turns gameplay keys on or off; Esc always works. */
     setActive(on) {
       active = on;
-      held.clear();
+      releaseAll();
       rollQueued = false;
       healQueued = false;
+      attackQueued = false;
+      mouse.queued = false;
       if (touchRoot) touchRoot.hidden = !on;
     },
-    /** One snapshot per simulation step. A roll or potion press is consumed by the first read. */
+    /** The touch move button, for the HUD to label with your partner's move; null without touch controls. */
+    attackButton: touchRoot?.querySelector('.attack-button') ?? null,
+    /**
+     * One snapshot per simulation step. A roll, potion or move press is consumed by the first read; a held move
+     * key, button or mouse button asks for the move every step. `aim` is where the mouse points, -1 to 1 across
+     * the view (y up), when the mouse asked for the move; null when the move should aim itself.
+     */
     read() {
       let mx = 0;
       let my = 0;
@@ -123,9 +177,14 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       }
       const roll = active && rollQueued;
       const heal = active && healQueued;
+      const byMouse = mouse.held || mouse.queued;
+      const attack = active && (attackQueued || attackKeys > 0 || attackTouch || byMouse);
+      const aim = attack && byMouse && !(attackQueued || attackKeys > 0 || attackTouch) ? { x: mouse.x, y: mouse.y } : null;
       rollQueued = false;
       healQueued = false;
-      return { mx, my, roll, heal };
+      attackQueued = false;
+      mouse.queued = false;
+      return { mx, my, roll, heal, attack, aim };
     },
   };
 }

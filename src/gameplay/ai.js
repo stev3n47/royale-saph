@@ -4,11 +4,18 @@
 // still holds loot: up to its door, through the doorway, from item to item, and
 // out again. Each bot notices a new storm circle after a while of its own (some
 // are careless) and heads inside it, at once if the storm hurts; hurt bots drink
-// potions. THREE-free and deterministic for a given seed.
+// potions. A bot that sees a rival in its sight, or is hit, battles: it keeps to
+// its move's range, circles, aims ahead of a moving rival, rolls out of the way
+// of shots, and backs off when hurt with nothing to heal. The storm comes first:
+// a bot heading for safety fights only on the way. THREE-free and deterministic
+// for a given seed.
+import { STEP } from '../core/loop.js';
 import { roomAt, tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
+import { clearShot, findTarget } from './battle.js';
 import { overlapsSolid } from './collision.js';
 import { POTIONS } from './items.js';
+import { MOVES } from './moves.js';
 import { ACTOR_RADIUS } from './sim.js';
 import { inStorm, safeCircle } from './storm.js';
 
@@ -26,6 +33,18 @@ const HEAL_BELOW = 55; // health under which a bot drinks a potion
 const CARELESS = 0.35; // of bots, the share slow to notice the storm
 const SAFE_MARGIN = 0.85; // of the safe circle's radius, where a bot that has noticed it keeps to
 const SAFE_REACH = 0.7; // of the safe circle's radius, how far from its centre a bot heads for
+const SCAN_EVERY = 0.25; // seconds between a bot's looks around for rivals
+const SIGHT = [6, 11]; // how far a bot notices a rival, from the least eager to the most
+const STICK = 1.35; // times its sight, how far a rival can get before a bot lets them go
+const GRUDGE = 3; // seconds a bot goes after whoever hit it, seen or not
+const DODGE_RANGE = 2.8; // how close a shot comes before a bot may roll out of its way
+const STRAFE = 0.75; // how hard a bot circles its rival, against closing in or backing off
+const BLIND = 2; // seconds a bot keeps after a rival it can't see before giving up
+const CLOSE = 3.5; // how near a rival has to come before a timid bot battles
+const PEACE = 2.5; // before the first circle starts to close, how near a rival has to come for any battle
+const CHASE = 3; // seconds a bot follows a rival out of its move's reach before letting them go
+const TIMID = 0.3; // of bots, the share that never start a battle at a distance
+const BOLD_AFTER = 300; // seconds into a match without the storm by which bots are at their boldest
 
 /** True if the room still holds an item nobody has picked up. */
 const hasLoot = (sim, room) => sim.lootByRoom[room.id].some((item) => item.takenBy < 0);
@@ -144,6 +163,46 @@ function pickWaypoint(sim, actor, brain, rng) {
   brain.wpY = actor.y;
 }
 
+/**
+ * Writes a move toward (ux, uy), a unit vector, into the actor's intent: the first direction near it whose
+ * look-ahead is clear, pushed away from actors close by. Returns false when every direction is blocked.
+ */
+function steer(sim, a, brain, ux, uy) {
+  let sx = 0;
+  let sy = 0;
+  let found = false;
+  for (const angle of ANGLES) {
+    const s = angle * brain.side;
+    const c = Math.cos(s);
+    const n = Math.sin(s);
+    sx = ux * c - uy * n;
+    sy = ux * n + uy * c;
+    if (clearAhead(sim.map, a.x, a.y, sx, sy)) {
+      found = true;
+      break;
+    }
+  }
+  if (!found) return false;
+  nearby.length = 0;
+  sim.grid.query(a.x - SEPARATION_RANGE, a.y - SEPARATION_RANGE, a.x + SEPARATION_RANGE, a.y + SEPARATION_RANGE, 'dynamic', nearby);
+  for (const entry of nearby) {
+    const other = entry.data;
+    if (other === a || !other.alive) continue;
+    const ox = a.x - other.x;
+    const oy = a.y - other.y;
+    const d = Math.hypot(ox, oy);
+    if (d > 1e-6 && d < SEPARATION_RANGE) {
+      const w = (SEPARATION_RANGE - d) / SEPARATION_RANGE;
+      sx += (ox / d) * w * 0.8;
+      sy += (oy / d) * w * 0.8;
+    }
+  }
+  const len = Math.hypot(sx, sy) || 1;
+  a.intent.mx = (sx / len) * brain.speed;
+  a.intent.my = (sy / len) * brain.speed;
+  return true;
+}
+
 function unstick(sim, actor, brain, rng) {
   brain.side = -brain.side;
   for (let i = 0; i < 12; i++) {
@@ -162,8 +221,9 @@ function unstick(sim, actor, brain, rng) {
 
 export function createBots(sim) {
   const rng = sim.rng.fork('ai');
-  // Reaction times from a stream of their own, so the rest of the bots' choices draw as before.
+  // Reaction times and battle habits from streams of their own, so the rest of the bots' choices draw as before.
   const stormRng = rng.fork('storm');
+  const battleRng = rng.fork('battle');
   const brains = new Map();
   for (const actor of sim.actors) {
     if (actor.kind !== 'bot') continue;
@@ -185,9 +245,27 @@ export function createBots(sim) {
       aware: false, // knows where the next circle is
       fleeing: false, // heading inside it
     };
+    // In battle: how eager and how good a bot is.
+    const eager = battleRng.next();
+    const skill = battleRng.range(0.25, 1);
+    Object.assign(brain, {
+      sight: SIGHT[0] + (SIGHT[1] - SIGHT[0]) * eager,
+      timid: eager < TIMID,
+      skill,
+      keep: battleRng.range(0.5, 0.8), // of its move's range, how far from a rival it likes to stand
+      retreatBelow: 22 + (1 - eager) * 30, // health under which it backs off, with nothing to heal
+      foe: -1, // the rival it is battling, by id
+      scanIn: battleRng.range(0, SCAN_EVERY),
+      fireIn: 0, // seconds before it first uses its move on a new rival
+      strafe: battleRng.chance(0.5) ? 1 : -1,
+      strafeIn: battleRng.range(0.6, 1.6),
+      seenShot: -1, // the last shot it decided about rolling away from
+      blindFor: 0, // seconds it hasn't seen its rival
+      chaseFor: 0, // seconds its rival has been out of its move's reach
+    });
     brains.set(actor.id, brain);
   }
-  return { rng, brains };
+  return { rng, battleRng, brains };
 }
 
 const nearby = [];
@@ -219,9 +297,116 @@ function watchStorm(sim, a, brain, dt) {
   return start;
 }
 
+const hasPotion = (a) => POTIONS.some((id) => a.bag[id] > 0);
+
+/**
+ * A shot about to hit the bot that it decides to roll away from, as a direction to roll, or null. Each shot
+ * is weighed once; the better the bot, the likelier it rolls.
+ */
+function dodge(sim, a, brain, rng) {
+  if (a.rollCooldown > 0 || a.rollTime > 0) return null;
+  for (const shot of sim.shots) {
+    if (shot.owner === a.id || shot.id <= brain.seenShot) continue;
+    const rx = a.x - shot.x;
+    const ry = a.y - shot.y;
+    const along = rx * shot.dx + ry * shot.dy;
+    if (along <= 0 || along > DODGE_RANGE) continue;
+    const across = rx * shot.dy - ry * shot.dx;
+    if (Math.abs(across) > MOVES[shot.move].radius + 0.5) continue;
+    brain.seenShot = shot.id;
+    if (!rng.chance(brain.skill * 0.5)) continue;
+    // Out of its path, to whichever side the bot already stands.
+    const side = across >= 0 ? 1 : -1;
+    return { x: shot.dy * side, y: -shot.dx * side };
+  }
+  return null;
+}
+
+/**
+ * How far a bot looks for a battle now: little while the first circle is still far off, its full sight once
+ * the storm has closed a few times (or some minutes in, without a storm). A timid bot only battles up close.
+ */
+function sightNow(sim, brain) {
+  const p = progress(sim);
+  if (p === 0) return PEACE;
+  if (brain.timid) return CLOSE;
+  return Math.max(CLOSE, brain.sight * (0.4 + 0.6 * p));
+}
+
+/** How far the match has come, 0 to 1: 0 until the first circle starts to close, 1 from the third on. */
+function progress(sim) {
+  const storm = sim.storm;
+  if (!storm.enabled) return Math.min(1, (sim.tick * STEP) / BOLD_AFTER);
+  return Math.min(1, (storm.phase + (storm.stage === 'wait' ? 0 : 0.5)) / 3);
+}
+
+/**
+ * Battles: finds a rival, uses the move on them, and says where to go, as a direction, or null when the bot
+ * isn't battling or the storm sends it elsewhere.
+ */
+function battle(sim, a, brain, rng, dt) {
+  const move = MOVES[a.move];
+  let foe = brain.foe >= 0 ? sim.actors[brain.foe] : null;
+  if (foe && (!foe.alive || Math.hypot(foe.x - a.x, foe.y - a.y) > brain.sight * STICK)) foe = null;
+  const hitBy = a.lastHitBy >= 0 && (sim.tick - a.lastHitTick) * STEP < GRUDGE ? sim.actors[a.lastHitBy] : null;
+  const fresh = !foe;
+  if (hitBy?.alive) foe = hitBy;
+  brain.scanIn -= dt;
+  if (!foe && brain.scanIn <= 0) {
+    brain.scanIn = SCAN_EVERY;
+    foe = findTarget(sim, a, sightNow(sim, brain));
+  }
+  if (foe && (fresh || foe.id !== brain.foe)) brain.fireIn = rng.range(0.15, 0.45) * (1.6 - brain.skill);
+  brain.foe = foe ? foe.id : -1;
+  if (!foe || sim.winner >= 0) return null;
+
+  const dx = foe.x - a.x;
+  const dy = foe.y - a.y;
+  const d = Math.hypot(dx, dy) || 1e-6;
+  const ux = dx / d;
+  const uy = dy / d;
+  const sees = clearShot(sim.map, a.x, a.y, foe.x, foe.y);
+  brain.blindFor = sees ? 0 : brain.blindFor + dt;
+  brain.chaseFor = d > move.range ? brain.chaseFor + dt : 0;
+  if ((brain.blindFor > BLIND || brain.chaseFor > CHASE) && foe !== hitBy) {
+    brain.foe = -1;
+    brain.blindFor = 0;
+    brain.chaseFor = 0;
+    return null;
+  }
+  brain.fireIn -= dt;
+  if (sees && brain.fireIn <= 0 && a.attackCooldown <= 0 && d <= move.range * (move.melee ? 1 : 0.95)) {
+    // Ahead of where the rival is going, by how long the shot takes, as far as the bot's skill goes.
+    const lead = (d / move.speed) * brain.skill;
+    const ax = dx + foe.vx * lead;
+    const ay = dy + foe.vy * lead;
+    const miss = (1 - brain.skill) * 0.3 * rng.range(-1, 1);
+    a.intent.attack = true;
+    a.intent.aimX = ax * Math.cos(miss) - ay * Math.sin(miss);
+    a.intent.aimY = ax * Math.sin(miss) + ay * Math.cos(miss);
+  }
+  const roll = dodge(sim, a, brain, rng);
+  if (roll) {
+    a.intent.roll = true;
+    return roll;
+  }
+  if (brain.fleeing) return null;
+  // Hurt with nothing to heal: away, still shooting back. Early on, bots have more to lose.
+  if (a.hp < brain.retreatBelow + 25 * (1 - progress(sim)) && !hasPotion(a)) return { x: -ux, y: -uy };
+  brain.strafeIn -= dt;
+  if (brain.strafeIn <= 0) {
+    brain.strafe = -brain.strafe;
+    brain.strafeIn = rng.range(0.6, 1.6);
+  }
+  // Closer when it can't see the rival or is out of reach, back when too close, circling all the while.
+  const want = move.melee ? 1.1 : move.range * brain.keep;
+  const radial = sees ? Math.max(-1, Math.min(1, (d - want) / 1.5)) : 1;
+  const strafe = sees ? STRAFE * brain.strafe : 0;
+  return { x: ux * radial - uy * strafe, y: uy * radial + ux * strafe };
+}
+
 /** Writes each bot's intent for the next simulation step. */
 export function updateBots(sim, bots, dt) {
-  const { map, grid } = sim;
   const { rng } = bots;
   for (const a of sim.actors) {
     if (a.kind !== 'bot' || !a.alive) continue;
@@ -229,8 +414,25 @@ export function updateBots(sim, bots, dt) {
     const intent = a.intent;
     intent.mx = 0;
     intent.my = 0;
-    if (a.hp < HEAL_BELOW && POTIONS.some((id) => a.bag[id] > 0)) intent.heal = true;
+    intent.aimX = 0;
+    intent.aimY = 0;
+    if (a.hp < HEAL_BELOW && hasPotion(a)) intent.heal = true;
     if (watchStorm(sim, a, brain, dt)) pickWaypoint(sim, a, brain, rng);
+
+    const fight = battle(sim, a, brain, bots.battleRng, dt);
+    if (fight) {
+      brain.fighting = true;
+      brain.pause = 0;
+      brain.escape = 0;
+      const len = Math.hypot(fight.x, fight.y);
+      if (len > 1e-3) steer(sim, a, brain, fight.x / len, fight.y / len);
+      continue;
+    }
+    if (brain.fighting) {
+      // Back to what it was doing, from wherever the battle left it.
+      brain.fighting = false;
+      pickWaypoint(sim, a, brain, rng);
+    }
 
     if (brain.pause > 0) {
       brain.pause -= dt;
@@ -284,43 +486,10 @@ export function updateBots(sim, bots, dt) {
     }
 
     // Steer: the first direction near the goal whose look-ahead is clear.
-    let sx = 0;
-    let sy = 0;
-    let found = false;
-    for (const angle of ANGLES) {
-      const s = angle * brain.side;
-      const c = Math.cos(s);
-      const n = Math.sin(s);
-      sx = ux * c - uy * n;
-      sy = ux * n + uy * c;
-      if (clearAhead(map, a.x, a.y, sx, sy)) {
-        found = true;
-        break;
-      }
-    }
-    if (!found) {
+    if (!steer(sim, a, brain, ux, uy)) {
       brain.progressTimer = STUCK_TIME + 1;
       continue;
     }
-
-    // Separation from nearby actors.
-    nearby.length = 0;
-    grid.query(a.x - SEPARATION_RANGE, a.y - SEPARATION_RANGE, a.x + SEPARATION_RANGE, a.y + SEPARATION_RANGE, 'dynamic', nearby);
-    for (const entry of nearby) {
-      const other = entry.data;
-      if (other === a || !other.alive) continue;
-      const ox = a.x - other.x;
-      const oy = a.y - other.y;
-      const d = Math.hypot(ox, oy);
-      if (d > 1e-6 && d < SEPARATION_RANGE) {
-        const w = (SEPARATION_RANGE - d) / SEPARATION_RANGE;
-        sx += (ox / d) * w * 0.8;
-        sy += (oy / d) * w * 0.8;
-      }
-    }
-    const len = Math.hypot(sx, sy) || 1;
-    intent.mx = (sx / len) * brain.speed;
-    intent.my = (sy / len) * brain.speed;
     if (rng.chance(dt * 0.06)) intent.roll = true;
   }
 }

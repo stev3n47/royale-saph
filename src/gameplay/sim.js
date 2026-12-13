@@ -4,6 +4,7 @@ import { createRng } from '../core/rng.js';
 import { SpatialGrid } from '../world/spatialGrid.js';
 import { tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
+import { HURT_SECONDS, KNOCKBACK, stepShots, tryAttack } from './battle.js';
 import { moveCircle, overlapsSolid, resolveCircle } from './collision.js';
 import { ITEMS, X_SPEED_BOOST, choosePotion, rollItem } from './items.js';
 import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './player.js';
@@ -17,7 +18,7 @@ export const MAX_HP = 100;
 /** Seconds between potions. */
 export const HEAL_COOLDOWN = 1;
 
-function makeActor(id, kind, x, y) {
+function makeActor(id, kind, x, y, partner) {
   return {
     id,
     kind, // 'player' | 'bot'
@@ -34,12 +35,23 @@ function makeActor(id, kind, x, y) {
     rollCooldown: 0,
     rollDirX: 0,
     rollDirY: 1,
-    intent: { mx: 0, my: 0, roll: false, heal: false },
+    // `aimX`, `aimY`: which way to use the move; (0, 0) aims at the nearest rival in reach.
+    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, aimX: 0, aimY: 0 },
     bag: {}, // item id -> count
     boostTime: 0, // seconds of X Speed left
     hp: MAX_HP,
     healCooldown: 0,
     place: 0, // where they finished, 1 for the winner, once known
+    types: partner?.types ?? ['normal'], // their partner's, which decide how hard moves hit them
+    move: partner?.move ?? 'normal', // their partner's move, a key of MOVES
+    attackCooldown: 0,
+    aimX: 0, // which way they last used their move
+    aimY: 1,
+    hurtTime: 0, // seconds of flinch left after a hit
+    kos: 0, // rivals they knocked out
+    by: -1, // who knocked them out, if a rival did
+    lastHitBy: -1, // who hit them last, and on which tick
+    lastHitTick: -1,
   };
 }
 
@@ -88,8 +100,10 @@ export function findSpawns(map, count, rng) {
  * @param {number} options.seed
  * @param {number} [options.actorCount]
  * @param {object} [options.storm] - createStorm() options: { enabled, phases }
+ * @param {{ types: string[], move: string }[]} [options.partners] - each actor's partner (moves.js partnerFor());
+ *   a Normal type using Tackle for any not given
  */
-export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {} }) {
+export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [] }) {
   const rng = createRng(seed).fork('sim');
   const grid = new SpatialGrid(map.size, map.size, 4);
   for (const b of map.buildings) {
@@ -98,7 +112,7 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
   for (const t of map.trees) {
     grid.insertStatic({ kind: 'tree', minX: t.x, minY: t.y, maxX: t.x + 1, maxY: t.y + 1 });
   }
-  const actors = findSpawns(map, actorCount, rng).map((s, i) => makeActor(i, i === 0 ? 'player' : 'bot', s.x, s.y));
+  const actors = findSpawns(map, actorCount, rng).map((s, i) => makeActor(i, i === 0 ? 'player' : 'bot', s.x, s.y, partners[i]));
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS, a);
 
   // Loot on every spot in every room, from a stream of its own so spawns stay as they were.
@@ -125,6 +139,9 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     stormRng,
     /** The id of the last one standing, once there is one; -1 until then. */
     winner: -1,
+    /** Moves in flight: { id, owner, move, x, y, px, py, dx, dy, left, dodged }. */
+    shots: [],
+    nextShot: 0,
     /** Every item lying in the rooms; `takenBy` is the id of whoever picked it up, or -1. */
     loot,
     /** The same items, by room id. */
@@ -228,12 +245,93 @@ export function stepSim(sim, dt) {
   }
 
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS);
+  battle(sim, dt);
   pickUpLoot(sim);
   usePotions(sim, dt);
   const change = stepStorm(sim.storm, map, sim.stormRng, dt);
   if (change) emit(sim, change);
   if (sim.winner < 0) stormDamage(sim, dt);
   sim.tick++;
+}
+
+const outcomes = [];
+
+/** Moves used this step, and every shot on its way: who it hits, who rolls through it, where it stops. */
+function battle(sim, dt) {
+  const { map, actors } = sim;
+  for (const a of actors) {
+    a.attackCooldown = Math.max(0, a.attackCooldown - dt);
+    a.hurtTime = Math.max(0, a.hurtTime - dt);
+    if (!a.intent.attack) continue;
+    a.intent.attack = false;
+    const event = tryAttack(sim, a);
+    if (!event) continue;
+    a.facing = facingFromVelocity(event.dirX, event.dirY, a.facing);
+    emit(sim, event);
+  }
+  if (!sim.shots.length) return;
+  outcomes.length = 0;
+  for (const o of stepShots(sim, dt, outcomes)) {
+    const { shot } = o;
+    if (o.type === 'shotEnd') {
+      emit(sim, { type: 'shotEnd', shot: shot.id, id: shot.owner, move: shot.move, reason: o.reason, x: shot.x, y: shot.y });
+      continue;
+    }
+    if (o.type === 'dodge') {
+      emit(sim, { type: 'dodge', shot: shot.id, id: o.target.id, by: shot.owner, move: shot.move, x: o.target.x, y: o.target.y });
+      continue;
+    }
+    const target = o.target;
+    // A shot already in flight when the match was won lands harmlessly.
+    if (!target.alive || sim.winner >= 0) continue;
+    target.hp = Math.max(0, target.hp - o.damage);
+    target.hurtTime = HURT_SECONDS;
+    target.lastHitBy = shot.owner;
+    target.lastHitTick = sim.tick;
+    shift(map, target, shot.dx * KNOCKBACK, shot.dy * KNOCKBACK);
+    sim.grid.updateDynamic(target.id, target.x, target.y, ACTOR_RADIUS);
+    emit(sim, {
+      type: 'hit',
+      shot: shot.id,
+      id: target.id,
+      by: shot.owner,
+      move: shot.move,
+      damage: o.damage,
+      effect: o.effect,
+      hp: target.hp,
+      x: target.x,
+      y: target.y,
+      dirX: shot.dx,
+      dirY: shot.dy,
+    });
+    if (target.hp <= 0) {
+      const owner = actors[shot.owner];
+      if (owner) owner.kos++;
+      eliminate(sim, target, 'battle', shot.owner);
+    }
+  }
+}
+
+/**
+ * Takes `a` out of the match, placed by how many were left, and crowns the last one standing. `by` is the
+ * rival who knocked them out, or -1.
+ */
+function eliminate(sim, a, cause, by = -1) {
+  const place = sim.alive;
+  a.hp = 0;
+  a.place = place;
+  a.alive = false;
+  a.by = by;
+  a.state = 'idle';
+  a.intent.mx = a.intent.my = 0;
+  emit(sim, { type: 'eliminated', id: a.id, cause, by, place, x: a.x, y: a.y });
+  if (place - 1 === 1) {
+    const winner = sim.actors.find((other) => other.alive);
+    winner.place = 1;
+    sim.winner = winner.id;
+    sim.shots.length = 0;
+    emit(sim, { type: 'winner', id: winner.id, x: winner.x, y: winner.y });
+  }
 }
 
 /** Whoever asked to heal and can drinks the potion that suits their wounds best. */
@@ -276,20 +374,7 @@ function stormDamage(sim, dt) {
     spared.hp = Math.max(spared.hp, 0.01);
     falling.splice(falling.indexOf(spared), 1);
   }
-  for (const a of falling) {
-    a.hp = 0;
-    a.place = alive--;
-    a.alive = false;
-    a.state = 'idle';
-    a.intent.mx = a.intent.my = 0;
-    emit(sim, { type: 'eliminated', id: a.id, cause: 'storm', place: a.place, x: a.x, y: a.y });
-  }
-  if (alive === 1) {
-    const winner = actors.find((a) => a.alive);
-    winner.place = 1;
-    sim.winner = winner.id;
-    emit(sim, { type: 'winner', id: winner.id, x: winner.x, y: winner.y });
-  }
+  for (const a of falling) eliminate(sim, a, 'storm');
 }
 
 /** Whoever stands on an item picks it up, lowest id first: a Poké Ball or potion goes in the bag, an X Speed works at once. */
