@@ -5,7 +5,7 @@ import { Group } from 'three';
 import { createRng } from '../core/rng.js';
 import { isWalkableTile } from '../world/tiles.js';
 import { tileAt } from '../world/mapGen.js';
-import { createPokemonView, createSpeciesCache, scaleFor } from './pokemonModels.js';
+import { createSpeciesCache, scaleFor } from './pokemonModels.js';
 
 /** Wild Pokémon per match, by quality tier. */
 export const WILD_COUNT = { high: 36, med: 28, low: 18 };
@@ -71,7 +71,7 @@ export function createWildPokemon(scene, { map, actors, choices, seed, species =
 
   function spawn(w, i) {
     const kind = species.get(w.id);
-    w.view = createPokemonView(kind, { scale: scaleFor(kind, WILD_MAX_PIXELS), seed: seed + i * 104729, yaw: rng.range(-Math.PI, Math.PI) });
+    w.view = kind.view({ scale: scaleFor(kind, WILD_MAX_PIXELS), seed: seed + i * 104729, yaw: rng.range(-Math.PI, Math.PI) });
     w.view.root.name = `wild-${w.id}-${i}`;
     w.view.root.position.set(w.x, 0, w.y);
     group.add(w.view.root);

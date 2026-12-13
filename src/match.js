@@ -33,9 +33,9 @@ const SEND_OUT_SECONDS = 1;
  * @param {{ read(): { mx: number, my: number, roll: boolean } }} options.input
  * @param {{ width: number, height: number, pixelRatio: number }} options.viewport
  * @param {string} [options.starterId] - the player's partner; bots get theirs from the seed
- * @param {ReturnType<import('./assets/cobblemon.js').openCobblemon>} [options.cobblemon] - partner and wild Pokémon
+ * @param {object} [options.pokemon] - where partner and wild Pokémon come from: openCobblemon() or openPokemon3d()
  */
-export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, stormPreview, input, viewport, starterId, cobblemon }) {
+export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, stormPreview, input, viewport, starterId, pokemon: source }) {
   let disposed = false;
   const map = generateMap(seed);
   const sim = createSim({ map, seed });
@@ -56,9 +56,9 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     onVanish: (x, y) => vfx.play('poof', x, y),
   });
 
-  // Pokémon: the player's starter, a partner for every bot and wild ones, from whatever Cobblemon offers.
-  const species = createSpeciesCache();
-  const { partnerChoices, wildChoices } = choosePokemon(cobblemon?.roster() ?? [], { seed, count: sim.actors.length, starterId, wild: WILD_COUNT[tier] });
+  // Pokémon: the player's starter, a partner for every bot and wild ones, from whatever the source offers.
+  const species = createSpeciesCache({ build: source?.build });
+  const { partnerChoices, wildChoices } = choosePokemon(source?.roster() ?? [], { seed, count: sim.actors.length, starterId, wild: WILD_COUNT[tier] });
   const partners = createPartners(scene, {
     actors: sim.actors,
     choices: partnerChoices,
@@ -68,7 +68,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     onAppear: (x, y) => vfx.play('poof', x, y),
   });
   const wild = createWildPokemon(scene, { map, actors: sim.actors, choices: wildChoices, seed, species });
-  const pokemon = loadPartnerModels(cobblemon ?? { species: () => Promise.reject(new Error('no Cobblemon source')) }, [...partnerChoices, ...wildChoices], {
+  const pokemon = loadPartnerModels(source ?? { species: () => Promise.reject(new Error('no Pokémon source')) }, [...partnerChoices, ...wildChoices], {
     onModel(model) {
       if (disposed) return;
       partners.add(model);

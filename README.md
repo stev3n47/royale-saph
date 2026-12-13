@@ -33,6 +33,7 @@ If Playwright's own Chromium is not installed, point it at another one with `PW_
 - `?debug=1`: FPS, draw calls, seed, quality tier and asset report overlay. In a match, V plays the next effect from the effect gallery at the player.
 - `?quality=high|med|low`: fix the quality tier. Without it, the game starts on `high` (desktop) or `med` (touch) and drops a tier when the frame rate stays low.
 - `?storm=preview`: start with the storm preview on.
+- `?pokemon=cobblemon|pokemon3d`: choose the Pokémon model set (see below), overriding the one last chosen.
 
 ### Assets
 
@@ -59,6 +60,13 @@ Trainers and Pokémon are 3D pixel-art models from [Cobblemon](https://gitlab.co
 
 `window.__GAME__.cobblemon` shows the source (`bundle` or `gitlab`) and how many models it offers, `window.__GAME__.trainers` whether trainers are 3D, and `window.__GAME__.partners` what loaded in the current match and how many partners and wild Pokémon are out.
 
+### Pokémon model sets
+
+The select screen offers two sets of Pokémon models, to compare them; the choice is remembered in the browser. Both use the same partners, wild Pokémon and sizes (Cobblemon's height for each species), and the same Cobblemon trainers. `window.__GAME__.pokemonModels` shows the set in use.
+
+- **Cobblemon** (the default): the models above.
+- **Pokémon 3D API**: the official games' models, from the [Pokémon 3D API](https://github.com/Pokemon-3D-api/assets)'s asset repository at a pinned commit (`src/assets/pokemon3d.js`). They are glTF files with Draco-compressed meshes, decoded by the Draco decoder vendored in `public/vendor/draco/`, and load at run time from GitHub; none is copied into this repository or the site. 932 species are offered, leaving out the 39 files over 2 MB (among them Dragonite, Mewtwo, Lugia and Greninja). Most models have no animations, so `src/engine/pokemon3dModels.js` animates them in code: where a model has the games' thigh and arm bones, its legs and arms swing as it walks (arms held out in a T-pose are lowered first); otherwise it hops as it moves and breathes as it stands. Models with clips play their idle, walk, run and faint clips; a lone clip with an exporter's name (`ArmatureAction`) loops as idle, and a lone clip named for something else holds its first frame as a pose, since many rest poses are tipped over. The models come from uploads by many people, so a few stand in odd poses or at odd sizes.
+
 ## Repository layout
 
 - `schema/manifest.schema.json`: the asset manifest contract (JSON Schema Draft 2020-12).
@@ -66,9 +74,9 @@ Trainers and Pokémon are 3D pixel-art models from [Cobblemon](https://gitlab.co
 - `tools/assets/`: the asset pipeline.
 - `src/core/`, `src/gameplay/`: the fixed-step simulation. It never imports three.js.
 - `src/world/`: island generation (`mapGen.js`, plain data), its meshes (`mapBuild.js`) and 3D props (`props.js`).
-- `src/engine/`: renderer, camera, lighting, billboards and post-processing; `src/engine/vfx/` for effects; `trainerModels.js` for 3D trainers; `pokemonModels.js`, `partners.js`, `trail.js` and `wildPokemon.js` for Pokémon. They are drawn with `src/engine/bedrock/` (Bedrock geometry, animation, Molang and the `.bbmodel` converter).
+- `src/engine/`: renderer, camera, lighting, billboards and post-processing; `src/engine/vfx/` for effects; `trainerModels.js` for 3D trainers; `pokemonModels.js`, `partners.js`, `trail.js` and `wildPokemon.js` for Pokémon. They are drawn with `src/engine/bedrock/` (Bedrock geometry, animation, Molang and the `.bbmodel` converter), or with `pokemon3dModels.js` for the Pokémon 3D API set.
 - `public/vendor/`: third-party runtime files and their licences. Engine-owned, unlike `public/assets/`.
-- `src/assets/`: manifest loading, procedural placeholders, colour keying, the Cobblemon model loader (`cobblemon.js`, `cobblemonCatalog.js`) and trainer skins (`trainerSkins.js`).
+- `src/assets/`: manifest loading, procedural placeholders, colour keying, the Cobblemon model loader (`cobblemon.js`, `cobblemonCatalog.js`), the Pokémon 3D API model list (`pokemon3d.js`) and trainer skins (`trainerSkins.js`).
 - `scripts/`: build and check scripts, including `fetch-cobblemon.mjs`.
 - `src/ui/`, `src/input/`, `src/audio/`: menus and HUD, keyboard and touch, the cry stub.
 - `tests/unit/`, `tests/smoke/`, `tests/fixtures/`: Vitest, Playwright and test data.
@@ -83,6 +91,8 @@ Game art and audio from the asset pack are credited in `ASSETS_CREDITS.md`. The 
 - **Effekseer for WebGL** 1.80.8 and its sample effects (`Light`, `ToonWater`, `ToonHit`, `Blow1`, `Cure1`, `Arrow1`), Copyright (c) 2011 Effekseer Project, MIT License. See `public/vendor/effekseer/LICENSE`.
 - **Polyfork** models, CC BY 4.0, loaded from polyfork.dev, not redistributed: [Broadleaf Oak](https://polyfork.dev/asset/broadleaf-oak-997c22), [Tall Pine Tree](https://polyfork.dev/asset/tall-pine-tree-ab4108), [Young Pine](https://polyfork.dev/asset/young-pine-0d7695), [Round Bush](https://polyfork.dev/asset/round-bush-cd2ac0) and [Large Boulder](https://polyfork.dev/asset/large-boulder-a29b99), by Polyfork. Terms: <https://polyfork.dev/licensing>.
 - **Cobblemon** Pokémon models, textures and animations (897 species), and the trainer, tall trainer, short trainer, tiny trainer and Red models with their animations and Red's texture, by the Cobblemon team, licensed under [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/). Source: <https://gitlab.com/cable-mc/cobblemon-assets>, commit `e8d71a5c`. The deployed site serves copies of these files, with Cobblemon's licence, under `cobblemon/`; they are not committed to this repository. Changes: the trainer projects are converted from Blockbench to Bedrock format and keep only their generic animations; the trainers other than Red wear original skins instead of Cobblemon's texture; riding animations are left out; Bulbasaur's battle vines are hidden; models are converted to three.js meshes in the browser.
+- **Pokémon 3D API** models (`models/opt/regular/`), loaded from <https://github.com/Pokemon-3D-api/assets> at commit `429de128`, only when that set is chosen; not redistributed. These are the official games' models, © Nintendo, Creatures Inc., GAME FREAK inc. and The Pokémon Company, as uploaded to Sketchfab by third parties and collected by the Pokémon 3D API project. That repository's MIT licence does not cover them, so this set is offered only for comparison and is not the default.
+- **Draco** 3D data compression decoder (glTF build, from three.js 0.187.0), Copyright The Draco Authors, Apache License 2.0. See `public/vendor/draco/LICENSE`.
 - **three.js**, MIT License, and **Vite**, MIT License.
 
 ## Disclaimer

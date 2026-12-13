@@ -34,8 +34,8 @@ async function centreColours(page, png, size = 64) {
   );
 }
 
-test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
-  const fixture = testInfo.project.name === 'fixture';
+/** Console errors and page errors, leaving out the expected 404s and remote outages. */
+function collectErrors(page) {
   const errors = [];
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
@@ -44,6 +44,12 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
     errors.push(`${message.text()} (${url})`);
   });
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  return errors;
+}
+
+test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
+  const fixture = testInfo.project.name === 'fixture';
+  const errors = collectErrors(page);
 
   await page.goto('./?seed=1234');
   await page.click('#btn-quick-match');
@@ -56,6 +62,7 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   expect(game.state).toBe('match');
   expect(game.alive).toBe(24);
   expect(game.tick).toBeGreaterThan(0);
+  expect(game.pokemonModels).toBe('cobblemon');
   if (fixture) {
     expect(game.assetReport.manifest).toBe('ok');
     expect(game.assetReport.loaded).toBeGreaterThanOrEqual(1);
@@ -97,5 +104,28 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   testInfo.annotations.push({ type: 'partners', description: JSON.stringify(partners) });
   const png = await page.screenshot({ path: `test-results/phase1${fixture ? '-fixture' : ''}.png` });
   expect(await centreColours(page, png)).toBeGreaterThan(8);
+  expect(errors).toEqual([]);
+});
+
+// The Pokémon 3D API set, chosen on the select screen: models from GitHub, decoded by the vendored Draco
+// decoder. An outage at GitHub falls back to trainers alone; a decoder error fails.
+test('the Pokémon 3D API models can be chosen instead', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'fixture', 'the default build covers it');
+  const errors = collectErrors(page);
+  await page.goto('./?seed=1234');
+  await page.click('#btn-quick-match');
+  await page.locator('.trainer-grid .card').first().click();
+  await expect(page.locator('[data-models="cobblemon"]')).toHaveAttribute('aria-checked', 'true');
+  await page.click('[data-models="pokemon3d"]');
+  await page.click('#btn-start');
+  await expect.poll(() => page.evaluate(() => window.__GAME__.state), { timeout: 20_000 }).toBe('match');
+  expect(await page.evaluate(() => [window.__GAME__.pokemonModels, localStorage.getItem('royale-saph.pokemonModels')])).toEqual(['pokemon3d', 'pokemon3d']);
+
+  await expect.poll(() => page.evaluate(() => window.__GAME__.partners.status), { timeout: 60_000 }).not.toBe('loading');
+  const partners = await page.evaluate(() => window.__GAME__.partners);
+  testInfo.annotations.push({ type: 'partners', description: JSON.stringify(partners) });
+  if (partners.loaded > 0) {
+    await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(0);
+  }
   expect(errors).toEqual([]);
 });

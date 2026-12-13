@@ -2,6 +2,10 @@
 // material, textures); each Pokémon is a posable instance of it that picks its animation from how fast it
 // moves. Cobblemon animates some species' walks in code rather than in their files: for those, legs and
 // arms swing here, by bone name, and Pokémon without legs hop.
+//
+// Partners and wild Pokémon see only the species interface: { id, height (model pixels), update(dt),
+// dispose(), view({ scale, seed, yaw }) }, where a view is { root, height, cry(), faint(),
+// update(dt, { speed, heading, run }), dispose() }. engine/pokemon3dModels.js builds the same from glTF.
 import { DoubleSide, Group, MeshLambertMaterial, Texture } from 'three';
 import { canvasPixelTexture, configurePixelTexture } from '../assets/pixelTexture.js';
 import { createAnimator } from './bedrock/animator.js';
@@ -51,7 +55,7 @@ export function createSpecies(model) {
   }
   let time = 0;
   let shown = 0;
-  return {
+  const species = {
     id: model.id,
     meta: model.meta,
     template,
@@ -68,16 +72,22 @@ export function createSpecies(model) {
       material.map = frames[index].map;
       if (frames[index].emissiveMap) material.emissiveMap = frames[index].emissiveMap;
     },
+    /** One Pokémon of this species: see createPokemonView(). */
+    view: (options) => createPokemonView(species, options),
     dispose() {
       template.geometry.dispose();
       material.dispose();
       for (const texture of textures) texture?.dispose();
     },
   };
+  return species;
 }
 
-/** Species built on first use and kept for the match; their flame frames advance together. */
-export function createSpeciesCache() {
+/**
+ * Species built on first use and kept for the match; their flame frames advance together. `build` turns a
+ * loaded model into a species: createSpecies for Cobblemon's, or another model set's own.
+ */
+export function createSpeciesCache({ build = createSpecies } = {}) {
   const species = new Map();
   return {
     has: (id) => species.has(id),
@@ -86,9 +96,9 @@ export function createSpeciesCache() {
     add(model) {
       if (!species.has(model.id)) {
         try {
-          species.set(model.id, createSpecies(model));
+          species.set(model.id, build(model));
         } catch (err) {
-          console.warn(`[cobblemon] ${model.id} could not be built:`, err);
+          console.warn(`[pokemon] ${model.id} could not be built:`, err);
           return null;
         }
       }

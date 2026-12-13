@@ -7,6 +7,7 @@ import { loadAssets } from './assets/manifest.js';
 import { playCry } from './audio/cries.js';
 import { parseSeed } from './core/rng.js';
 import { createQualityController, createRenderer, initialTier, isCoarsePointer, pixelRatioFor } from './engine/renderer.js';
+import { openPokemon3d } from './engine/pokemon3dModels.js';
 import { createTrainerKinds } from './engine/trainerModels.js';
 import { createInput } from './input/input.js';
 import { createMatch } from './match.js';
@@ -39,6 +40,7 @@ const game = {
   vfx: null, // { pixelfx: { baked, active, failed }, effekseer: { status, runtime, loaded, failed } }
   cobblemon: null, // { source: 'loading'|'bundle'|'gitlab', pokemon, trainers }: what Cobblemon models can load
   trainers: null, // { style: '3d'|'sprites', kinds: [...] }
+  pokemonModels: null, // per match: 'cobblemon' or 'pokemon3d', the Pokémon model set in use
   partners: null, // per match: { status: 'loading'|'ok'|'partial'|'failed', loaded, failed, skipped, active, wild }
 };
 window.__GAME__ = game;
@@ -53,6 +55,29 @@ let lastAlpha = 1;
 // Cobblemon's models: the site's bundle, or GitLab. Trainers are part of the boot; Pokémon load per match.
 const cobblemon = openCobblemon();
 game.cobblemon = cobblemon.info;
+// The Pokémon 3D API set, for comparison: chosen on the select screen or with ?pokemon=pokemon3d, and
+// remembered. Trainers are Cobblemon's either way.
+const MODEL_SETS = [
+  { id: 'cobblemon', name: 'Cobblemon', note: 'fan-made, animated' },
+  { id: 'pokemon3d', name: 'Pokémon 3D API', note: 'game models, mostly still' },
+];
+const MODEL_SET_KEY = 'royale-saph.pokemonModels';
+const sources = { cobblemon };
+function pokemonSource(id) {
+  if (id === 'pokemon3d') sources.pokemon3d ??= openPokemon3d({ cobblemon });
+  return sources[id] ?? cobblemon;
+}
+function initialModelSet() {
+  const wanted = params.get('pokemon') ?? (() => {
+    try {
+      return localStorage.getItem(MODEL_SET_KEY);
+    } catch {
+      return null;
+    }
+  })();
+  return MODEL_SETS.some((set) => set.id === wanted) ? wanted : 'cobblemon';
+}
+
 /** How long the select screen waits for trainer models before falling back to sprites. */
 const TRAINER_BUDGET_MS = 8000;
 
@@ -123,6 +148,8 @@ const hud = createHud(ui, {
 });
 
 const menu = createMenu(ui, {
+  modelSets: MODEL_SETS,
+  modelSet: initialModelSet(),
   async onQuickMatch() {
     setState('select');
     if (!library) menu.showLoading();
@@ -133,16 +160,28 @@ const menu = createMenu(ui, {
     menu.showMain();
   },
   onStarterPicked: (starter) => playCry(starter.cry),
-  onStart: ({ trainerIndex, starterId }) => startMatch(trainerIndex, starterId),
+  onStart: ({ trainerIndex, starterId, modelSet }) => startMatch(trainerIndex, starterId, modelSet),
 });
 
 let matchesStarted = 0;
 
-function startMatch(trainerIndex, starterId) {
+let starting = false;
+
+async function startMatch(trainerIndex, starterId, modelSet = 'cobblemon') {
+  if (match || starting) return; // a second click on Start
+  starting = true;
+  try {
+    localStorage.setItem(MODEL_SET_KEY, modelSet);
+  } catch {
+    // Private browsing: the choice lasts until the page closes.
+  }
+  const pokemon = pokemonSource(modelSet);
+  await pokemon.ready; // the roster, which Cobblemon's own already has by now
+  starting = false;
   // Without ?seed=, every match after the first gets a fresh island.
   if (!fixedSeed && matchesStarted > 0) game.seed = Date.now() >>> 0;
   matchesStarted++;
-  game.selection = { trainerId: library.trainers[trainerIndex]?.id ?? null, starterId };
+  game.selection = { trainerId: library.trainers[trainerIndex]?.id ?? null, starterId, modelSet };
   menu.hide();
   match = createMatch({
     renderer,
@@ -154,8 +193,9 @@ function startMatch(trainerIndex, starterId) {
     input,
     viewport: viewport(),
     starterId,
-    cobblemon,
+    pokemon,
   });
+  game.pokemonModels = modelSet;
   quality = createQualityController({
     tier: startTier.tier,
     locked: startTier.locked,

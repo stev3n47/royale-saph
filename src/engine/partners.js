@@ -5,7 +5,7 @@
 import { Group } from 'three';
 import { facingVector } from '../gameplay/player.js';
 import { LOSE_SECONDS } from './actorViews.js';
-import { createPokemonView, createSpeciesCache, scaleFor } from './pokemonModels.js';
+import { createSpeciesCache, scaleFor } from './pokemonModels.js';
 import { createTrail } from './trail.js';
 
 /** How far behind its trainer a partner walks, along the trainer's path. */
@@ -45,7 +45,7 @@ export function createPartners(scene, { actors, choices, species = createSpecies
     const kind = species.get(choices[i]);
     trails[i].behind(FOLLOW_DISTANCE, point);
     const [fx, fy] = facingVector(actors[i].facing);
-    const pokemon = createPokemonView(kind, { scale: scaleFor(kind, PARTNER_MAX_PIXELS), seed: i * 7919 + 1, yaw: Math.atan2(-fx, -fy) });
+    const pokemon = kind.view({ scale: scaleFor(kind, PARTNER_MAX_PIXELS), seed: i * 7919 + 1, yaw: Math.atan2(-fx, -fy) });
     pokemon.root.name = `partner-${actors[i].id}`;
     pokemon.root.position.set(point[0], 0, point[1]);
     group.add(pokemon.root);

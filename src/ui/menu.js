@@ -54,7 +54,12 @@ function choiceButton(label, media, selected) {
   return button;
 }
 
-export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicked }) {
+/**
+ * @param {object} options
+ * @param {{ id: string, name: string, note: string }[]} [options.modelSets] - Pokémon model sets to choose from
+ * @param {string} [options.modelSet] - the one chosen to begin with
+ */
+export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicked, modelSets = [], modelSet = modelSets[0]?.id }) {
   const el = document.createElement('div');
   el.className = 'menu';
   el.innerHTML = `
@@ -76,6 +81,8 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
       <div class="trainer-grid" role="radiogroup" aria-label="Trainer"></div>
       <h2>Choose your partner</h2>
       <div class="starter-row" role="radiogroup" aria-label="Partner Pokémon"></div>
+      <h2 class="model-heading">Pokémon models</h2>
+      <div class="model-row" role="radiogroup" aria-label="Pokémon models"></div>
       <div class="select-actions">
         <button class="btn" type="button" data-action="back">Back</button>
         <button id="btn-start" class="btn primary" type="button">Start</button>
@@ -87,7 +94,22 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
   const screens = [...el.querySelectorAll('.menu-screen')];
   const trainerGrid = el.querySelector('.trainer-grid');
   const starterRow = el.querySelector('.starter-row');
-  let selection = { trainerIndex: 0, starterId: null };
+  const modelRow = el.querySelector('.model-row');
+  let selection = { trainerIndex: 0, starterId: null, modelSet };
+  for (const set of modelSets) {
+    const note = document.createElement('span');
+    note.className = 'model-note';
+    note.textContent = set.note;
+    const button = choiceButton(set.name, note, set.id === selection.modelSet);
+    button.dataset.models = set.id;
+    button.addEventListener('click', () => {
+      selection.modelSet = set.id;
+      select(modelRow, button);
+    });
+    modelRow.append(button);
+  }
+  el.querySelector('.model-heading').hidden = modelSets.length < 2;
+  modelRow.hidden = modelSets.length < 2;
 
   const show = (name) => {
     el.hidden = false;
@@ -114,7 +136,11 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
     showSelect(library) {
       trainerGrid.replaceChildren();
       starterRow.replaceChildren();
-      selection = { trainerIndex: Math.min(selection.trainerIndex, library.trainers.length - 1), starterId: selection.starterId ?? library.starters[0].id };
+      selection = {
+        ...selection,
+        trainerIndex: Math.min(selection.trainerIndex, library.trainers.length - 1),
+        starterId: selection.starterId ?? library.starters[0].id,
+      };
       library.trainers.forEach((trainer, index) => {
         const button = choiceButton(trainer.name, trainerPortrait(trainer), index === selection.trainerIndex);
         button.dataset.trainerId = trainer.id;
