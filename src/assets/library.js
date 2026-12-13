@@ -161,7 +161,8 @@ export function buildLibrary(loaded, { trainerKinds = {} } = {}) {
     : fromManifest
       ? loaded.trainers.map(trainerFromManifest)
       : Array.from({ length: PLACEHOLDER_TRAINER_CHOICES }, (_, i) => placeholderTrainer(`trainer-${i + 1}`, `Trainer ${i + 1}`));
-  const env = Object.fromEntries(ENV_KEYS.map((key) => [key, envEntry(key, loaded.env[key])]));
+  // Sand has no manifest key: the beaches are always drawn in code.
+  const env = Object.fromEntries([...ENV_KEYS.map((key) => [key, envEntry(key, loaded.env[key])]), ['sand', envEntry('sand', null)]]);
   const starters = STARTERS.map((s) => starterEntry(s, loaded.pokemon.find((p) => p.def.dex === s.dex)));
   return {
     style: 'hd2d',

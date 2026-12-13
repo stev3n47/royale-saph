@@ -1,61 +1,11 @@
 import { Scene, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
-import { foamPixels, paintPixels, roofPixels, tileFbm, tileNoise, wallPixels } from '../../src/assets/gameTextures.js';
-import { buildBlendedGround } from '../../src/world/gameWorld.js';
+import { paintPixels, roofPixels, sandPixels, tileFbm, tileNoise, wallPixels } from '../../src/assets/gameTextures.js';
 import { gamePropGeometries, grassClumpGeometry } from '../../src/world/gameProps.js';
 import { buildWorld } from '../../src/world/mapBuild.js';
 import { generateMap } from '../../src/world/mapGen.js';
 import { PROP_MODELS } from '../../src/world/props.js';
 import { TILE } from '../../src/world/tiles.js';
-
-/** A 4x4 island: grass, with a path down column 1 and water in the last row. */
-function tinyMap() {
-  const T = TILE;
-  // prettier-ignore
-  const tiles = Uint8Array.from([
-    T.GRASS, T.PATH, T.GRASS, T.TALL_GRASS,
-    T.GRASS, T.PATH, T.GRASS, T.TALL_GRASS,
-    T.GRASS, T.PATH, T.GRASS, T.GRASS,
-    T.WATER, T.WATER, T.WATER, T.WATER,
-  ]);
-  return { size: 4, tiles, seed: 1, buildings: [], trees: [] };
-}
-
-/** pathWeight of the ground vertex at world (x, z), or undefined if there is none. */
-function weightAt(geometry, x, z) {
-  const p = geometry.attributes.position;
-  for (let i = 0; i < p.count; i++) if (p.getX(i) === x && p.getZ(i) === z) return geometry.attributes.pathWeight.getX(i);
-  return undefined;
-}
-
-describe('game-style ground', () => {
-  const ground = buildBlendedGround(tinyMap());
-
-  it('is a half-tile grid over the land only', () => {
-    const p = ground.attributes.position;
-    const zs = new Set(Array.from({ length: p.count }, (_, i) => p.getZ(i)));
-    expect(Math.max(...zs)).toBe(3); // the water row has no ground
-    expect(ground.index.count).toBe(3 * 4 * 4 * 6); // 3 rows x 4 tiles, 4 quads each
-  });
-
-  it('weighs each vertex by the path around it, so the edge falls on the tile border', () => {
-    expect(weightAt(ground, 1.5, 1.5)).toBe(1); // path tile centre
-    expect(weightAt(ground, 0.5, 1.5)).toBe(0); // grass tile centre
-    expect(weightAt(ground, 1, 1.5)).toBe(0.5); // edge between them
-    expect(weightAt(ground, 1, 1)).toBe(0.5); // corner of two path and two grass tiles
-    // At the coast, only land counts: the corner by the water sees one path and one grass tile.
-    expect(weightAt(ground, 1, 3)).toBe(0.5);
-  });
-
-  it('darkens tall grass', () => {
-    const p = ground.attributes.position;
-    const colour = ground.attributes.color;
-    const at = (x, z) => {
-      for (let i = 0; i < p.count; i++) if (p.getX(i) === x && p.getZ(i) === z) return colour.getY(i);
-    };
-    expect(at(3.5, 0.5)).toBeLessThan(at(2.5, 2.5) * 0.9);
-  });
-});
 
 describe('game-style plants and rocks', () => {
   it('has a smooth, vertex-coloured stand-in for every Polyfork model, at its size', () => {
@@ -112,24 +62,30 @@ describe('game-style textures', () => {
     expect(Math.abs(footing[0] - footing[2])).toBeLessThan(30); // grey stone
   });
 
-  it('paints roofs in the colour asked for, and surf that fades out', () => {
+  it('paints roofs in the colour asked for, and warm, light sand', () => {
     const red = roofPixels('#d4473d').data;
     const blue = roofPixels('#3d6fc9').data;
     expect(red[0]).toBeGreaterThan(red[2]);
     expect(blue[2]).toBeGreaterThan(blue[0]);
-    const foam = foamPixels();
-    const alpha = (y) => foam.data[(y * foam.width + 5) * 4 + 3];
-    expect(alpha(0)).toBeGreaterThan(100);
-    expect(alpha(foam.height - 1)).toBe(0);
+    const sand = sandPixels().data;
+    let r = 0;
+    let b = 0;
+    for (let i = 0; i < sand.length; i += 4) {
+      r += sand[i];
+      b += sand[i + 2];
+    }
+    expect(r / (sand.length / 4)).toBeGreaterThan(190);
+    expect(r).toBeGreaterThan(b * 1.2);
   });
 });
 
-describe('the game-style island', () => {
+describe('the islands', () => {
   it('builds for a generated map in a bounded number of meshes, and disposes', () => {
     const map = generateMap(1234);
-    const env = Object.fromEntries(['grass', 'path', 'cliff', 'water', 'foam', 'wall', 'roof_red', 'roof_blue'].map((key) => [key, { texture: new Texture() }]));
+    const env = Object.fromEntries(['grass', 'path', 'sand', 'cliff', 'wall', 'roof_red', 'roof_blue'].map((key) => [key, { texture: new Texture() }]));
     const scene = new Scene();
     const world = buildWorld(scene, map, { style: 'game', env });
+    for (const name of ['ground', 'shore', 'sea']) expect(world.group.getObjectByName(name)).toBeTruthy();
     let meshes = 0;
     world.group.traverse((object) => {
       if (object.isMesh) meshes++;
@@ -141,6 +97,39 @@ describe('the game-style island', () => {
     expect(world.group.getObjectByName('rooms').children.filter((o) => o.visible)).toHaveLength(1); // the doormats
     expect(world.group.getObjectByName('tall-grass').count).toBe(map.tiles.filter((t) => t === TILE.TALL_GRASS).length);
     world.update(2);
+    world.dispose();
+    expect(scene.children).not.toContain(world.group);
+  });
+
+  it('builds the HD-2D island on the same terrain, with detailed houses, and disposes', () => {
+    const map = generateMap(1234);
+    const entry = (width, height) => ({ texture: new Texture(), width, height });
+    const env = {
+      grass: entry(128, 128),
+      path: entry(128, 128),
+      sand: entry(128, 128),
+      cliff: entry(64, 64),
+      water: entry(32, 32),
+      wall: entry(32, 64),
+      roof_red: entry(32, 32),
+      roof_blue: entry(32, 32),
+      tree: entry(32, 64),
+      tall_grass: entry(32, 32),
+    };
+    const scene = new Scene();
+    const world = buildWorld(scene, map, { style: 'hd2d', env });
+    for (const name of ['ground', 'shore', 'sea']) expect(world.group.getObjectByName(name)).toBeTruthy();
+    // Walls span the wall's height once (v 0 to 1), so a 64-texel wall is drawn at PPU; roofs repeat per tile.
+    const shell = world.group.getObjectByName(`house-${map.rooms[0].id}`);
+    const textured = shell.children.filter((m) => m.material.map).map((m) => m.material.map.repeat.toArray());
+    expect(textured).toContainEqual([1, 1]);
+    expect(shell.children.some((m) => m.material.vertexColors)).toBe(true); // posts, frames, windows
+    let meshes = 0;
+    world.group.traverse((object) => {
+      if (object.isMesh) meshes++;
+    });
+    expect(meshes).toBeLessThan(40 + map.rooms.length * 5);
+    world.update(2, { x: 0, z: 0 });
     world.dispose();
     expect(scene.children).not.toContain(world.group);
   });

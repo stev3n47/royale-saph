@@ -6,6 +6,7 @@ import { createFixedLoop } from './core/loop.js';
 import { createActorViews } from './engine/actorViews.js';
 import { createFollowCamera } from './engine/camera.js';
 import { createLighting } from './engine/lighting.js';
+import { createMotes } from './engine/motes.js';
 import { createLootViews } from './engine/lootViews.js';
 import { createPartners } from './engine/partners.js';
 import { createSpeciesCache } from './engine/pokemonModels.js';
@@ -46,7 +47,8 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   const world = buildWorld(scene, map, library);
   const storm = createStormPreview(scene, map.storm);
   storm.setVisible(stormPreview);
-  const lighting = createLighting(scene, { shadowMapSize: TIERS[tier].shadowMapSize });
+  const lighting = createLighting(scene, { shadowMapSize: TIERS[tier].shadowMapSize, style: library.style ?? 'hd2d' });
+  const motes = createMotes(scene, { pixel: library.style !== 'game', seed });
   const cam = createFollowCamera({ aspect: viewport.width / viewport.height });
   const appearances = assignAppearances(library, sim.actors.length, playerTrainerIndex, seed);
   // The low tier skips Effekseer's download; pixelfx effects play on every tier.
@@ -176,6 +178,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       lootReport.open = world.rooms.open;
       lootReport.boost = sim.player.boostTime;
       storm.update(elapsed);
+      motes.update(elapsed, cam.target.x, cam.target.z, size.pixelRatio);
       vfx.update(dt, cam.yaw);
       renderer.info.reset();
       if (post) {
@@ -202,6 +205,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       post?.dispose();
       actors.dispose();
       storm.dispose();
+      motes.dispose();
       world.dispose();
       lighting.sun.shadow.map?.dispose();
       scene.clear();

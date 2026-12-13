@@ -1,7 +1,8 @@
-// Builds three.js meshes for a generated map: one merged mesh per ground
-// texture, cliff faces, a water plane, merged buildings, and instanced crossed
-// quads for trees and tall grass. Roughly ten draw calls for the whole island,
-// plus a few for each house you can enter: it is drawn on its own, so it can
+// Builds three.js meshes for a generated map in the HD-2D look: pixel-art textures in a lit 3D scene. The
+// ground is one mesh over the island (terrain.js) whose grass, dirt and sand meet along edges that step in
+// whole texels; the coast falls to the sea as sandy beaches and rock faces; the sea is shaded in texels too
+// (water.js); houses (houses.js) and instanced crossed quads for trees and tall grass stand on it. Roughly ten
+// draw calls for the whole island, plus a few for each house you can enter: it is drawn on its own, so it can
 // fade away over its room (interiors.js) as the player walks in.
 import {
   DoubleSide,
@@ -11,7 +12,6 @@ import {
   Mesh,
   MeshDepthMaterial,
   MeshLambertMaterial,
-  PlaneGeometry,
   Quaternion,
   RGBADepthPacking,
   Vector3,
@@ -19,93 +19,124 @@ import {
 import { createRng } from '../core/rng.js';
 import { configurePixelTexture } from '../assets/pixelTexture.js';
 import { PPU } from '../engine/spriteAnim.js';
-import { CLIFF_DEPTH, ROOF_OVERHANG, ROOF_RISE, WALL_HEIGHT, WATER_LEVEL } from './dimensions.js';
+import { WALL_HEIGHT, WATER_LEVEL } from './dimensions.js';
 import { buildGameWorld } from './gameWorld.js';
 import { GeometryBuilder } from './geometryBuilder.js';
+import { buildHouses } from './houses.js';
 import { buildRooms } from './interiors.js';
 import { buildProps } from './props.js';
+import { NOISE_GLSL } from './shaderNoise.js';
+import { buildGround, buildShore, groundMask, groundWeights, shoreField } from './terrain.js';
 import { TILE } from './tiles.js';
+import { createWater } from './water.js';
 
 export { WATER_LEVEL };
 
-const repeating = (texture) => configurePixelTexture(texture.clone(), { repeat: true });
+const P = PPU.toFixed(1);
 
-function buildGround(map, rng) {
-  const grass = new GeometryBuilder(true);
-  const path = new GeometryBuilder(true);
-  const cliffs = new GeometryBuilder();
-  const { size, tiles } = map;
-  const isWater = (x, y) => x < 0 || y < 0 || x >= size || y >= size || tiles[y * size + x] === TILE.WATER;
-  const D = -CLIFF_DEPTH;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const tile = tiles[y * size + x];
-      if (tile === TILE.WATER) continue;
-      if (tile !== TILE.BUILDING && tile !== TILE.FLOOR) {
-        const flip = rng.chance(0.5);
-        const u0 = flip ? 1 : 0;
-        const u1 = flip ? 0 : 1;
-        const shade = (tile === TILE.TALL_GRASS ? 0.86 : 1) * (0.95 + rng.next() * 0.08);
-        const target = tile === TILE.PATH ? path : grass;
-        target.quad(
-          [[x, 0, y], [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y]],
-          [[u0, 1], [u0, 0], [u1, 0], [u1, 1]],
-          [0, 1, 0],
-          [shade, shade, shade],
-        );
-      }
-      const faceUv = [[0, 1], [0, 0], [1, 0], [1, 1]];
-      // Cliff faces where land meets water. North faces never face the camera, so they are skipped.
-      if (isWater(x, y + 1)) cliffs.quad([[x, 0, y + 1], [x, D, y + 1], [x + 1, D, y + 1], [x + 1, 0, y + 1]], faceUv, [0, 0, 1]);
-      if (isWater(x + 1, y)) cliffs.quad([[x + 1, 0, y + 1], [x + 1, D, y + 1], [x + 1, D, y], [x + 1, 0, y]], faceUv, [1, 0, 0]);
-      if (isWater(x - 1, y)) cliffs.quad([[x, 0, y], [x, D, y], [x, D, y + 1], [x, 0, y + 1]], faceUv, [-1, 0, 0]);
-    }
-  }
-  return { grass: grass.build(), path: path.build(), cliffs: cliffs.build() };
+/** World units an env texture spans at PPU. */
+const span = (entry) => (entry.width ?? entry.texture.image?.width ?? PPU) / PPU;
+
+/**
+ * The ground in whole texels: each fragment looks up the path and sand around it (groundMask()) at the centre
+ * of its texel, so the edges step like hand-placed pixels, wander with a little noise, and grass darkens in a
+ * rim a texel or two wide along them. Broad patches of sunnier and lusher grass meet in a dithered seam.
+ */
+function pixelGroundMaterial(env, textures, mask, maskSize) {
+  const material = new MeshLambertMaterial({ map: textures.grass, vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      pathMap: { value: textures.path },
+      sandMap: { value: textures.sand },
+      groundMask: { value: mask },
+      maskSize: { value: maskSize },
+      spans: { value: new Vector3(span(env.grass), span(env.path), span(env.sand)) },
+    });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vGroundXZ;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D pathMap;
+uniform sampler2D sandMap;
+uniform sampler2D groundMask;
+uniform float maskSize;
+uniform vec3 spans;
+varying vec2 vGroundXZ;
+${NOISE_GLSL}`)
+      .replace(
+        '#include <map_fragment>',
+        `{
+vec2 cell = floor(vGroundXZ * ${P});
+vec2 texel = (cell + 0.5) / ${P};
+vec4 weights = texture2D(groundMask, (texel * 2.0 + 0.5) / maskSize);
+float wobble = (worldNoise(texel * 1.9) - 0.5) * 0.34 + (worldNoise(texel * 6.1) - 0.5) * 0.14;
+float pathEdge = weights.r + wobble;
+float sandEdge = weights.g + wobble * 0.8 + (worldNoise(texel * 0.8) - 0.5) * 0.3;
+vec2 flipZ = vec2(1.0, -1.0);
+vec4 ground = texture2D(map, texel * flipZ / spans.x);
+float patches = worldNoise(texel * 0.11) * 0.65 + worldNoise(texel * 0.37) * 0.35;
+ground.rgb *= mix(vec3(1.06, 1.04, 0.84), vec3(0.88, 1.0, 0.94), step(0.5, patches + (bayer4(cell) - 0.5) * 0.08));
+// A small flower on some tiles, each at a spot of its own, so they never repeat with the texture.
+vec2 tile = floor(texel);
+float pick = worldHash(tile * 1.37 + 0.5);
+if (pick < 0.14) {
+  vec2 spot = tile * ${P} + 4.0 + floor(vec2(worldHash(tile + 3.1), worldHash(tile + 7.9)) * 24.0);
+  vec2 d = cell - spot;
+  vec3 petal = pick < 0.05 ? vec3(0.95) : pick < 0.08 ? vec3(0.92, 0.3, 0.45) : pick < 0.11 ? vec3(0.43, 0.6, 0.97) : vec3(0.97, 0.76, 0.12);
+  float petals = step(abs(d.x) + abs(d.y), 1.0) * (1.0 - step(abs(d.x) + abs(d.y), 0.0));
+  if (d == vec2(0.0)) ground.rgb = pick < 0.11 ? vec3(0.97, 0.64, 0.06) : vec3(0.84, 0.25, 0.03);
+  else if (petals > 0.5) ground.rgb = petal;
+  else if (d.y == 2.0 && (d.x == 0.0 || d.x == 1.0)) ground.rgb *= 0.55;
+}
+ground.rgb *= 1.0 - step(0.41, max(pathEdge, sandEdge)) * 0.22;
+ground = mix(ground, texture2D(sandMap, texel * flipZ / spans.z), step(0.5, sandEdge));
+ground = mix(ground, texture2D(pathMap, texel * flipZ / spans.y), step(0.5, pathEdge));
+diffuseColor *= ground;
+}`,
+      );
+  };
+  material.customProgramCacheKey = () => 'pixel-ground';
+  return material;
 }
 
-function buildBuildings(buildings) {
-  const walls = new GeometryBuilder();
-  const roofs = { red: new GeometryBuilder(), blue: new GeometryBuilder() };
-  const details = new GeometryBuilder(true);
-  const H = WALL_HEIGHT;
-  const o = ROOF_OVERHANG;
-  for (const b of buildings) {
-    const x0 = b.x;
-    const x1 = b.x + b.w;
-    const z0 = b.y;
-    const z1 = b.y + b.d;
-    const zm = (z0 + z1) / 2;
-    const wallUv = (len) => [[0, H], [0, 0], [len, 0], [len, H]];
-    walls.quad([[x0, H, z1], [x0, 0, z1], [x1, 0, z1], [x1, H, z1]], wallUv(b.w)); // south
-    walls.quad([[x1, H, z1], [x1, 0, z1], [x1, 0, z0], [x1, H, z0]], wallUv(b.d)); // east
-    walls.quad([[x0, H, z0], [x0, 0, z0], [x0, 0, z1], [x0, H, z1]], wallUv(b.d)); // west
-    walls.quad([[x1, H, z0], [x1, 0, z0], [x0, 0, z0], [x0, H, z0]], wallUv(b.w)); // north
-    const ridge = H + ROOF_RISE;
-    const eave = H - 0.15;
-    walls.triangle([[x1, H, z1], [x1, H, z0], [x1, ridge - 0.05, zm]], [[0, H], [b.d, H], [b.d / 2, ridge]]);
-    walls.triangle([[x0, H, z0], [x0, H, z1], [x0, ridge - 0.05, zm]], [[0, H], [b.d, H], [b.d / 2, ridge]]);
-    const slope = Math.hypot(b.d / 2 + o, ridge - eave);
-    const width = b.w + o * 2;
-    const roofUv = [[0, slope], [0, 0], [width, 0], [width, slope]];
-    const roof = roofs[b.roof] ?? roofs.red;
-    roof.quad([[x0 - o, ridge, zm], [x0 - o, eave, z1 + o], [x1 + o, eave, z1 + o], [x1 + o, ridge, zm]], roofUv);
-    roof.quad([[x1 + o, ridge, zm], [x1 + o, eave, z0 - o], [x0 - o, eave, z0 - o], [x0 - o, ridge, zm]], roofUv);
-    // Door and windows on the south wall.
-    const z = z1 + 0.01;
-    const n = [0, 0, 1];
-    const plain = [[0, 1], [0, 0], [1, 0], [1, 1]];
-    const door = [0.36, 0.23, 0.16];
-    details.quad([[b.doorX + 0.18, 1.3, z], [b.doorX + 0.18, 0, z], [b.doorX + 0.82, 0, z], [b.doorX + 0.82, 1.3, z]], plain, n, door);
-    if (b.w >= 4) {
-      for (const wx of [x0 + 0.45, x1 - 1.15]) {
-        if (Math.abs(wx + 0.35 - (b.doorX + 0.5)) < 0.9) continue;
-        details.quad([[wx - 0.06, 1.66, z], [wx - 0.06, 0.94, z], [wx + 0.76, 0.94, z], [wx + 0.76, 1.66, z]], plain, n, [0.3, 0.22, 0.18]);
-        details.quad([[wx, 1.6, z + 0.005], [wx, 1.0, z + 0.005], [wx + 0.7, 1.0, z + 0.005], [wx + 0.7, 1.6, z + 0.005]], plain, n, [0.62, 0.84, 0.96]);
-      }
-    }
-  }
-  return { walls: walls.build(), red: roofs.red.build(), blue: roofs.blue.build(), details: details.build() };
+/** The fall to the sea in whole texels: sand on beaches, rock on cliffs with a lip of grass, a darker wet band. */
+function pixelShoreMaterial(env, textures) {
+  const material = new MeshLambertMaterial({ map: textures.rock });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      sandMap: { value: textures.sand },
+      grassMap: { value: textures.grass },
+      spans: { value: new Vector3(span(env.cliff), span(env.sand), span(env.grass)) },
+    });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float rock;\nvarying float vRock;\nvarying float vShoreY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = rock;\nvShoreY = transformed.y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D sandMap;
+uniform sampler2D grassMap;
+uniform vec3 spans;
+varying float vRock;
+varying float vShoreY;
+${NOISE_GLSL}`)
+      .replace(
+        '#include <map_fragment>',
+        `{
+vec2 cell = floor(vMapUv * ${P});
+vec2 texel = (cell + 0.5) / ${P};
+vec2 flipV = vec2(1.0, -1.0);
+float rockMix = step(0.5, vRock + (worldNoise(texel * 3.0) - 0.5) * 0.35);
+vec4 shore = mix(texture2D(sandMap, texel * flipV / spans.y), texture2D(map, texel * flipV / spans.x), rockMix);
+float lip = step(texel.y, 0.07 + worldNoise(vec2(texel.x * 4.0, 0.0)) * 0.07) * rockMix;
+shore = mix(shore, texture2D(grassMap, texel * flipV / spans.z) * vec4(0.82, 0.86, 0.8, 1.0), lip);
+shore.rgb *= 1.0 - step(vShoreY, ${(WATER_LEVEL + 0.07).toFixed(2)}) * 0.3;
+diffuseColor *= shore;
+}`,
+      );
+  };
+  material.customProgramCacheKey = () => 'pixel-shore';
+  return material;
 }
 
 /** Two quads crossed at +/-45 degrees, so both face the fixed camera. */
@@ -163,38 +194,45 @@ export function buildWorld(scene, map, library) {
   group.name = 'world';
   const owned = []; // textures cloned here, disposed with the world
 
-  const ground = buildGround(map, rng);
-  const lambert = (texture, extra = {}) => new MeshLambertMaterial({ map: texture, ...extra });
   const add = (mesh, { cast = false, receive = true } = {}) => {
     mesh.castShadow = cast;
     mesh.receiveShadow = receive;
     group.add(mesh);
     return mesh;
   };
-  add(new Mesh(ground.grass, lambert(env.grass.texture, { vertexColors: true })));
-  add(new Mesh(ground.path, lambert(env.path.texture, { vertexColors: true })));
-  add(new Mesh(ground.cliffs, lambert(env.cliff.texture)), { receive: false });
+  // Env textures are shared by every match: clone the ones this world repeats or rescales.
+  const own = (entry, repeatX = 1, repeatY = repeatX) => {
+    const texture = configurePixelTexture(entry.texture.clone(), { repeat: true });
+    texture.repeat.set(repeatX, repeatY);
+    owned.push(texture);
+    return texture;
+  };
+  const sandEntry = env.sand ?? env.path;
+  const textures = { grass: own(env.grass), path: own(env.path), sand: own(sandEntry), rock: own(env.cliff) };
 
-  const waterTexture = repeating(env.water.texture);
-  waterTexture.repeat.set(260, 260);
-  owned.push(waterTexture);
-  const water = new Mesh(new PlaneGeometry(260, 260), lambert(waterTexture));
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(map.size / 2, WATER_LEVEL, map.size / 2);
-  add(water, { receive: false });
+  const weights = groundWeights(map);
+  const ground = buildGround(map, weights);
+  const mask = groundMask(weights);
+  owned.push(mask);
+  add(new Mesh(ground.geometry, pixelGroundMaterial({ ...env, sand: sandEntry }, textures, mask, weights.n))).name = 'ground';
+  add(new Mesh(buildShore(map, ground), pixelShoreMaterial({ ...env, sand: sandEntry }, textures))).name = 'shore';
+  const field = shoreField(map);
+  owned.push(field);
+  const sea = createWater(map, field, { pixel: true });
+  group.add(sea.mesh);
 
-  const wallTexture = repeating(env.wall.texture);
-  const redTexture = repeating(env.roof_red.texture);
-  const blueTexture = repeating(env.roof_blue.texture);
-  owned.push(wallTexture, redTexture, blueTexture);
+  // Walls take v from 0 at the ground to 1 at the eaves and u in world units; roofs both in world units.
+  const wallTexture = own(env.wall, 1 / span(env.wall), (WALL_HEIGHT * PPU) / (env.wall.height ?? PPU));
+  const redTexture = own(env.roof_red, 1 / span(env.roof_red), 1 / span(env.roof_red));
+  const blueTexture = own(env.roof_blue, 1 / span(env.roof_blue), 1 / span(env.roof_blue));
   // The houses you cannot enter in four meshes; each you can in meshes of its own, a shell over its room.
   const meshesOf = (houses) => {
     const list = [];
     for (const [geometry, material] of [
-      [houses.walls, lambert(wallTexture)],
-      [houses.red, lambert(redTexture)],
-      [houses.blue, lambert(blueTexture)],
-      [houses.details, new MeshLambertMaterial({ vertexColors: true })],
+      [houses.walls, new MeshLambertMaterial({ map: wallTexture })],
+      [houses.red, new MeshLambertMaterial({ map: redTexture, side: DoubleSide })],
+      [houses.blue, new MeshLambertMaterial({ map: blueTexture, side: DoubleSide })],
+      [houses.trim, new MeshLambertMaterial({ vertexColors: true })],
     ]) {
       if (!geometry.index.count) {
         geometry.dispose();
@@ -203,17 +241,17 @@ export function buildWorld(scene, map, library) {
       }
       material.shadowSide = DoubleSide;
       const mesh = new Mesh(geometry, material);
-      mesh.castShadow = geometry !== houses.details;
+      mesh.castShadow = true;
       mesh.receiveShadow = true;
       list.push(mesh);
     }
     return list;
   };
-  for (const mesh of meshesOf(buildBuildings(map.buildings.filter((b) => b.room < 0)))) group.add(mesh);
+  for (const mesh of meshesOf(buildHouses(map, map.buildings.filter((b) => b.room < 0)))) group.add(mesh);
   const shells = map.rooms.map((room) => {
     const shell = new Group();
     shell.name = `house-${room.id}`;
-    for (const mesh of meshesOf(buildBuildings([map.buildings[room.building]]))) shell.add(mesh);
+    for (const mesh of meshesOf(buildHouses(map, [map.buildings[room.building]]))) shell.add(mesh);
     group.add(shell);
     return shell;
   });
@@ -242,7 +280,7 @@ export function buildWorld(scene, map, library) {
     update(elapsed, focus) {
       if (focus) rooms.update(focus.x, focus.z, Math.max(0, elapsed - last));
       last = elapsed;
-      waterTexture.offset.set((elapsed * 0.04) % 1, (elapsed * 0.025) % 1);
+      sea.update(elapsed);
     },
     dispose() {
       scene.remove(group);
