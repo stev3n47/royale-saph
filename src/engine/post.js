@@ -1,9 +1,11 @@
 // Post-processing: RenderPass -> scene passes (Effekseer) -> tilt-shift (sharp band on the player) ->
-// subtle UnrealBloom -> OutputPass. The low tier skips all of it.
+// subtle UnrealBloom -> OutputPass. The game-style look has no tilt-shift, which is the HD-2D diorama's,
+// and smooths edges with SMAA instead. The low tier skips all of it.
 import { Vector2 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
@@ -49,8 +51,11 @@ const TiltShiftShader = {
     }`,
 };
 
-/** `scenePasses` draw over the rendered scene, with its depth, before any blur or bloom. */
-export function createPost(renderer, scene, camera, { width, height, pixelRatio }, { scenePasses = [] } = {}) {
+/**
+ * `scenePasses` draw over the rendered scene, with its depth, before any blur or bloom.
+ * `style` is 'hd2d' (tilt-shift) or 'game' (SMAA, no tilt-shift).
+ */
+export function createPost(renderer, scene, camera, { width, height, pixelRatio }, { scenePasses = [], style = 'hd2d' } = {}) {
   const composer = new EffectComposer(renderer);
   const horizontal = new ShaderPass(TiltShiftShader);
   const vertical = new ShaderPass(TiltShiftShader);
@@ -58,15 +63,21 @@ export function createPost(renderer, scene, camera, { width, height, pixelRatio 
   const bloom = new UnrealBloomPass(new Vector2(width, height), 0.22, 0.35, 0.9);
   composer.addPass(new RenderPass(scene, camera));
   for (const pass of scenePasses) composer.addPass(pass);
-  composer.addPass(horizontal);
-  composer.addPass(vertical);
+  const tiltShift = style !== 'game';
+  if (tiltShift) {
+    composer.addPass(horizontal);
+    composer.addPass(vertical);
+  }
   composer.addPass(bloom);
+  const smaa = tiltShift ? null : new SMAAPass();
+  if (smaa) composer.addPass(smaa);
   composer.addPass(new OutputPass());
 
   function setSize(w, h, ratio) {
     composer.setPixelRatio(ratio);
     composer.setSize(w, h);
     for (const pass of [horizontal, vertical]) pass.uniforms.texelSize.value.set(1 / (w * ratio), 1 / (h * ratio));
+    smaa?.setSize(w * ratio, h * ratio);
   }
   setSize(width, height, pixelRatio);
 
@@ -83,6 +94,7 @@ export function createPost(renderer, scene, camera, { width, height, pixelRatio 
     dispose() {
       composer.dispose();
       bloom.dispose();
+      smaa?.dispose();
     },
   };
 }

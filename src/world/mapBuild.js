@@ -2,8 +2,6 @@
 // texture, cliff faces, a water plane, merged buildings, and instanced crossed
 // quads for trees and tall grass. Roughly ten draw calls for the whole island.
 import {
-  BufferAttribute,
-  BufferGeometry,
   DoubleSide,
   Group,
   InstancedMesh,
@@ -19,64 +17,13 @@ import {
 import { createRng } from '../core/rng.js';
 import { configurePixelTexture } from '../assets/pixelTexture.js';
 import { PPU } from '../engine/spriteAnim.js';
+import { CLIFF_DEPTH, ROOF_OVERHANG, ROOF_RISE, WALL_HEIGHT, WATER_LEVEL } from './dimensions.js';
+import { buildGameWorld } from './gameWorld.js';
+import { GeometryBuilder } from './geometryBuilder.js';
 import { buildProps } from './props.js';
 import { TILE } from './tiles.js';
 
-export const WATER_LEVEL = -0.45;
-const CLIFF_DEPTH = 1.0;
-const WALL_HEIGHT = 2.0;
-const ROOF_RISE = 1.1;
-const ROOF_OVERHANG = 0.3;
-
-/** Collects quads and triangles into one indexed BufferGeometry. */
-class GeometryBuilder {
-  constructor(withColour = false) {
-    this.position = [];
-    this.normal = [];
-    this.uv = [];
-    this.colour = withColour ? [] : null;
-    this.index = [];
-  }
-
-  /** Corners go top-left, bottom-left, bottom-right, top-right as seen from the front. */
-  quad(corners, uvs, normal = null, colour = [1, 1, 1]) {
-    this.polygon(corners, uvs, normal, colour, [0, 1, 2, 0, 2, 3]);
-  }
-
-  triangle(corners, uvs, normal = null, colour = [1, 1, 1]) {
-    this.polygon(corners, uvs, normal, colour, [0, 1, 2]);
-  }
-
-  polygon(corners, uvs, normal, colour, order) {
-    const base = this.position.length / 3;
-    const n = normal ?? faceNormal(corners);
-    corners.forEach((p, i) => {
-      this.position.push(p[0], p[1], p[2]);
-      this.normal.push(n[0], n[1], n[2]);
-      this.uv.push(uvs[i][0], uvs[i][1]);
-      if (this.colour) this.colour.push(colour[0], colour[1], colour[2]);
-    });
-    for (const i of order) this.index.push(base + i);
-  }
-
-  build() {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.position), 3));
-    geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normal), 3));
-    geometry.setAttribute('uv', new BufferAttribute(new Float32Array(this.uv), 2));
-    if (this.colour) geometry.setAttribute('color', new BufferAttribute(new Float32Array(this.colour), 3));
-    const vertexCount = this.position.length / 3;
-    geometry.setIndex(new BufferAttribute(vertexCount > 65535 ? new Uint32Array(this.index) : new Uint16Array(this.index), 1));
-    geometry.computeBoundingSphere();
-    return geometry;
-  }
-}
-
-function faceNormal([a, b, c]) {
-  const ab = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const ac = new Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
-  return ab.cross(ac).normalize().toArray();
-}
+export { WATER_LEVEL };
 
 const repeating = (texture) => configurePixelTexture(texture.clone(), { repeat: true });
 
@@ -202,6 +149,7 @@ function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08 })
 
 /** Adds the island to `scene`. Returns { group, update(elapsed), dispose() }. */
 export function buildWorld(scene, map, library) {
+  if (library.style === 'game') return buildGameWorld(scene, map, library);
   const rng = createRng(map.seed).fork('mapBuild');
   const env = library.env;
   const group = new Group();

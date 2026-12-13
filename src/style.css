@@ -232,6 +232,10 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   box-sizing: border-box;
 }
 
+.portrait.smooth {
+  image-rendering: auto;
+}
+
 .select-actions {
   display: flex;
   gap: 1rem;

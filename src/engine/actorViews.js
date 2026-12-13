@@ -1,5 +1,5 @@
-// Renders simulation actors: as Cobblemon's 3D trainers when their models are loaded (engine/trainerModels.js),
-// otherwise as animated billboards, interpolated and snapped to the texel grid. A yellow ring marks the
+// Renders simulation actors: as 3D trainers, Cobblemon's (engine/trainerModels.js) or the game-style ones
+// (engine/gameTrainers.js), when the look has them, otherwise as animated billboards, interpolated and snapped to the texel grid. A yellow ring marks the
 // player; blob shadows stand in for shadow maps on the low tier.
 import { CircleGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { hashString } from '../core/rng.js';
@@ -23,7 +23,9 @@ export function createActorViews(scene, actors, appearances, { blobShadows, trai
     const appearance = appearances[i];
     const kind = appearance.model && trainerKinds[appearance.model.kind];
     if (kind) {
-      const trainer = createTrainerView(kind, appearance.model.look, { seed: hashString(actor.id) });
+      // Game-style kinds make their own views; Cobblemon's go through the Bedrock model.
+      const seed = hashString(actor.id);
+      const trainer = kind.createView ? kind.createView(appearance.model.look, { seed }) : createTrainerView(kind, appearance.model.look, { seed });
       trainer.root.name = `actor-${actor.id}`;
       scene.add(trainer.root);
       const [fx, fy] = facingVector(actor.facing);

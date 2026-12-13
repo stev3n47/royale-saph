@@ -1,13 +1,16 @@
 // Bootstrap and state machine: menu -> select -> match <-> pause.
 import './style.css';
 import { Timer } from 'three';
-import { buildLibrary } from './assets/library.js';
+import { makeGameEnv } from './assets/gameTextures.js';
+import { buildGameLibrary, buildLibrary } from './assets/library.js';
 import { TRAINER_MODELS, openCobblemon } from './assets/cobblemon.js';
 import { loadAssets } from './assets/manifest.js';
 import { playCry } from './audio/cries.js';
 import { parseSeed } from './core/rng.js';
 import { createQualityController, createRenderer, initialTier, isCoarsePointer, pixelRatioFor } from './engine/renderer.js';
+import { createGameTrainerKinds } from './engine/gameTrainers.js';
 import { openPokemon3d } from './engine/pokemon3dModels.js';
+import { renderGamePortraits } from './engine/trainerPortraits.js';
 import { createTrainerKinds } from './engine/trainerModels.js';
 import { createInput } from './input/input.js';
 import { createMatch } from './match.js';
@@ -39,15 +42,16 @@ const game = {
   props: null, // { status: 'ok'|'partial'|'failed', loaded, failed }
   vfx: null, // { pixelfx: { baked, active, failed }, effekseer: { status, runtime, loaded, failed } }
   cobblemon: null, // { source: 'loading'|'bundle'|'gitlab', pokemon, trainers }: what Cobblemon models can load
-  trainers: null, // { style: '3d'|'sprites', kinds: [...] }
-  pokemonModels: null, // per match: 'cobblemon' or 'pokemon3d', the Pokémon model set in use
+  trainers: null, // the HD-2D look's: { style: '3d'|'sprites', kinds: [...] }
+  pokemonModels: null, // per match: 'pokemon3d' or 'cobblemon', the look's Pokémon model set
+  look: null, // per match: 'game' (smooth island and trainers) or 'hd2d'
   partners: null, // per match: { status: 'loading'|'ok'|'partial'|'failed', loaded, failed, skipped, active, wild }
 };
 window.__GAME__ = game;
 
 const renderer = createRenderer(canvas);
 const input = createInput({ mobile });
-let library = null;
+let libraries = null; // a library per look, keyed by model set
 let match = null;
 let quality = null;
 let lastAlpha = 1;
@@ -55,13 +59,15 @@ let lastAlpha = 1;
 // Cobblemon's models: the site's bundle, or GitLab. Trainers are part of the boot; Pokémon load per match.
 const cobblemon = openCobblemon();
 game.cobblemon = cobblemon.info;
-// The Pokémon 3D API set, for comparison: chosen on the select screen or with ?pokemon=pokemon3d, and
-// remembered. Trainers are Cobblemon's either way.
+// Two looks, each a Pokémon model set with an island and trainers to match: the Pokémon 3D API's game
+// models on a smooth island with smooth trainers (the default), or Cobblemon's on the HD-2D pixel-art island
+// with Cobblemon's trainers. Chosen on the select screen or with ?pokemon=, and remembered.
 const MODEL_SETS = [
-  { id: 'cobblemon', name: 'Cobblemon', note: 'fan-made, animated' },
-  { id: 'pokemon3d', name: 'Pokémon 3D API', note: 'game models, mostly still' },
+  { id: 'pokemon3d', name: 'Pokémon 3D API', note: 'game models, smooth island' },
+  { id: 'cobblemon', name: 'Cobblemon', note: 'blocky models, HD-2D island' },
 ];
-const MODEL_SET_KEY = 'royale-saph.pokemonModels';
+// A new key since the choice became the whole look: the comparison-era choice does not carry over.
+const MODEL_SET_KEY = 'royale-saph.look';
 const sources = { cobblemon };
 function pokemonSource(id) {
   if (id === 'pokemon3d') sources.pokemon3d ??= openPokemon3d({ cobblemon });
@@ -75,7 +81,7 @@ function initialModelSet() {
       return null;
     }
   })();
-  return MODEL_SETS.some((set) => set.id === wanted) ? wanted : 'cobblemon';
+  return MODEL_SETS.some((set) => set.id === wanted) ? wanted : MODEL_SETS[0].id;
 }
 
 /** How long the select screen waits for trainer models before falling back to sprites. */
@@ -113,12 +119,16 @@ const assetsReady = Promise.all([
   loadPropModels(),
   loadTrainerKinds(),
 ]).then(([loaded, props, trainerKinds]) => {
-  library = buildLibrary(loaded, { trainerKinds });
-  library.props = props;
-  game.assetReport = library.report;
+  const hd2d = buildLibrary(loaded, { trainerKinds });
+  hd2d.props = props;
+  // The game-style look is made in code: its trainers, textures and plants need nothing loaded.
+  const gameLook = buildGameLibrary(hd2d, { trainerKinds: createGameTrainerKinds(), env: makeGameEnv() });
+  renderGamePortraits(gameLook.trainers);
+  libraries = { pokemon3d: gameLook, cobblemon: hd2d };
+  game.assetReport = hd2d.report;
   game.props = props.report;
-  game.trainers = { style: library.trainersAre3d ? '3d' : 'sprites', kinds: Object.keys(library.trainerKinds) };
-  return library;
+  game.trainers = { style: hd2d.trainersAre3d ? '3d' : 'sprites', kinds: Object.keys(hd2d.trainerKinds) };
+  return libraries;
 });
 
 function setState(state) {
@@ -152,7 +162,7 @@ const menu = createMenu(ui, {
   modelSet: initialModelSet(),
   async onQuickMatch() {
     setState('select');
-    if (!library) menu.showLoading();
+    if (!libraries) menu.showLoading();
     menu.showSelect(await assetsReady);
   },
   onBack() {
@@ -167,7 +177,7 @@ let matchesStarted = 0;
 
 let starting = false;
 
-async function startMatch(trainerIndex, starterId, modelSet = 'cobblemon') {
+async function startMatch(trainerIndex, starterId, modelSet = MODEL_SETS[0].id) {
   if (match || starting) return; // a second click on Start
   starting = true;
   try {
@@ -181,6 +191,7 @@ async function startMatch(trainerIndex, starterId, modelSet = 'cobblemon') {
   // Without ?seed=, every match after the first gets a fresh island.
   if (!fixedSeed && matchesStarted > 0) game.seed = Date.now() >>> 0;
   matchesStarted++;
+  const library = libraries[modelSet] ?? libraries[MODEL_SETS[0].id];
   game.selection = { trainerId: library.trainers[trainerIndex]?.id ?? null, starterId, modelSet };
   menu.hide();
   match = createMatch({
@@ -196,6 +207,7 @@ async function startMatch(trainerIndex, starterId, modelSet = 'cobblemon') {
     pokemon,
   });
   game.pokemonModels = modelSet;
+  game.look = library.style;
   quality = createQualityController({
     tier: startTier.tier,
     locked: startTier.locked,

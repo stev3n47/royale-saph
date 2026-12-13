@@ -1,6 +1,8 @@
 // Turns raw load results into what the game draws: every trainer, env key and
 // starter has a texture, from the manifest or from a procedural placeholder. When Cobblemon's trainer
 // models are loaded, trainers are 3D instead: original looks on Cobblemon's bodies, and Red.
+// That is the HD-2D look. The game-style look (buildGameLibrary()) has the same cast as smooth 3D trainers
+// and its own smooth textures.
 import { trainerPortrait } from '../engine/trainerModels.js';
 import { createRng } from '../core/rng.js';
 import { pickAnim } from './manifest.js';
@@ -116,6 +118,35 @@ export function cobblemonTrainers(kinds) {
 }
 
 /**
+ * The game-style look, beside the Pokémon 3D API models: the same cast in the same outfits, as smooth 3D
+ * trainers (createGameTrainerKinds()), and a smooth island (makeGameEnv()). Starters come from `base`.
+ * Portraits are drawn later, where there is WebGL (renderGamePortraits()).
+ */
+export function buildGameLibrary(base, { trainerKinds, env }) {
+  const trainers = COBBLEMON_CAST.map(([name, body]) => ({
+    id: `game-${name.toLowerCase()}`,
+    name,
+    model: { kind: body, look: trainerLook(name, { body }) },
+    portrait: null,
+    portraitStyle: 'smooth',
+    portraitUrl: null,
+    procedural: false,
+    tint: null,
+  }));
+  return {
+    style: 'game',
+    report: base.report,
+    trainersFromManifest: false,
+    trainersAre3d: true,
+    trainerKinds,
+    trainers,
+    env,
+    starters: base.starters,
+    props: null,
+  };
+}
+
+/**
  * @param {Awaited<ReturnType<import('./manifest.js').loadAssets>>} loaded
  * @param {object} [options]
  * @param {object} [options.trainerKinds] - Cobblemon trainer models (createTrainerKinds()); preferred to sprites
@@ -131,6 +162,7 @@ export function buildLibrary(loaded, { trainerKinds = {} } = {}) {
   const env = Object.fromEntries(ENV_KEYS.map((key) => [key, envEntry(key, loaded.env[key])]));
   const starters = STARTERS.map((s) => starterEntry(s, loaded.pokemon.find((p) => p.def.dex === s.dex)));
   return {
+    style: 'hd2d',
     report: loaded.report,
     trainersFromManifest: fromManifest && !cobblemon.length,
     trainersAre3d: cobblemon.length > 0,

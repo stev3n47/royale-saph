@@ -26,8 +26,8 @@ function trainerFallbackPortrait(trainer) {
 
 function trainerPortrait(trainer) {
   if (trainer.portrait) {
-    // A 3D trainer's front view, drawn whole.
-    trainer.portrait.className = 'portrait full';
+    // A 3D trainer, drawn whole: Cobblemon's flattened texel by texel, the game-style ones rendered smooth.
+    trainer.portrait.className = trainer.portraitStyle === 'smooth' ? 'portrait full smooth' : 'portrait full';
     return trainer.portrait;
   }
   if (!trainer.portraitUrl) return trainerFallbackPortrait(trainer);
@@ -56,7 +56,8 @@ function choiceButton(label, media, selected) {
 
 /**
  * @param {object} options
- * @param {{ id: string, name: string, note: string }[]} [options.modelSets] - Pokémon model sets to choose from
+ * @param {{ id: string, name: string, note: string }[]} [options.modelSets] - looks to choose from: each a
+ *   Pokémon model set with its own island and trainers
  * @param {string} [options.modelSet] - the one chosen to begin with
  */
 export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicked, modelSets = [], modelSet = modelSets[0]?.id }) {
@@ -81,8 +82,8 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
       <div class="trainer-grid" role="radiogroup" aria-label="Trainer"></div>
       <h2>Choose your partner</h2>
       <div class="starter-row" role="radiogroup" aria-label="Partner Pokémon"></div>
-      <h2 class="model-heading">Pokémon models</h2>
-      <div class="model-row" role="radiogroup" aria-label="Pokémon models"></div>
+      <h2 class="model-heading">Look</h2>
+      <div class="model-row" role="radiogroup" aria-label="Look"></div>
       <div class="select-actions">
         <button class="btn" type="button" data-action="back">Back</button>
         <button id="btn-start" class="btn primary" type="button">Start</button>
@@ -96,6 +97,7 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
   const starterRow = el.querySelector('.starter-row');
   const modelRow = el.querySelector('.model-row');
   let selection = { trainerIndex: 0, starterId: null, modelSet };
+  let libraries = {};
   for (const set of modelSets) {
     const note = document.createElement('span');
     note.className = 'model-note';
@@ -105,6 +107,7 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
     button.addEventListener('click', () => {
       selection.modelSet = set.id;
       select(modelRow, button);
+      showTrainers();
     });
     modelRow.append(button);
   }
@@ -124,6 +127,26 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
     for (const other of container.children) other.setAttribute('aria-checked', String(other === button));
   }
 
+  /** The library of the chosen look, or the first there is. */
+  const currentLibrary = () => libraries[selection.modelSet] ?? Object.values(libraries)[0];
+
+  /** The chosen look's cast; the same place in the grid stays picked across looks. */
+  function showTrainers() {
+    const library = currentLibrary();
+    if (!library) return;
+    trainerGrid.replaceChildren();
+    selection.trainerIndex = Math.min(selection.trainerIndex, library.trainers.length - 1);
+    library.trainers.forEach((trainer, index) => {
+      const button = choiceButton(trainer.name, trainerPortrait(trainer), index === selection.trainerIndex);
+      button.dataset.trainerId = trainer.id;
+      button.addEventListener('click', () => {
+        selection.trainerIndex = index;
+        select(trainerGrid, button);
+      });
+      trainerGrid.append(button);
+    });
+  }
+
   return {
     showMain() {
       show('main');
@@ -132,24 +155,13 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
     showLoading() {
       show('loading');
     },
-    /** @param {object} library - from buildLibrary() */
-    showSelect(library) {
-      trainerGrid.replaceChildren();
+    /** @param {Record<string, object>} looks - a library (buildLibrary(), buildGameLibrary()) per model set id */
+    showSelect(looks) {
+      libraries = looks;
       starterRow.replaceChildren();
-      selection = {
-        ...selection,
-        trainerIndex: Math.min(selection.trainerIndex, library.trainers.length - 1),
-        starterId: selection.starterId ?? library.starters[0].id,
-      };
-      library.trainers.forEach((trainer, index) => {
-        const button = choiceButton(trainer.name, trainerPortrait(trainer), index === selection.trainerIndex);
-        button.dataset.trainerId = trainer.id;
-        button.addEventListener('click', () => {
-          selection.trainerIndex = index;
-          select(trainerGrid, button);
-        });
-        trainerGrid.append(button);
-      });
+      const library = currentLibrary();
+      selection = { ...selection, starterId: selection.starterId ?? library.starters[0].id };
+      showTrainers();
       for (const starter of library.starters) {
         const sprite = frameCanvas(starter.sprite.texture, starter.sprite.frameWidth, starter.sprite.frameHeight, 0, 0);
         sprite.className = 'starter-sprite';

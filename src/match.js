@@ -25,7 +25,7 @@ const SEND_OUT_SECONDS = 1;
 /**
  * @param {object} options
  * @param {import('three').WebGLRenderer} options.renderer
- * @param {object} options.library - from buildLibrary()
+ * @param {object} options.library - from buildLibrary() (HD-2D) or buildGameLibrary() (the game-style look)
  * @param {number} options.seed
  * @param {number} options.playerTrainerIndex
  * @param {'high'|'med'|'low'} options.tier
@@ -106,7 +106,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     lighting.setShadowMapSize(settings.shadowMapSize);
     actors.setBlobShadows(settings.blobShadows);
     if (settings.post && !post) {
-      post = createPost(renderer, scene, cam.camera, size, { scenePasses: vfx.pass ? [vfx.pass] : [] });
+      post = createPost(renderer, scene, cam.camera, size, { scenePasses: vfx.pass ? [vfx.pass] : [], style: library.style ?? 'hd2d' });
     } else if (!settings.post && post) {
       post.dispose();
       post = null;
