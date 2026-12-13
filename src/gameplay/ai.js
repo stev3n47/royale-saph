@@ -2,11 +2,15 @@
 // tile grid, keep a little distance from other actors, and unstick when they
 // make no progress for 2 s. Now and then a bot goes into a nearby house that
 // still holds loot: up to its door, through the doorway, from item to item, and
-// out again. THREE-free and deterministic for a given seed.
+// out again. Each bot notices a new storm circle after a while of its own (some
+// are careless) and heads inside it, at once if the storm hurts; hurt bots drink
+// potions. THREE-free and deterministic for a given seed.
 import { roomAt, tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { overlapsSolid } from './collision.js';
+import { POTIONS } from './items.js';
 import { ACTOR_RADIUS } from './sim.js';
+import { inStorm, safeCircle } from './storm.js';
 
 const STUCK_TIME = 2.0; // seconds without progress before unsticking
 const STUCK_PROGRESS = 0.5; // units of progress that count
@@ -18,6 +22,10 @@ const LOOT_RANGE = 20; // how far a bot will walk to a house's door for loot
 const ROUTE_REACH = 0.3; // how close counts as at a point of a route
 const OUTSIDE = 0.85; // how far in front of a doorway a bot lines up
 const INSIDE = 0.7; // how far inside it a bot steps
+const HEAL_BELOW = 55; // health under which a bot drinks a potion
+const CARELESS = 0.35; // of bots, the share slow to notice the storm
+const SAFE_MARGIN = 0.85; // of the safe circle's radius, where a bot that has noticed it keeps to
+const SAFE_REACH = 0.7; // of the safe circle's radius, how far from its centre a bot heads for
 
 /** True if the room still holds an item nobody has picked up. */
 const hasLoot = (sim, room) => sim.lootByRoom[room.id].some((item) => item.takenBy < 0);
@@ -67,6 +75,29 @@ function lootRoute(sim, actor, rng) {
   return route;
 }
 
+/** True if (x, y) is well inside the circle the storm closes to next. */
+function safe(sim, x, y) {
+  const c = safeCircle(sim.storm);
+  return (x - c.x) ** 2 + (y - c.y) ** 2 <= (c.radius * SAFE_MARGIN) ** 2;
+}
+
+/** A waypoint on open ground well inside the circle the storm closes to next, or its centre. */
+function safeWaypoint(sim, brain, rng) {
+  const c = safeCircle(sim.storm);
+  for (let i = 0; i < 24; i++) {
+    const angle = rng.range(0, Math.PI * 2);
+    const r = c.radius * SAFE_REACH * Math.sqrt(rng.next());
+    const tx = Math.floor(c.x + Math.cos(angle) * r);
+    const ty = Math.floor(c.y + Math.sin(angle) * r);
+    if (!isOutdoorTile(tileAt(sim.map, tx, ty))) continue;
+    brain.wpX = tx + 0.5;
+    brain.wpY = ty + 0.5;
+    return;
+  }
+  brain.wpX = c.x;
+  brain.wpY = c.y;
+}
+
 function pickWaypoint(sim, actor, brain, rng) {
   const { map } = sim;
   brain.bestDist = Infinity;
@@ -78,9 +109,15 @@ function pickWaypoint(sim, actor, brain, rng) {
     brain.route = exitRoute(room);
     return;
   }
+  if (brain.fleeing) {
+    safeWaypoint(sim, brain, rng);
+    return;
+  }
   if (map.rooms.length && rng.chance(LOOT_CHANCE)) {
     brain.route = lootRoute(sim, actor, rng);
-    if (brain.route) return;
+    // A bot that has noticed the storm leaves loot outside the next circle alone.
+    if (brain.route && (!brain.aware || safe(sim, brain.route[0].x, brain.route[0].y))) return;
+    brain.route = null;
   }
   for (let i = 0; i < 24; i++) {
     let x;
@@ -98,6 +135,7 @@ function pickWaypoint(sim, actor, brain, rng) {
     const tx = Math.floor(x);
     const ty = Math.floor(y);
     if (!isOutdoorTile(tileAt(map, tx, ty))) continue;
+    if (brain.aware && sim.storm.enabled && !safe(sim, tx + 0.5, ty + 0.5)) continue;
     brain.wpX = tx + 0.5;
     brain.wpY = ty + 0.5;
     return;
@@ -124,6 +162,8 @@ function unstick(sim, actor, brain, rng) {
 
 export function createBots(sim) {
   const rng = sim.rng.fork('ai');
+  // Reaction times from a stream of their own, so the rest of the bots' choices draw as before.
+  const stormRng = rng.fork('storm');
   const brains = new Map();
   for (const actor of sim.actors) {
     if (actor.kind !== 'bot') continue;
@@ -139,6 +179,11 @@ export function createBots(sim) {
       side: rng.chance(0.5) ? 1 : -1,
       speed: rng.range(0.7, 1),
       route: null, // [{ x, y, direct }], the points still ahead, when going into a house
+      reaction: stormRng.chance(CARELESS) ? stormRng.range(30, 70) : stormRng.range(2, 18), // seconds to notice a circle
+      stormPhase: -1, // the storm phase whose circle the bot knows of
+      noticeIn: 0, // seconds until it notices this phase's circle
+      aware: false, // knows where the next circle is
+      fleeing: false, // heading inside it
     };
     brains.set(actor.id, brain);
   }
@@ -146,6 +191,33 @@ export function createBots(sim) {
 }
 
 const nearby = [];
+
+/**
+ * Keeps a bot's sense of the storm up to date: it notices each new circle after its reaction time, or at once
+ * when the storm hurts it, and from then on keeps inside the circle. Returns true when it must set off for
+ * safety now.
+ */
+function watchStorm(sim, a, brain, dt) {
+  const storm = sim.storm;
+  if (!storm.enabled || sim.winner >= 0) return false;
+  if (brain.stormPhase !== storm.phase) {
+    brain.stormPhase = storm.phase;
+    brain.noticeIn = brain.reaction;
+    brain.aware = false;
+  }
+  if (!brain.aware) {
+    brain.noticeIn -= dt;
+    brain.aware = brain.noticeIn <= 0 || inStorm(storm, a.x, a.y);
+  }
+  const outside = brain.aware && !safe(sim, a.x, a.y);
+  const start = outside && !brain.fleeing;
+  brain.fleeing = outside;
+  if (start) {
+    brain.pause = 0;
+    brain.escape = 0;
+  }
+  return start;
+}
 
 /** Writes each bot's intent for the next simulation step. */
 export function updateBots(sim, bots, dt) {
@@ -157,6 +229,8 @@ export function updateBots(sim, bots, dt) {
     const intent = a.intent;
     intent.mx = 0;
     intent.my = 0;
+    if (a.hp < HEAL_BELOW && POTIONS.some((id) => a.bag[id] > 0)) intent.heal = true;
+    if (watchStorm(sim, a, brain, dt)) pickWaypoint(sim, a, brain, rng);
 
     if (brain.pause > 0) {
       brain.pause -= dt;
@@ -186,7 +260,9 @@ export function updateBots(sim, bots, dt) {
       continue;
     }
     if (!goal && dist < 0.6) {
-      brain.pause = rng.range(0.4, 2.2);
+      // Still short of safety: straight on to another point inside.
+      if (brain.fleeing) pickWaypoint(sim, a, brain, rng);
+      else brain.pause = rng.range(0.4, 2.2);
       continue;
     }
     brain.progressTimer += dt;

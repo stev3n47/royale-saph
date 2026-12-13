@@ -67,6 +67,12 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   expect(game.state).toBe('match');
   expect(game.alive).toBe(24);
   expect(game.tick).toBeGreaterThan(0);
+  // Full health, the storm waiting for its first shrink, and the match still on.
+  expect(game.hp).toBe(100);
+  expect(game.storm).toMatchObject({ enabled: true, phase: 0, stage: 'wait' });
+  expect(game.result).toBeNull();
+  await expect(page.getByTestId('health')).toBeVisible();
+  await expect(page.getByTestId('storm-timer')).toContainText('Storm closes in');
   expect(game.pokemonModels).toBe('pokemon3d');
   expect(game.look).toBe('game');
   if (fixture) {

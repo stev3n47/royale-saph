@@ -19,6 +19,23 @@ export const STARTERS = [
 ];
 const PLACEHOLDER_TRAINER_CHOICES = 8;
 
+/** Names for the other trainers in a match: original, and none of the selectable cast's. */
+export const BOT_NAMES = Object.freeze([
+  'Ari', 'Bea', 'Cal', 'Dev', 'Eli', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jin', 'Kit', 'Lou', 'Max', 'Nia', 'Oli', 'Pia',
+  'Quin', 'Rae', 'Sam', 'Tess', 'Uma', 'Vic', 'Wes', 'Yui', 'Zed', 'Ada', 'Bo', 'Cleo', 'Dax', 'Effie', 'Finn', 'Gia',
+]);
+
+/** `count` distinct names from BOT_NAMES, shuffled by `seed`, leaving out `taken`. */
+export function botNames(count, seed, taken = '') {
+  const rng = createRng(seed).fork('names');
+  const pool = BOT_NAMES.filter((name) => name !== taken);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return Array.from({ length: count }, (_, i) => pool[i % pool.length]);
+}
+
 export function placeholderTrainer(id, name = 'Trainer') {
   return {
     id,
@@ -185,6 +202,7 @@ export function buildLibrary(loaded, { trainerKinds = {} } = {}) {
  */
 export function assignAppearances(library, count, playerIndex, seed = 0) {
   const player = library.trainers[playerIndex] ?? library.trainers[0];
+  const names = botNames(count, seed, player.name);
   if (library.trainersAre3d) {
     const rng = createRng(seed).fork('trainers');
     const red = library.trainers.find((t) => t.id === 'red');
@@ -193,11 +211,11 @@ export function assignAppearances(library, count, playerIndex, seed = 0) {
       if (i === 0) return player;
       if (i === rival) return red;
       const look = trainerLook(`bot-${seed}-${i}`, { body: rng.pick(BODIES) });
-      return { id: `bot-${i}`, name: `Bot ${i}`, model: { kind: library.trainerKinds[look.body] ? look.body : 'trainer', look }, procedural: false, tint: null };
+      return { id: `bot-${i}`, name: names[i], model: { kind: library.trainerKinds[look.body] ? look.body : 'trainer', look }, procedural: false, tint: null };
     });
   }
   if (!library.trainersFromManifest) {
-    return Array.from({ length: count }, (_, i) => (i === 0 ? player : placeholderTrainer(`bot-${i}`, `Bot ${i}`)));
+    return Array.from({ length: count }, (_, i) => (i === 0 ? player : placeholderTrainer(`bot-${i}`, names[i])));
   }
   const order = [playerIndex, ...library.trainers.keys()].filter((v, i, list) => list.indexOf(v) === i);
   return Array.from({ length: count }, (_, i) => {

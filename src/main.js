@@ -1,4 +1,4 @@
-// Bootstrap and state machine: menu -> select -> match <-> pause.
+// Bootstrap and state machine: menu -> select -> match <-> pause, then over (the result screen) -> match or menu.
 import './style.css';
 import { Timer } from 'three';
 import { makeGameEnv } from './assets/gameTextures.js';
@@ -23,7 +23,7 @@ import { loadPropModels } from './world/props.js';
 const params = new URLSearchParams(location.search);
 const fixedSeed = params.has('seed');
 const debug = params.get('debug') === '1';
-const stormPreview = params.get('storm') === 'preview';
+const stormOn = params.get('storm') !== 'off';
 const mobile = isCoarsePointer();
 const startTier = initialTier(location.search, mobile);
 
@@ -50,6 +50,9 @@ const game = {
   look: null, // per match: 'game' (smooth island and trainers) or 'hd2d'
   partners: null, // per match: { status: 'loading'|'ok'|'partial'|'failed', loaded, failed, skipped, active, wild }
   loot: null, // per match: { rooms, items, left, open, bag, boost }: houses you can enter, their loot, the player's bag
+  hp: 0, // per match: the player's health, 0-100
+  storm: null, // per match: { enabled, phase, stage, timeLeft, x, y, radius }
+  result: null, // per match, once it is over for the player: { won, place, of, seconds }
 };
 window.__GAME__ = game;
 
@@ -161,6 +164,7 @@ const hud = createHud(ui, {
   onPause: () => pause(),
   onResume: () => resume(),
   onQuit: () => quitToMenu(),
+  onPlayAgain: () => playAgain(),
 });
 
 /** Starter portraits per look, each drawn once from that look's models while the select screen shows. */
@@ -206,10 +210,13 @@ const menu = createMenu(ui, {
 let matchesStarted = 0;
 
 let starting = false;
+/** The last match's choices, for Play again. */
+let lastStart = null;
 
 async function startMatch(trainerIndex, starterId, modelSet = MODEL_SETS[0].id) {
   if (match || starting) return; // a second click on Start
   starting = true;
+  lastStart = [trainerIndex, starterId, modelSet];
   try {
     localStorage.setItem(MODEL_SET_KEY, modelSet);
   } catch {
@@ -231,7 +238,7 @@ async function startMatch(trainerIndex, starterId, modelSet = MODEL_SETS[0].id) 
     seed: game.seed,
     playerTrainerIndex: trainerIndex,
     tier: startTier.tier,
-    stormPreview,
+    storm: stormOn,
     input,
     viewport: viewport(),
     starterId,
@@ -273,7 +280,15 @@ function resume() {
   setState('match');
 }
 
-function quitToMenu() {
+/** Your match is over, won or lost: the world plays on behind the result screen. */
+function finish() {
+  setState('over');
+  input.setActive(false);
+  game.result = match.result;
+  hud.showResult(match.result);
+}
+
+function endMatch() {
   hud.hide();
   input.setActive(false);
   canvas.classList.remove('active');
@@ -283,12 +298,26 @@ function quitToMenu() {
   quality = null;
   game.alive = 0;
   game.loot = null;
+  game.hp = 0;
+  game.storm = null;
+  game.result = null;
+}
+
+function quitToMenu() {
+  endMatch();
   setState('menu');
   menu.showMain();
 }
 
+/** Another match with the same trainer, partner and look. */
+function playAgain() {
+  if (!lastStart) return quitToMenu();
+  endMatch();
+  setState('select');
+  startMatch(...lastStart);
+}
+
 input.on('pause', () => (game.state === 'match' ? pause() : resume()));
-input.on('storm', () => match?.storm.toggle());
 
 if (debug) {
   // ?debug=1: V plays the next effect from the gallery at the player.
@@ -315,7 +344,7 @@ renderer.setAnimationLoop((time) => {
     fpsFrames = 0;
   }
   if (!match) return;
-  const running = game.state === 'match';
+  const running = game.state === 'match' || game.state === 'over';
   if (running) {
     lastAlpha = match.advance(dt).alpha;
     quality.sample(dt);
@@ -326,23 +355,27 @@ renderer.setAnimationLoop((time) => {
   game.tier = match.tier;
   game.drawCalls = renderer.info.render.calls;
   game.loot = match.loot;
+  const { player, storm } = match.sim;
+  game.hp = Math.ceil(player.hp);
+  game.storm = { enabled: storm.enabled, phase: storm.phase, stage: storm.stage, timeLeft: storm.timeLeft, x: storm.x, y: storm.y, radius: storm.radius };
   hud.update(
     {
       actors: match.sim.actors,
       alive: game.alive,
-      storm: match.storm,
+      storm,
       fps: game.fps,
       drawCalls: game.drawCalls,
       seed: game.seed,
       tier: game.tier,
       tick: game.tick,
       report: game.assetReport,
-      player: match.sim.player,
+      player,
       lootByRoom: match.sim.lootByRoom,
       notices: match.takeNotices(),
     },
     running ? dt : 0,
   );
+  if (game.state === 'match' && match.result) finish();
 });
 
 applyViewport();

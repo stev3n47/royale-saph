@@ -12,10 +12,19 @@
   pointer-events: auto;
 }
 
-.hud-alive {
+/* Top right: how many are left, the storm's timer and who has gone out. */
+.hud-corner {
   position: absolute;
   top: max(0.8rem, env(safe-area-inset-top));
   right: max(0.8rem, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+  pointer-events: none;
+}
+
+.hud-alive {
   padding: 0.4rem 0.9rem;
   font-weight: 900;
   font-size: 1.3rem;
@@ -29,6 +38,114 @@
 
 .hud-alive-count {
   color: var(--accent);
+}
+
+.hud-storm {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.45rem;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #f6eeff;
+  background: rgba(46, 22, 92, 0.88);
+  border: 2px solid #c79cff;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(20, 10, 40, 0.8);
+  white-space: nowrap;
+}
+
+.hud-storm i {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fbeaff, #c79cff 45%, #6a35c2);
+  box-shadow: 0 0 6px #c79cff;
+}
+
+.hud-storm b {
+  min-width: 2.6em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #ffffff;
+}
+
+.hud-storm[data-stage='shrink'] {
+  border-color: #fbeaff;
+  animation: hud-storm-pulse 1s ease-in-out infinite alternate;
+}
+
+.hud-storm[data-stage='closed'] {
+  background: rgba(96, 26, 120, 0.92);
+}
+
+@keyframes hud-storm-pulse {
+  to {
+    box-shadow: 0 3px 0 rgba(20, 10, 40, 0.8), 0 0 14px #b07cff;
+  }
+}
+
+.hud-feed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.hud-feed li {
+  padding: 0.2rem 0.6rem;
+  color: var(--text);
+  background: rgba(20, 24, 43, 0.72);
+  border-radius: 6px;
+  animation: hud-feed-in 0.25s ease-out;
+  transition: opacity 0.9s;
+}
+
+.hud-feed li.leaving {
+  opacity: 0;
+}
+
+.hud-feed .place {
+  margin-right: 0.15rem;
+  color: #c79cff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-feed b {
+  color: var(--gold);
+}
+
+@keyframes hud-feed-in {
+  from {
+    transform: translateX(1rem);
+    opacity: 0;
+  }
+}
+
+/* The edge of the screen glows the storm's purple while you stand in it. */
+.hud-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(120, 50, 220, 0.28) 78%, rgba(86, 24, 170, 0.7) 100%);
+  opacity: 0;
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+
+.hud-vignette.on {
+  opacity: 1;
+  animation: hud-vignette-pulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes hud-vignette-pulse {
+  from {
+    opacity: 0.7;
+  }
 }
 
 .hud-minimap {
@@ -150,19 +267,145 @@
   touch-action: none;
 }
 
+/* Above the roll button: drink a potion. */
+.heal-button {
+  position: absolute;
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 0.75rem);
+  bottom: 8.6rem;
+  width: 4rem;
+  height: 4rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: #d4b5ff;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.roll-button:active,
+.heal-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
 /* ---------------------------------------------------------------- loot */
 
-.hud-bag {
+/* Bottom middle: the bag, and health under it. */
+.hud-dock {
   position: absolute;
   left: 50%;
   bottom: max(0.9rem, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: min(92vw, 40rem);
+  pointer-events: none;
+}
+
+.hud-bag {
+  display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.4rem;
-  max-width: min(92vw, 40rem);
-  pointer-events: none;
+}
+
+.hud-health {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.7rem 0.35rem 0.4rem;
+  color: var(--ink);
+  background: var(--line);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: box-shadow 0.2s;
+}
+
+.hud-health-tag {
+  padding: 0.05rem 0.4rem;
+  font-weight: 900;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: #ffd21f;
+  background: #3b3550;
+  border-radius: 5px;
+}
+
+.hud-health-bar {
+  position: relative;
+  width: clamp(9rem, 26vw, 15rem);
+  height: 0.8rem;
+  overflow: hidden;
+  background: #4a4458;
+  border: 2px solid #3b3550;
+  border-radius: 999px;
+}
+
+.hud-health-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: linear-gradient(#8af08a, #4cc84c 55%, #36a338);
+  border-radius: inherit;
+  transition: width 0.25s ease-out;
+}
+
+.hud-health[data-level='mid'] .hud-health-bar i {
+  background: linear-gradient(#ffe777, #f2c230 55%, #d8a515);
+}
+
+.hud-health[data-level='low'] .hud-health-bar i {
+  background: linear-gradient(#ff8f7a, #f0553c 55%, #cc3622);
+  animation: hud-health-blink 0.5s steps(2) infinite;
+}
+
+.hud-health.hurt {
+  box-shadow: 0 4px 0 var(--ink), 0 0 0 3px #b07cff, 0 0 18px #9b5fd6;
+}
+
+@keyframes hud-health-blink {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.hud-health-value {
+  min-width: 1.8rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.hud-health-hint {
+  padding-left: 0.5rem;
+  font-weight: 700;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  border-left: 2px solid rgba(20, 24, 43, 0.25);
+}
+
+.hud-health-hint b {
+  color: #7b3fc4;
+}
+
+.hud-health-hint kbd {
+  display: inline-block;
+  min-width: 1.2rem;
+  padding: 0 0.25rem;
+  font: inherit;
+  font-weight: 900;
+  text-align: center;
+  color: var(--line);
+  background: var(--ink);
+  border-radius: 4px;
 }
 
 .hud-chip {
@@ -223,9 +466,100 @@
   }
 }
 
-/* On touch screens the bag sits above the joystick and roll button. */
+/* On touch screens the bag and health stay low, between the joystick and the buttons, clear of the player. */
 @media (pointer: coarse) {
-  .hud-bag {
-    bottom: calc(max(0.9rem, env(safe-area-inset-bottom)) + 9.5rem);
+  .hud-dock {
+    max-width: calc(100vw - 22rem);
+  }
+
+  .hud-health-bar {
+    width: clamp(5.5rem, 17vw, 12rem);
+  }
+}
+
+/* ---------------------------------------------------------------- result */
+
+.hud-result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: radial-gradient(ellipse at center, rgba(10, 12, 24, 0.35), rgba(10, 12, 24, 0.78));
+  animation: hud-fade-in 0.5s ease-out;
+}
+
+.result-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: min(100%, 22rem);
+  padding: 1.6rem 2.2rem 1.3rem;
+  text-align: center;
+  background: var(--panel);
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 0 var(--ink), 0 18px 50px rgba(0, 0, 0, 0.5);
+  animation: hud-result-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.result-kicker {
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c79cff;
+}
+
+.result-title {
+  margin: 0;
+  font-size: clamp(2.6rem, 9vmin, 4.2rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  text-shadow: 0 4px 0 var(--ink);
+}
+
+.hud-result[data-won='true'] .result-kicker {
+  color: var(--gold);
+}
+
+.hud-result[data-won='true'] .result-title {
+  color: var(--gold);
+  text-shadow: 0 4px 0 var(--ink), 0 0 26px rgba(255, 210, 31, 0.55);
+}
+
+.result-detail {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+}
+
+.result-panel .notice {
+  margin: 0.6rem 0 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+@keyframes hud-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hud-result-in {
+  from {
+    transform: translateY(1.2rem) scale(0.92);
+    opacity: 0;
   }
 }

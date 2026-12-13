@@ -2,7 +2,7 @@
 import { Scene, Vector3 } from 'three';
 import { assignAppearances } from './assets/library.js';
 import { choosePokemon, loadPartnerModels } from './assets/cobblemon.js';
-import { createFixedLoop } from './core/loop.js';
+import { STEP, createFixedLoop } from './core/loop.js';
 import { createActorViews } from './engine/actorViews.js';
 import { createFollowCamera } from './engine/camera.js';
 import { createLighting } from './engine/lighting.js';
@@ -19,7 +19,7 @@ import { applyPlayerInput } from './gameplay/player.js';
 import { createSim, drainEvents } from './gameplay/sim.js';
 import { generateMap } from './world/mapGen.js';
 import { buildWorld } from './world/mapBuild.js';
-import { createStormPreview } from './world/stormPreview.js';
+import { createStormView } from './world/stormView.js';
 
 /** Seconds from a trainer's throw to its partner coming out: Cobblemon's send_out opens the ball at about 1 s. */
 const SEND_OUT_SECONDS = 1;
@@ -31,22 +31,21 @@ const SEND_OUT_SECONDS = 1;
  * @param {number} options.seed
  * @param {number} options.playerTrainerIndex
  * @param {'high'|'med'|'low'} options.tier
- * @param {boolean} options.stormPreview
- * @param {{ read(): { mx: number, my: number, roll: boolean } }} options.input
+ * @param {boolean} [options.storm] - false leaves the island safe for good (?storm=off)
+ * @param {{ read(): { mx: number, my: number, roll: boolean, heal: boolean } }} options.input
  * @param {{ width: number, height: number, pixelRatio: number }} options.viewport
  * @param {string} [options.starterId] - the player's partner; bots get theirs from the seed
  * @param {object} [options.pokemon] - where partner and wild Pokémon come from: openCobblemon() or openPokemon3d()
  */
-export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, stormPreview, input, viewport, starterId, pokemon: source }) {
+export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, storm: stormOn = true, input, viewport, starterId, pokemon: source }) {
   let disposed = false;
   const map = generateMap(seed);
-  const sim = createSim({ map, seed });
+  const sim = createSim({ map, seed, storm: { enabled: stormOn } });
   const bots = createBots(sim);
 
   const scene = new Scene();
   const world = buildWorld(scene, map, library);
-  const storm = createStormPreview(scene, map.storm);
-  storm.setVisible(stormPreview);
+  const storm = createStormView(scene, sim.storm, { pixel: library.style !== 'game', centre: [map.size / 2, map.size / 2] });
   const lighting = createLighting(scene, { shadowMapSize: TIERS[tier].shadowMapSize, style: library.style ?? 'hd2d' });
   const motes = createMotes(scene, { pixel: library.style !== 'game', seed });
   const cam = createFollowCamera({ aspect: viewport.width / viewport.height });
@@ -84,8 +83,27 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   // Loot in the houses you can enter, and what the player has picked up.
   const loot = createLootViews(scene, sim, { onPickup: (x, y) => vfx.play('pickup', x, y) });
   const lootReport = { rooms: map.rooms.length, items: sim.loot.length, left: sim.lootLeft, open: -1, bag: sim.player.bag, boost: 0 };
-  /** The player's pickups since the HUD last asked: [{ item }]. */
+  /**
+   * What the HUD tells of since it last asked, oldest first: { kind: 'pickup' | 'heal', item, amount },
+   * { kind: 'eliminated', id, name, place, you }, { kind: 'winner', id, name, you } or { kind: 'storm', stage,
+   * phase }.
+   */
   let notices = [];
+  /** How your match ended, once it has: { won, place, of, seconds }. */
+  let result = null;
+  const nameOf = (id) => appearances[id]?.name ?? `Trainer ${id}`;
+  function notice(e) {
+    const you = e.id === sim.player.id;
+    if (e.type === 'pickup' && you) notices.push({ kind: 'pickup', item: e.item });
+    else if (e.type === 'heal' && you) notices.push({ kind: 'heal', item: e.item, amount: e.amount });
+    else if (e.type === 'eliminated') notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you });
+    else if (e.type === 'winner') notices.push({ kind: 'winner', id: e.id, name: nameOf(e.id), you });
+    else if (e.type === 'storm') notices.push({ kind: 'storm', stage: e.stage, phase: e.phase });
+    if (you && !result && (e.type === 'eliminated' || e.type === 'winner')) {
+      const won = e.type === 'winner';
+      result = { won, place: won ? 1 : e.place, of: sim.actors.length, seconds: sim.tick * STEP };
+    }
+  }
 
   const loop = createFixedLoop({
     update(dt) {
@@ -145,13 +163,17 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         const events = drainEvents(sim);
         vfx.handle(events);
         loot.handle(events, world.openness);
-        for (const e of events) if (e.type === 'pickup' && e.id === sim.player.id) notices.push({ item: e.item });
+        for (const e of events) notice(e);
       }
       return result;
     },
     /** { rooms, items, left, open, bag, boost }: the houses you can enter, their loot, and the player's bag. */
     loot: lootReport,
-    /** Returns the player's pickups since the last call, oldest first. */
+    /** How your match ended ({ won, place, of, seconds }), or null while you are still in it. */
+    get result() {
+      return result;
+    },
+    /** Returns what happened since the last call that the HUD tells of, oldest first (see `notices`). */
     takeNotices() {
       const out = notices;
       notices = [];

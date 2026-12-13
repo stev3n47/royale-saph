@@ -25,7 +25,7 @@ If Playwright's own Chromium is not installed, point it at another one with `PW_
 - Move: WASD or arrow keys. On touch screens, a virtual joystick.
 - Dodge roll: Space, or the ROLL button on touch screens.
 - Pause: Esc, or the pause button on touch screens.
-- Storm preview (visual only): F2.
+- Drink a potion: Q or H, or the HEAL button on touch screens.
 - Pick up loot: walk over it.
 
 ### Houses and loot
@@ -34,12 +34,22 @@ About four houses in ten can be entered, and at least one in every town. A gold 
 
 Each room holds two or three items, rolled from the seed: a Poké Ball, Great Ball, Ultra Ball, Potion, Super Potion or X Speed. Walking over one picks it up. Balls and potions go in the bag at the bottom of the screen, kept for later; an X Speed works at once, making you 30% faster for 12 s. Bots go looting too, so the loot thins out over the first minutes of a match. The rooms, their furniture and the loot are part of the seeded map and simulation (`src/world/mapGen.js`, `src/gameplay/sim.js`, `src/gameplay/items.js`); the rooms are drawn by `src/world/interiors.js` and the items by `src/engine/lootViews.js`. `window.__GAME__.loot` shows how many rooms and items the match has, how many are left, which room is open and what is in your bag.
 
+### The storm
+
+A storm closes on the island in six phases. Each phase marks a smaller circle inside the last, waits, then shrinks to it. The first shrink starts a minute in, and after about six and a half minutes the circle is gone. The timer under the ALIVE counter counts down the wait or the shrink. On the minimap the storm is purple, the next circle is a dashed white ring, and when you are outside it a gold line points to its nearest edge.
+
+Outside the circle you lose health: 1 HP a second in the first phase, 14 in the last and 20 once the circle has gone. The bar at the bottom of the screen shows it, and the edge of the screen glows purple while you stand in the storm. At 0 HP you are out of the match, and the feed at the top right tells who went out and in what place. The last trainer standing wins.
+
+A Potion gives back 25 HP and a Super Potion 60. Q (or H) drinks the smallest one that makes up what you have lost, at most one a second. Bots notice each new circle within 2 to 18 seconds (a careless few only after half a minute or more), head inside it, and drink their potions when they are hurt.
+
+When your match ends, won or lost, the world plays on behind a result screen with your place and time, and Play again starts a new match with the same trainer, partner and look. The storm is part of the seeded simulation (`src/gameplay/storm.js`). `src/world/stormView.js` draws it in both looks: a wall of violet energy at the circle, bright where it meets the ground, and a swirling tint over the land and sea outside it, in whole texels in the HD-2D look. `window.__GAME__.hp`, `window.__GAME__.storm` and `window.__GAME__.result` show your health, the storm and how your match ended.
+
 ### URL options
 
 - `?seed=1234`: replay the same island and spawns. Without it, each match gets a new seed.
 - `?debug=1`: FPS, draw calls, seed, quality tier and asset report overlay. In a match, V plays the next effect from the effect gallery at the player.
 - `?quality=high|med|low`: fix the quality tier. Without it, the game starts on `high` (desktop) or `med` (touch) and drops a tier when the frame rate stays low.
-- `?storm=preview`: start with the storm preview on.
+- `?storm=off`: no storm. The island stays safe and the match never ends.
 - `?pokemon=pokemon3d|cobblemon`: choose the look by its Pokémon model set (see [Looks](#looks)), overriding the one last chosen.
 
 ### Assets
@@ -86,8 +96,8 @@ The Pokémon 3D API models are the official games' models, from the [Pokémon 3D
 - `schema/manifest.schema.json`: the asset manifest contract (JSON Schema Draft 2020-12).
 - `public/assets/`: game assets and `manifest.json`.
 - `tools/assets/`: the asset pipeline.
-- `src/core/`, `src/gameplay/`: the fixed-step simulation. It never imports three.js.
-- `src/world/`: island generation (`mapGen.js`, plain data, rooms included); the land, coast and sea both looks share (`terrain.js`, `water.js`) the houses built in code (`houses.js`), and the wind and see-through trees on both (`wind.js`, `seeThrough.js`); its meshes in the HD-2D look (`mapBuild.js`, with 3D props from `props.js`) and in the game-style look (`gameWorld.js`, with plants and rocks from `gameProps.js` and houses from `polyforkHouses.js`); and the rooms inside the houses you can enter in both (`interiors.js`).
+- `src/core/`, `src/gameplay/`: the fixed-step simulation, the storm (`storm.js`) and the bots (`ai.js`) included. It never imports three.js.
+- `src/world/`: island generation (`mapGen.js`, plain data, rooms included); the land, coast and sea both looks share (`terrain.js`, `water.js`) the houses built in code (`houses.js`) and the wind and see-through trees on both (`wind.js`, `seeThrough.js`); its meshes in the HD-2D look (`mapBuild.js`, with 3D props from `props.js`) and in the game-style look (`gameWorld.js`, with plants and rocks from `gameProps.js` and houses from `polyforkHouses.js`); the rooms inside the houses you can enter in both (`interiors.js`); and the storm's wall and tint in both (`stormView.js`).
 - `src/engine/`: renderer, camera, lighting, billboards, drifting motes and post-processing; `src/engine/vfx/` for effects; `trainerModels.js` for Cobblemon's trainers, `gameTrainers.js` and `trainerPortraits.js` for the game-style ones; `pokemonModels.js`, `partners.js`, `trail.js`, `wildPokemon.js` and `pokemonPortraits.js` (the select screen's partners) for Pokémon; `lootViews.js` for the items on the floors. They are drawn with `src/engine/bedrock/` (Bedrock geometry, animation, Molang and the `.bbmodel` converter), or with `pokemon3dModels.js` and `rigMotion.js` for the Pokémon 3D API set.
 - `public/vendor/`: third-party runtime files and their licences. Engine-owned, unlike `public/assets/`.
 - `src/assets/`: manifest loading, procedural placeholders, colour keying, the Cobblemon model loader (`cobblemon.js`, `cobblemonCatalog.js`), the Pokémon 3D API model list (`pokemon3d.js`), trainer looks and skins (`trainerSkins.js`), the game-style look's textures (`gameTextures.js`) and the HD-2D look's pixel art (`pixelEnv.js`).
