@@ -49,6 +49,7 @@ function makeActor(id, kind, x, y, partner) {
     aimY: 1,
     hurtTime: 0, // seconds of flinch left after a hit
     kos: 0, // rivals they knocked out
+    cuts: 0, // rivals' shots they cut down with a strike
     by: -1, // who knocked them out, if a rival did
     lastHitBy: -1, // who hit them last, and on which tick
     lastHitTick: -1,
@@ -274,7 +275,11 @@ function battle(sim, dt) {
   for (const o of stepShots(sim, dt, outcomes)) {
     const { shot } = o;
     if (o.type === 'shotEnd') {
-      emit(sim, { type: 'shotEnd', shot: shot.id, id: shot.owner, move: shot.move, reason: o.reason, x: shot.x, y: shot.y });
+      const event = { type: 'shotEnd', shot: shot.id, id: shot.owner, move: shot.move, reason: o.reason, x: shot.x, y: shot.y };
+      // Cut by a strike, or clashed with one: who struck, with what.
+      if (o.by) Object.assign(event, { by: o.by.owner, byMove: o.by.move });
+      if (o.reason === 'cut' && actors[o.by.owner]) actors[o.by.owner].cuts++;
+      emit(sim, event);
       continue;
     }
     if (o.type === 'dodge') {

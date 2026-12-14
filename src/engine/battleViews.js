@@ -415,6 +415,15 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
           actors?.hurt(e.id);
           partners?.hurt(e.id);
           views.delete(e.shot);
+        } else if (e.type === 'shotEnd' && (e.reason === 'cut' || e.reason === 'clash')) {
+          // Cut down by a strike: the shot bursts apart in its colours and a slash of the strike's flashes across
+          // it. Two strikes that meet throw sparks of both.
+          const strike = MOVES[e.byMove ?? e.move];
+          burst(e.x, e.y, MOVES[e.move].type, 9, 0.9);
+          if (e.reason === 'clash') burst(e.x, e.y, strike.type, 9, 0.9);
+          spark(e.x, e.y, SHOT_HEIGHT, 0, 0, 0, 0.22, 0.9, strike.type, SHAPES.slash);
+          vfx?.play('cut', e.x, e.y);
+          views.delete(e.shot);
         } else if (e.type === 'shotEnd') {
           burst(e.x, e.y, MOVES[e.move].type, e.reason === 'wall' ? 8 : 5, e.reason === 'wall' ? 0.8 : 0.5);
           // A move that runs out of reach comes down and leaves a smaller mark; one that hits a wall leaves none.

@@ -100,7 +100,9 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
    * What the HUD tells of since it last asked, oldest first: { kind: 'pickup' | 'heal', item, amount },
    * { kind: 'eliminated', id, name, place, you, cause, by, byName, byYou }, { kind: 'winner', id, name, you },
    * { kind: 'storm', stage, phase }, { kind: 'hit', dealt, target, damage, effect, move, x, y } for hits you deal or
-   * take, and { kind: 'dodge', x, y } when you roll through a shot.
+   * take, { kind: 'dodge', x, y } when you roll through a shot, { kind: 'cut', x, y } when your strike cuts down a
+   * shot, { kind: 'blocked', x, y } when a strike cuts down yours, and { kind: 'clash', x, y } when your strike
+   * meets another.
    */
   let notices = [];
   /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName }. */
@@ -114,7 +116,12 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     else if (e.type === 'hit' && (you || e.by === player.id)) {
       notices.push({ kind: 'hit', dealt: !you, target: e.id, damage: e.damage, effect: e.effect, move: e.move, x: e.x, y: e.y });
     } else if (e.type === 'dodge' && you) notices.push({ kind: 'dodge', x: e.x, y: e.y });
-    else if (e.type === 'eliminated') {
+    else if (e.type === 'shotEnd' && e.reason === 'cut' && (e.by === player.id || you)) {
+      notices.push({ kind: e.by === player.id ? 'cut' : 'blocked', x: e.x, y: e.y });
+    } else if (e.type === 'shotEnd' && e.reason === 'clash' && you) {
+      // Both strikes end in a clash: tell of it once, on yours.
+      notices.push({ kind: 'clash', x: e.x, y: e.y });
+    } else if (e.type === 'eliminated') {
       const by = e.by >= 0 ? { by: e.by, byName: nameOf(e.by), byYou: e.by === player.id } : { by: -1, byName: null, byYou: false };
       notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you, cause: e.cause, ...by });
     } else if (e.type === 'winner') notices.push({ kind: 'winner', id: e.id, name: nameOf(e.id), you });

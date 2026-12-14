@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/core/loop.js';
-import { AIM_SLACK, blocksShot, clearShot, findTarget } from '../../src/gameplay/battle.js';
+import { AIM_SLACK, blocksShot, clearShot, findCuts, findTarget, firstTouch } from '../../src/gameplay/battle.js';
 import { MAX_RANGE, MOVES, moveFor, partnerFor } from '../../src/gameplay/moves.js';
 import { tryStartRoll } from '../../src/gameplay/player.js';
 import { MAX_HP, createSim, drainEvents } from '../../src/gameplay/sim.js';
@@ -234,5 +234,65 @@ describe('battles', () => {
     const first = log();
     expect(first.some((e) => e.includes(':hit:'))).toBe(true);
     expect(log()).toEqual(first);
+  });
+});
+
+const rattata = partnerFor(19); // Tackle: a close-range strike
+const machop = partnerFor(66); // Karate Chop
+
+describe('strikes and shots', () => {
+  it('finds when two things moving straight first touch', () => {
+    expect(firstTouch(0.5, 0, 1, 0, 1)).toBe(0); // already touching
+    expect(firstTouch(3, 0, -4, 0, 1)).toBeCloseTo(0.5);
+    expect(firstTouch(3, 0, -1, 0, 1)).toBeNull(); // not there by the end of the step
+    expect(firstTouch(3, 0, 4, 0, 1)).toBeNull(); // moving apart
+    expect(firstTouch(3, 2, -6, 0, 1)).toBeNull(); // passing wide
+  });
+
+  it('lets a strike cut through a rival’s shot and only a rival’s', () => {
+    const at = (owner, move, x, dx) => ({ id: owner * 10, owner, move, x, y: 0, dx, dy: 0, left: MOVES[move].range });
+    const strike = at(1, 'normal', 0, 1);
+    const ember = at(2, 'fire', 1.0, -1); // they touch about halfway through the step
+    const own = at(1, 'fire', 0.6, 1);
+    const cuts = findCuts([strike, ember, own], STEP);
+    expect(cuts.get(ember)).toMatchObject({ by: strike, reason: 'cut' });
+    expect(cuts.has(strike)).toBe(false); // a strike carries on through
+    expect(cuts.has(own)).toBe(false);
+    // Shots don't cut shots.
+    expect(findCuts([at(1, 'fire', 0, 1), at(2, 'water', 0.5, -1)], STEP).size).toBe(0);
+  });
+
+  it('cuts down a shot coming in, and the strike carries on', () => {
+    const sim = duel([fire, rattata], 4);
+    const [charmander, striker] = sim.actors;
+    charmander.intent.attack = true;
+    sim.step(STEP);
+    charmander.intent.attack = false;
+    Object.assign(striker.intent, { attack: true, aimX: -1, aimY: 0 });
+    const events = run(sim, 1, (all) => all.filter((e) => e.type === 'shotEnd').length >= 2);
+    const cut = events.find((e) => e.type === 'shotEnd' && e.reason === 'cut');
+    expect(cut).toMatchObject({ id: charmander.id, move: 'fire', by: striker.id, byMove: 'normal' });
+    expect(cut.x).toBeGreaterThan(charmander.x + 0.5);
+    expect(cut.x).toBeLessThan(striker.x - 0.5);
+    expect(events.some((e) => e.type === 'hit')).toBe(false);
+    expect(striker.hp).toBe(MAX_HP);
+    expect(striker.cuts).toBe(1);
+    // The strike went on to the end of its reach.
+    expect(events.find((e) => e.type === 'shotEnd' && e.id === striker.id).reason).toBe('range');
+  });
+
+  it('stops two strikes that meet', () => {
+    const sim = duel([rattata, machop], 2.2);
+    const [a, b] = sim.actors;
+    Object.assign(a.intent, { attack: true, aimX: 1, aimY: 0 });
+    Object.assign(b.intent, { attack: true, aimX: -1, aimY: 0 });
+    const events = run(sim, 0.5, (all) => all.filter((e) => e.type === 'shotEnd').length >= 2);
+    const ends = events.filter((e) => e.type === 'shotEnd');
+    expect(ends.map((e) => [e.id, e.reason, e.by])).toEqual([
+      [a.id, 'clash', b.id],
+      [b.id, 'clash', a.id],
+    ]);
+    expect(events.some((e) => e.type === 'hit')).toBe(false);
+    expect(a.cuts + b.cuts).toBe(0);
   });
 });

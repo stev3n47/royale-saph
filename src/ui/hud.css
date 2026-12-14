@@ -252,6 +252,17 @@
   color: #8fe3ff;
 }
 
+.hud-number.cut,
+.hud-number.clash {
+  font-size: 1.15rem;
+  color: #fff3b0;
+}
+
+.hud-number.blocked {
+  font-size: 1rem;
+  color: #c8c4d0;
+}
+
 .hud-minimap {
   position: absolute;
   top: max(0.8rem, env(safe-area-inset-top));

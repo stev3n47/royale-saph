@@ -4,6 +4,7 @@
 // Effekseer: HD glow effects from the Effekseer project's MIT sample set, loaded from a pinned commit.
 import * as heavyLanding from 'pixelfx/fx/impacts/heavy-landing';
 import * as hitSpark from 'pixelfx/fx/impacts/hit-spark';
+import * as parry from 'pixelfx/fx/impacts/parry';
 import * as fireball from 'pixelfx/fx/fire/fireball';
 import * as zapHit from 'pixelfx/fx/lightning/zap-hit';
 import * as healingBloom from 'pixelfx/fx/nature/healing-bloom';
@@ -30,6 +31,8 @@ export const PIXEL_EFFECTS = {
   dropIn: { mod: collectBurst, options: { seed: 3 } },
   pickup: { mod: collectBurst, options: { seed: 11 } },
   hitSpark: { mod: hitSpark, options: { seed: 9 } },
+  // A strike cutting down a shot, or two strikes meeting: edges flashing in an X, a star and a fan of sparks.
+  cut: { mod: parry, options: { seed: 11, height: 18 }, fps: 20 },
   poof: { mod: poof, options: { seed: 21 } },
   fireball: { mod: fireball, options: { seed: 4 } },
   splash: { mod: splash, options: { seed: 6 }, fps: 20 },
@@ -40,8 +43,8 @@ export const PIXEL_EFFECTS = {
   lootBeam: { mod: lootBeam, options: { seed: 1 } },
 };
 
-/** Baked when a match starts, so the first roll or pickup doesn't stall a frame. */
-export const PREBAKED = ['rollDust', 'dropIn', 'pickup'];
+/** Baked when a match starts, so the first roll, pickup or cut doesn't stall a frame. */
+export const PREBAKED = ['rollDust', 'dropIn', 'pickup', 'cut'];
 
 /** Seven shades of `hex`, from near black to white, as pixelfx's hit spark wants its palette. */
 export function shades(hex) {

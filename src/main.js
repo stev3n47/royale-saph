@@ -302,7 +302,7 @@ renderer.setAnimationLoop((time) => {
   const { player, storm } = match.sim;
   game.hp = Math.ceil(player.hp);
   game.storm = { enabled: storm.enabled, phase: storm.phase, stage: storm.stage, timeLeft: storm.timeLeft, x: storm.x, y: storm.y, radius: storm.radius };
-  game.battle = { move: player.move, types: player.types, kos: player.kos, cooldown: player.attackCooldown, shots: match.sim.shots.length, marks: match.battle.marks.marks.length };
+  game.battle = { move: player.move, types: player.types, kos: player.kos, cuts: player.cuts, cooldown: player.attackCooldown, shots: match.sim.shots.length, marks: match.battle.marks.marks.length };
   hud.update(
     {
       actors: match.sim.actors,

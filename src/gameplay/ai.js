@@ -38,6 +38,8 @@ const SIGHT = [6, 11]; // how far a bot notices a rival, from the least eager to
 const STICK = 1.35; // times its sight, how far a rival can get before a bot lets them go
 const GRUDGE = 3; // seconds a bot goes after whoever hit it, seen or not
 const DODGE_RANGE = 2.8; // how close a shot comes before a bot may roll out of its way
+const CUT_REACH = 0.85; // how far into a strike's reach a shot comes before a bot may strike at it
+const CUT_CHANCE = 0.55; // times the bot's skill: how likely it strikes at a shot it sees coming
 const STRAFE = 0.75; // how hard a bot circles its rival, against closing in or backing off
 const BLIND = 2; // seconds a bot keeps after a rival it can't see before giving up
 const CLOSE = 3.5; // how near a rival has to come before a timid bot battles
@@ -224,6 +226,7 @@ export function createBots(sim) {
   // Reaction times and battle habits from streams of their own, so the rest of the bots' choices draw as before.
   const stormRng = rng.fork('storm');
   const battleRng = rng.fork('battle');
+  const cutRng = rng.fork('cuts');
   const brains = new Map();
   for (const actor of sim.actors) {
     if (actor.kind !== 'bot') continue;
@@ -260,12 +263,13 @@ export function createBots(sim) {
       strafe: battleRng.chance(0.5) ? 1 : -1,
       strafeIn: battleRng.range(0.6, 1.6),
       seenShot: -1, // the last shot it decided about rolling away from
+      seenCut: -1, // the last shot it decided about striking at
       blindFor: 0, // seconds it hasn't seen its rival
       chaseFor: 0, // seconds its rival has been out of its move's reach
     });
     brains.set(actor.id, brain);
   }
-  return { rng, battleRng, brains };
+  return { rng, battleRng, cutRng, brains };
 }
 
 const nearby = [];
@@ -323,6 +327,29 @@ function dodge(sim, a, brain, rng) {
 }
 
 /**
+ * A rival's shot coming at a bot whose move is a close-range strike, that it decides to cut down: the way to
+ * strike, straight at the shot, or null. Each shot is weighed once, once it is within reach of a strike; the better
+ * the bot, the likelier it strikes.
+ */
+function cutDown(sim, a, brain, rng) {
+  const move = MOVES[a.move];
+  if (!move.melee || a.attackCooldown > 0 || a.rollTime > 0) return null;
+  for (const shot of sim.shots) {
+    if (shot.owner === a.id || shot.id <= brain.seenCut) continue;
+    const rx = a.x - shot.x;
+    const ry = a.y - shot.y;
+    const along = rx * shot.dx + ry * shot.dy;
+    if (along <= 0 || along > move.range * CUT_REACH) continue;
+    const across = rx * shot.dy - ry * shot.dx;
+    if (Math.abs(across) > MOVES[shot.move].radius + 0.5) continue;
+    brain.seenCut = shot.id;
+    if (!rng.chance(brain.skill * CUT_CHANCE)) continue;
+    return { x: -rx, y: -ry };
+  }
+  return null;
+}
+
+/**
  * How far a bot looks for a battle now: little while the first circle is still far off, its full sight once
  * the storm has closed a few times (or some minutes in, without a storm). A timid bot only battles up close.
  */
@@ -344,7 +371,7 @@ function progress(sim) {
  * Battles: finds a rival, uses the move on them, and says where to go, as a direction, or null when the bot
  * isn't battling or the storm sends it elsewhere.
  */
-function battle(sim, a, brain, rng, dt) {
+function battle(sim, a, brain, rng, dt, cutRng = rng) {
   const move = MOVES[a.move];
   let foe = brain.foe >= 0 ? sim.actors[brain.foe] : null;
   if (foe && (!foe.alive || Math.hypot(foe.x - a.x, foe.y - a.y) > brain.sight * STICK)) foe = null;
@@ -385,7 +412,14 @@ function battle(sim, a, brain, rng, dt) {
     a.intent.aimX = ax * Math.cos(miss) - ay * Math.sin(miss);
     a.intent.aimY = ax * Math.sin(miss) + ay * Math.cos(miss);
   }
-  const roll = dodge(sim, a, brain, rng);
+  // A shot coming in: strike it down if the move can, else perhaps roll out of its way.
+  const cut = cutDown(sim, a, brain, cutRng);
+  if (cut) {
+    a.intent.attack = true;
+    a.intent.aimX = cut.x;
+    a.intent.aimY = cut.y;
+  }
+  const roll = cut ? null : dodge(sim, a, brain, rng);
   if (roll) {
     a.intent.roll = true;
     return roll;
@@ -419,7 +453,7 @@ export function updateBots(sim, bots, dt) {
     if (a.hp < HEAL_BELOW && hasPotion(a)) intent.heal = true;
     if (watchStorm(sim, a, brain, dt)) pickWaypoint(sim, a, brain, rng);
 
-    const fight = battle(sim, a, brain, bots.battleRng, dt);
+    const fight = battle(sim, a, brain, bots.battleRng, dt, bots.cutRng);
     if (fight) {
       brain.fighting = true;
       brain.pause = 0;

@@ -2,7 +2,8 @@
 // trainer's aim, or else the nearest rival in reach, or else the way they face. Shots fly over water and
 // tall grass but stop at walls, trees and furniture; one that reaches a trainer hurts them, by how the
 // move's type fares against their partner's types, and knocks them back a little. A trainer who is rolling
-// can't be hit: shots pass through them. THREE-free and deterministic.
+// can't be hit: shots pass through them. A close-range strike cuts through any rival's shot it meets and
+// carries on; two strikes that meet cancel each other out. THREE-free and deterministic.
 import { tileAt } from '../world/mapGen.js';
 import { TILE, isSolidTile } from '../world/tiles.js';
 import { MOVES } from './moves.js';
@@ -116,18 +117,74 @@ export function tryAttack(sim, actor) {
 }
 
 /**
+ * The first moment, as a fraction 0 to 1 of a step, that a point at (px, py) moving by (vx, vy) over the step
+ * comes within `reach` of the origin, or null if it doesn't.
+ */
+export function firstTouch(px, py, vx, vy, reach) {
+  const c = px * px + py * py - reach * reach;
+  if (c <= 0) return 0;
+  const a = vx * vx + vy * vy;
+  const b = px * vx + py * vy;
+  if (a < 1e-12 || b >= 0) return null; // not closing in
+  const disc = b * b - a * c;
+  if (disc < 0) return null;
+  const t = (-b - Math.sqrt(disc)) / a;
+  return t <= 1 ? t : null;
+}
+
+/**
+ * Where close-range strikes meet rivals' shots in the next `dt`, all moving straight: a Map from each shot that
+ * is stopped to { at, by, reason }, `at` the fraction of the step it gets to, `by` the shot that stopped it, and
+ * `reason` 'cut' (a strike through a shot) or 'clash' (two strikes, both stopped). The earliest meeting counts.
+ */
+export function findCuts(shots, dt) {
+  const cuts = new Map();
+  const record = (shot, at, by, reason) => {
+    const known = cuts.get(shot);
+    if (!known || at < known.at) cuts.set(shot, { at, by, reason });
+  };
+  for (const strike of shots) {
+    const sm = MOVES[strike.move];
+    if (!sm.melee) continue;
+    const st = Math.min(sm.speed * dt, strike.left);
+    for (const other of shots) {
+      if (other === strike || other.owner === strike.owner) continue;
+      const om = MOVES[other.move];
+      const ot = Math.min(om.speed * dt, other.left);
+      // When they first touch over the step: where `other` is, relative to the strike, at the start, and how
+      // that changes by the end.
+      const px = other.x - strike.x;
+      const py = other.y - strike.y;
+      const vx = other.dx * ot - strike.dx * st;
+      const vy = other.dy * ot - strike.dy * st;
+      const at = firstTouch(px, py, vx, vy, sm.radius + om.radius);
+      if (at === null) continue;
+      if (om.melee) {
+        record(other, at, strike, 'clash');
+        record(strike, at, other, 'clash');
+      } else record(other, at, strike, 'cut');
+    }
+  }
+  return cuts;
+}
+
+/**
  * Moves every shot on by `dt`. Returns what happened, in order: { type: 'hit', shot, target, damage, effect,
- * multiplier }, { type: 'dodge', shot, target } and { type: 'shotEnd', shot, reason: 'wall' | 'range' }. The
- * caller applies hits: health, knockback, who is out.
+ * multiplier }, { type: 'dodge', shot, target } and { type: 'shotEnd', shot, reason: 'wall' | 'range' | 'cut' |
+ * 'clash', by }, `by` the strike that cut it or clashed with it. The caller applies hits: health, knockback, who
+ * is out.
  */
 export function stepShots(sim, dt, out = []) {
   const { map, actors, shots } = sim;
+  const cuts = findCuts(shots, dt);
   let keep = 0;
   for (const shot of shots) {
     shot.px = shot.x;
     shot.py = shot.y;
     const move = MOVES[shot.move];
-    let travel = Math.min(move.speed * dt, shot.left);
+    const cut = cuts.get(shot);
+    // A shot that is cut goes only as far as the strike that meets it, unless it hits something first.
+    let travel = Math.min(move.speed * dt, shot.left) * (cut ? cut.at : 1);
     let ended = null;
     while (travel > 1e-9 && !ended) {
       const step = Math.min(SUBSTEP, travel);
@@ -162,7 +219,8 @@ export function stepShots(sim, dt, out = []) {
         ended = 'hit';
       } else if (shot.left <= 1e-9) ended = 'range';
     }
-    if (ended && ended !== 'hit') out.push({ type: 'shotEnd', shot, reason: ended });
+    if (!ended && cut) ended = cut.reason;
+    if (ended && ended !== 'hit') out.push({ type: 'shotEnd', shot, reason: ended, by: cut && ended === cut.reason ? cut.by : null });
     if (!ended) shots[keep++] = shot;
   }
   shots.length = keep;

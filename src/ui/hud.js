@@ -111,6 +111,9 @@ export function feedLine(n) {
   return '';
 }
 
+/** Words that rise over a strike that cuts down a shot, one cut down, or two strikes that meet. */
+const WORDS = { cut: 'Cut!', blocked: 'Blocked', clash: 'Clash!' };
+
 /** What a hit you dealt says under its number: '' for an ordinary one. */
 export function effectText(effect) {
   if (effect === 'super') return 'Super effective!';
@@ -586,6 +589,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
           addNumber(String(n.damage), n.x, n.y, kind, n.dealt ? effectText(n.effect) : '', key, n.damage);
           if (!n.dealt) flashTime = HIT_FLASH;
         } else if (n.kind === 'dodge') addNumber('Dodge!', n.x, n.y, 'dodge');
+        else if (n.kind in WORDS) addNumber(WORDS[n.kind], n.x, n.y, n.kind);
       }
       if (text) toast(text);
       flashTime = Math.max(0, flashTime - dt);
