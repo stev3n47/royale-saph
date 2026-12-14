@@ -1399,3 +1399,147 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------- catching */
+
+/* Above the dock: which wild Pokémon a ball would be thrown at, and how likely it is to hold. */
+.hud-catch {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.3rem 0.7rem 0.3rem 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fffdf6, #efe6cf);
+  border: 3px solid var(--ink);
+  border-left: 0.6rem solid var(--ball, #e23b35);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  animation: hud-catch-in 0.18s ease-out;
+}
+
+.hud-catch[hidden] {
+  display: none;
+}
+
+.hud-catch b {
+  font-weight: 900;
+}
+
+.hud-catch-chance {
+  margin-left: 0.2rem;
+  padding: 0 0.35rem;
+  font-weight: 900;
+  color: #ffffff;
+  background: var(--ball, #e23b35);
+  border-radius: 6px;
+}
+
+.hud-catch kbd {
+  display: inline-block;
+  min-width: 1.2rem;
+  padding: 0 0.25rem;
+  font: inherit;
+  font-weight: 900;
+  text-align: center;
+  color: #ffffff;
+  background: var(--ink);
+  border-radius: 4px;
+}
+
+@keyframes hud-catch-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+/* The touch ball button, above the potion: a Poké Ball in the colours of the best you hold. */
+.ball-button {
+  position: absolute;
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 1.5rem);
+  bottom: 13.6rem;
+  display: grid;
+  place-items: end center;
+  width: 3.6rem;
+  height: 3.6rem;
+  padding: 0 0 0.45rem;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: var(--ink);
+  text-shadow: 0 1px 0 #ffffff;
+  background: linear-gradient(180deg, var(--ball, #e23b35) 0 44%, var(--ink) 44% 56%, #f4f0ea 56%);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink);
+  opacity: 0.6;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.ball-button[hidden] {
+  display: none;
+}
+
+.ball-icon {
+  display: none;
+}
+
+.ball-button.ready {
+  opacity: 1;
+  box-shadow: 0 4px 0 var(--ink), 0 0 14px var(--ball, #e23b35);
+  animation: hud-mega-pulse 0.9s ease-in-out infinite;
+}
+
+.ball-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* Your catch's banner, in Poké Ball red and white: both faces are known from the start. */
+.hud-evolve[data-kind='catch'][data-phase='during'] .hud-evolve-from {
+  animation: none;
+}
+
+.hud-evolve[data-kind='catch'][data-phase='during'] .hud-evolve-to img {
+  filter: none;
+  opacity: 1;
+}
+
+.hud-evolve[data-kind='catch'][data-phase='during'] .hud-evolve-to::after {
+  content: none;
+}
+
+.hud-evolve[data-kind='catch'] {
+  background: linear-gradient(180deg, #c8302c 0 50%, #2a1f24 50% 54%, #3a2f36 54%);
+  box-shadow: 0 4px 0 var(--ink), 0 0 20px rgba(255, 120, 100, 0.45);
+}
+
+.hud-evolve[data-kind='catch'] .hud-evolve-arrow::before {
+  color: #ffd84a;
+}
+
+.hud-number.catch {
+  font-size: 1.15rem;
+  color: #ffe3dd;
+}
+
+.hud-number.catch small {
+  color: #ffffff;
+}
+
+.hud-number.escape {
+  font-size: 1rem;
+  color: #ffd0c8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-catch,
+  .ball-button.ready {
+    animation: none;
+  }
+}

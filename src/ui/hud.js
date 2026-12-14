@@ -3,13 +3,15 @@
 // hit or who hits you; a purple edge to the screen while you stand in the storm and a red flash when you're
 // hit; your partner's EXP toward its next evolution, and a banner when it evolves; its Mega Evolution charging,
 // the MEGA prompt once it is ready and a cut-in when you use it; its special charging, and a cut-in when you use
-// that; the result screen at the end; the pause menu and the ?debug=1 overlay.
+// that; which wild Pokémon a Poké Ball would be thrown at and how likely it is to hold, and a banner when one is
+// caught; the result screen at the end; the pause menu and the ?debug=1 overlay.
 import './hud.css';
 import { EVOLVE_SECONDS, MAX_STAGE, MEGA_EXP, MEGA_SECONDS, expToEvolve } from '../gameplay/evolution.js';
 import { ITEMS, ITEM_IDS, POTIONS } from '../gameplay/items.js';
 import { MOVES, MOVE_INFO } from '../gameplay/moves.js';
 import { inStorm, safeCircle } from '../gameplay/storm.js';
 import { TYPE_COLOURS } from '../gameplay/types.js';
+import { bestBall } from '../gameplay/wild.js';
 import { TILE } from '../world/tiles.js';
 
 const TILE_COLOURS = {
@@ -105,6 +107,7 @@ export function noticeText(n) {
   if (n.kind === 'eliminated' && n.byYou) return `You knocked out ${n.name}!`;
   if (n.kind === 'megaReady') return 'Mega Evolution is ready!';
   if (n.kind === 'specialReady') return `${n.moveName ?? 'Your special'} is ready!`;
+  if (n.kind === 'breakOut') return `Oh no! ${n.name ?? 'The Pokémon'} broke free!`;
   return '';
 }
 
@@ -151,6 +154,15 @@ export function evoLevel({ exp = 0, stage = 0, canMega = false, megaReady = fals
   return { ...full, mega: null };
 }
 
+/** Seconds the catch banner says "Gotcha!" before your new partner comes out. */
+export const CATCH_SECONDS = 1;
+
+/** The catch banner's words ({ fromName, toName }), as the ball clicks and once the new partner is out. */
+export function catchText({ fromName, toName }) {
+  const free = fromName ? ` ${fromName} is free.` : '';
+  return { during: `Gotcha! ${toName ?? 'The Pokémon'} was caught!`, after: `${toName ? `Go, ${toName}!` : 'Your new partner is out!'}${free}` };
+}
+
 /** What a hit you dealt says under its number: '' for an ordinary one. */
 export function effectText(effect) {
   if (effect === 'super') return 'Super effective!';
@@ -178,8 +190,9 @@ export function healthLevel(hp, max = 100) {
  * @param {HTMLElement | null} [options.attackButton] - the touch move button (input.js), labelled with your move
  * @param {HTMLElement | null} [options.megaButton] - the touch Mega button (input.js), shown while Mega is ready
  * @param {HTMLElement | null} [options.specialButton] - the touch special button (input.js), filled as it charges
+ * @param {HTMLElement | null} [options.ballButton] - the touch ball button (input.js), shown while you hold a ball
  */
-export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, specialButton = null, onPause, onResume, onQuit, onPlayAgain }) {
+export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, specialButton = null, ballButton = null, onPause, onResume, onQuit, onPlayAgain }) {
   const el = document.createElement('div');
   el.className = 'hud';
   el.hidden = true;
@@ -210,6 +223,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       <p class="hud-evolve-text"></p>
     </div>
     <div class="hud-dock">
+      <p class="hud-catch" data-testid="catch-prompt" hidden><kbd>E</kbd> Throw <b class="hud-catch-ball"></b> at <b class="hud-catch-name"></b><span class="hud-catch-chance"></span></p>
       <div class="hud-bag" data-testid="bag" aria-label="Bag" hidden></div>
       <div class="hud-dock-row">
         <div class="hud-health" data-testid="health" data-level="high">
@@ -293,6 +307,10 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   const evoBar = $('.hud-evo-bar');
   const evoTag = $('.hud-evo-tag');
   const megaPrompt = $('.hud-mega');
+  const catchPrompt = $('.hud-catch');
+  const catchBall = $('.hud-catch-ball');
+  const catchName = $('.hud-catch-name');
+  const catchChance = $('.hud-catch-chance');
   const cutin = $('.hud-cutin');
   const cutinPortrait = $('.hud-cutin-portrait');
   const cutinKicker = $('.hud-cutin-kicker');
@@ -347,6 +365,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   /** Seconds left of the cut-in, while it shows. */
   let cutinTime = 0;
   let lastSpecial = '';
+  let lastCatch = '';
   /** Your partner as the HUD last heard of it: { name, portraitUrl, credit }, or null. */
   let partnerInfo = null;
   /** What the HUD knows of a species by id: { name, portraitUrl, credit }, or null. */
@@ -591,6 +610,51 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     }
   }
 
+  /**
+   * Which wild Pokémon a ball would be thrown at (`target` from match.js's catchable: { name, ball, ballName, chance }),
+   * by the dock or on the touch button, which shows while you hold a ball.
+   */
+  function drawCatch(target, player) {
+    const holding = player?.alive ? bestBall(player.bag) : null;
+    const key = target ? `${target.name}|${target.ball}|${Math.round(target.chance * 100)}` : `-|${holding}`;
+    if (key === lastCatch) return;
+    lastCatch = key;
+    const ball = target?.ball ?? holding;
+    const colour = ball ? ITEMS[ball].colour : '';
+    catchPrompt.hidden = mobile || !target;
+    if (target) {
+      catchBall.textContent = target.ballName;
+      catchName.textContent = target.name ?? 'the Pokémon';
+      catchChance.textContent = `${Math.round(target.chance * 100)}%`;
+      catchPrompt.style.setProperty('--ball', colour);
+    }
+    if (ballButton) {
+      ballButton.hidden = !holding;
+      ballButton.classList.toggle('ready', Boolean(target));
+      ballButton.style.setProperty('--ball', colour || null);
+      ballButton.setAttribute('aria-label', target ? `Throw a ${target.ballName} at ${target.name ?? 'the Pokémon'}` : 'Throw a Poké Ball');
+    }
+  }
+
+  /** You caught a wild Pokémon: the banner comes in, from your old partner to it, and turns as it comes out. */
+  function showCatch(n) {
+    const text = catchText(n);
+    const from = about(n.from);
+    const to = n.to ? about(n.to) : null;
+    bannerFrom.src = from?.portraitUrl ?? '';
+    bannerFrom.alt = n.fromName ?? '';
+    bannerTo.src = to?.portraitUrl ?? '';
+    bannerTo.alt = n.toName ?? '';
+    banner.dataset.kind = 'catch';
+    banner.dataset.phase = 'during';
+    bannerText.textContent = text.during;
+    banner.hidden = false;
+    banner.classList.remove('show', 'leaving');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    evolving = { time: 0, seconds: CATCH_SECONDS, text, to, revealed: false };
+  }
+
   /** Your partner evolves: the banner comes in, and turns to its new form once that shows. */
   function showEvolution(n) {
     const text = evolveText(n);
@@ -761,6 +825,9 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       cutinTime = 0;
       cutin.hidden = true;
       lastSpecial = '';
+      lastCatch = '';
+      catchPrompt.hidden = true;
+      if (ballButton) ballButton.hidden = true;
       megaPrompt.hidden = true;
       if (megaButton) megaButton.hidden = true;
       for (const n of numbers) {
@@ -786,7 +853,8 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     },
     /**
      * state: { actors, alive, storm, fps, drawCalls, seed, tier, tick, report, player, lootByRoom, notices,
-     * project }, where project(x, y, height) puts a sim point on screen (match.js).
+     * project, catchable }, where project(x, y, height) puts a sim point on screen and catchable is what a ball
+     * would be thrown at (match.js).
      */
     update(state, dt) {
       if (state.alive !== lastAlive) {
@@ -804,6 +872,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       drawEvo(p);
       drawMove(p);
       drawSpecial(p);
+      drawCatch(state.catchable ?? null, p);
       drawStormTimer(state.storm);
       vignette.classList.toggle('on', Boolean(p?.alive && inStorm(state.storm, p.x, p.y)));
       let text = '';
@@ -836,7 +905,11 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
               seconds: SPECIAL_CUTIN_SECONDS,
             });
           } else addNumber(`${n.moveName}!`, n.x, n.y, 'special');
-        }
+        } else if (n.kind === 'caught') {
+          // Yours gets the banner; a rival's nearby, words over the ball.
+          if (n.you) showCatch(n);
+          else addNumber('Caught!', n.x, n.y, 'catch', n.toName ?? '');
+        } else if (n.kind === 'breakOut') addNumber('Broke free!', n.x, n.y, 'escape');
       }
       ageBanner(dt);
       ageCutin(dt);

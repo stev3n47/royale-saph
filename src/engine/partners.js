@@ -5,7 +5,8 @@
 // In battle it steps out in front of its trainer, toward the rival, turns to face them and lunges with each
 // move; a while after the last one it falls back in behind. When its trainer's EXP fills it evolves as in the
 // games: it turns white, its old and new shapes swap faster and faster, and the new one shows as the white fades.
-// Mega Evolution plays the same way, a little longer.
+// Mega Evolution plays the same way, a little longer. When its trainer catches a new partner, it goes back (to be
+// let go as a wild Pokémon, drawn by wildPokemon.js) and the trainer sends the new one out.
 import { Group } from 'three';
 import { EVOLVE_SECONDS, MEGA_SECONDS } from '../gameplay/evolution.js';
 import { facingVector } from '../gameplay/player.js';
@@ -51,8 +52,9 @@ const stepped = (level) => Math.round(Math.min(1, Math.max(0, level)) * 4) / 4;
  *   the new species never loaded; `mega` is true for a Mega Evolution
  * @param {number} [options.revealLead] - how long before the new form shows onEvolved() is called, so an effect's
  *   flash can land on it
+ * @param {(i: number, x: number, y: number) => void} [options.onRecall] - actor i's partner went back, from (x, y)
  */
-export function createPartners(scene, { actors, choices, species = createSpeciesCache(), onSendOut, onAppear, onEvolved, revealLead = 0 }) {
+export function createPartners(scene, { actors, choices, species = createSpeciesCache(), onSendOut, onAppear, onEvolved, revealLead = 0, onRecall }) {
   const group = new Group();
   group.name = 'partners';
   scene.add(group);
@@ -197,6 +199,28 @@ export function createPartners(scene, { actors, choices, species = createSpecies
       view.lunge = 0;
       view.aimX = 0;
       view.aimY = 1;
+    },
+    /**
+     * Actor i caught a new partner of species `id`: the one out goes back, and its trainer sends the new one out
+     * once its species has loaded.
+     */
+    swap(i, id) {
+      choices[i] = id;
+      if (species.has(id)) firstChoices[i] = id;
+      const view = views[i];
+      if (view) {
+        onRecall?.(i, view.x, view.y);
+        group.remove(view.pokemon.root);
+        view.pokemon.dispose();
+        if (view.evo?.next) {
+          group.remove(view.evo.next.root);
+          view.evo.next.dispose();
+        }
+        views[i] = null;
+        report.active--;
+      }
+      pending.delete(i);
+      if (species.has(id) && actors[i].alive) pending.set(i, onSendOut?.(i) ?? 0);
     },
     /** Whether actor i's partner is evolving, this frame. */
     evolving(i) {

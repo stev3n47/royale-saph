@@ -9,9 +9,9 @@ export const ROLL_SPEED = 10.5; // units per second while dashing
 /**
  * Copies one frame of player input into the actor's intent.
  * @param {object} actor - the player's actor
- * @param {{ mx: number, my: number, roll: boolean, heal?: boolean, attack?: boolean, special?: boolean, aimX?: number, aimY?: number, mega?: boolean }} input -
+ * @param {{ mx: number, my: number, roll: boolean, heal?: boolean, attack?: boolean, special?: boolean, aimX?: number, aimY?: number, mega?: boolean, ball?: boolean }} input -
  *   move vector (-1..1), a roll press, a heal press, a move or special to use toward (aimX, aimY), or at whoever
- *   is nearest when that is (0, 0), and a Mega Evolution press
+ *   is nearest when that is (0, 0), a Mega Evolution press and a Poké Ball throw
  */
 export function applyPlayerInput(actor, input) {
   let mx = input.mx || 0;
@@ -26,6 +26,7 @@ export function applyPlayerInput(actor, input) {
   if (input.roll) actor.intent.roll = true;
   if (input.heal) actor.intent.heal = true;
   if (input.mega) actor.intent.mega = true;
+  if (input.ball) actor.intent.ball = true;
   if (input.attack || input.special) {
     actor.intent.attack = Boolean(input.attack);
     actor.intent.special = Boolean(input.special);

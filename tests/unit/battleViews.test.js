@@ -7,7 +7,7 @@ import { MOVES, MOVE_INFO, SPECIALS, partnerFor } from '../../src/gameplay/moves
 import { createSim, drainEvents, stepSim } from '../../src/gameplay/sim.js';
 import { TYPES } from '../../src/gameplay/types.js';
 import { EVOLVE_EXP, MAX_STAGE, MEGA_EXP } from '../../src/gameplay/evolution.js';
-import { evoLevel, evolveText, effectText, feedLine, noticeText, resultText } from '../../src/ui/hud.js';
+import { catchText, evoLevel, evolveText, effectText, feedLine, noticeText, resultText } from '../../src/ui/hud.js';
 import { generateMap, tileAt } from '../../src/world/mapGen.js';
 import { isOutdoorTile } from '../../src/world/tiles.js';
 
@@ -193,5 +193,10 @@ describe('battle HUD text', () => {
     expect(evolveText({ you: true, kind: 'mega', fromName: 'Venusaur', toName: null }).after).toBe('Venusaur Mega Evolved!');
     expect(noticeText({ kind: 'megaReady', form: 'mega' })).toBe('Mega Evolution is ready!');
     expect(noticeText({ kind: 'specialReady', move: 'special:electric', moveName: 'Thunder' })).toBe('Thunder is ready!');
+    // Catching: the banner's words, and a toast when one breaks out of your ball.
+    expect(catchText({ fromName: 'Bulbasaur', toName: 'Pidgey' })).toEqual({ during: 'Gotcha! Pidgey was caught!', after: 'Go, Pidgey! Bulbasaur is free.' });
+    expect(catchText({ fromName: null, toName: null })).toEqual({ during: 'Gotcha! The Pokémon was caught!', after: 'Your new partner is out!' });
+    expect(noticeText({ kind: 'breakOut', name: 'Pidgey', wobbles: 2 })).toBe('Oh no! Pidgey broke free!');
+    expect(noticeText({ kind: 'caught', you: true, toName: 'Pidgey' })).toBe('');
   });
 });

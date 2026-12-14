@@ -1,7 +1,7 @@
 // Keyboard (WASD / arrows, Space = roll, J = your partner's move, K = its special, Q or H = potion, R or M = Mega
-// Evolve, Esc = pause), the mouse (hold the left button on the game to use the move toward the pointer, click the
-// right one for the special there) and touch (virtual joystick, move, special, roll, potion and Mega buttons, shown
-// on coarse-pointer devices).
+// Evolve, E = throw a Poké Ball at a wild Pokémon, Esc = pause), the mouse (hold the left button on the game to use
+// the move toward the pointer, click the right one for the special there) and touch (virtual joystick, move,
+// special, roll, potion, ball and Mega buttons, shown on coarse-pointer devices).
 
 const MOVE_KEYS = {
   KeyW: 'up', ArrowUp: 'up',
@@ -13,6 +13,7 @@ const DEAD_ZONE = 0.12;
 const ATTACK_KEYS = new Set(['KeyJ']);
 const SPECIAL_KEYS = new Set(['KeyK']);
 const MEGA_KEYS = new Set(['KeyR', 'KeyM']);
+const BALL_KEYS = new Set(['KeyE']);
 
 export function createInput({ mobile = false, root = document.body } = {}) {
   const held = new Set();
@@ -21,6 +22,7 @@ export function createInput({ mobile = false, root = document.body } = {}) {
   let rollQueued = false;
   let healQueued = false;
   let megaQueued = false;
+  let ballQueued = false;
   let specialQueued = false;
   let specialAim = null; // where the right mouse button asked for the special, -1 to 1 across the view
   let attackQueued = false; // a press, kept until a read even if released before it
@@ -47,6 +49,8 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       if (!event.repeat) healQueued = true;
     } else if (MEGA_KEYS.has(event.code)) {
       if (!event.repeat) megaQueued = true;
+    } else if (BALL_KEYS.has(event.code)) {
+      if (!event.repeat) ballQueued = true;
     } else if (SPECIAL_KEYS.has(event.code)) {
       if (!event.repeat) {
         specialQueued = true;
@@ -111,7 +115,8 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       <button class="special-button" type="button" aria-label="Use your partner's special"><span class="special-name">SPECIAL</span><i class="special-charge" aria-hidden="true"></i></button>
       <button class="roll-button" type="button" aria-label="Dodge roll">ROLL</button>
       <button class="heal-button" type="button" aria-label="Use a potion">HEAL</button>
-      <button class="mega-button" type="button" aria-label="Mega Evolve" hidden>MEGA</button>`;
+      <button class="mega-button" type="button" aria-label="Mega Evolve" hidden>MEGA</button>
+      <button class="ball-button" type="button" aria-label="Throw a Poké Ball" hidden><i class="ball-icon" aria-hidden="true"></i>BALL</button>`;
     root.append(touchRoot);
     const base = touchRoot.querySelector('.joystick');
     const knob = touchRoot.querySelector('.joystick-knob');
@@ -157,6 +162,10 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       event.preventDefault();
       megaQueued = true;
     });
+    touchRoot.querySelector('.ball-button').addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      ballQueued = true;
+    });
     touchRoot.querySelector('.special-button').addEventListener('pointerdown', (event) => {
       event.preventDefault();
       specialQueued = true;
@@ -183,6 +192,7 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       rollQueued = false;
       healQueued = false;
       megaQueued = false;
+      ballQueued = false;
       specialQueued = false;
       specialAim = null;
       attackQueued = false;
@@ -193,10 +203,12 @@ export function createInput({ mobile = false, root = document.body } = {}) {
     attackButton: touchRoot?.querySelector('.attack-button') ?? null,
     /** The touch Mega button, which the HUD shows while your partner's Mega Evolution is ready; null without touch. */
     megaButton: touchRoot?.querySelector('.mega-button') ?? null,
+    /** The touch ball button, which the HUD shows while you hold a Poké Ball and lights with a wild Pokémon in reach. */
+    ballButton: touchRoot?.querySelector('.ball-button') ?? null,
     /** The touch special button, for the HUD to label with your partner's special and fill as it charges. */
     specialButton: touchRoot?.querySelector('.special-button') ?? null,
     /**
-     * One snapshot per simulation step. A roll, potion, Mega, special or move press is consumed by the first read; a
+     * One snapshot per simulation step. A roll, potion, Mega, ball, special or move press is consumed by the first read; a
      * held move key, button or mouse button asks for the move every step. `aim` is where the mouse points, -1 to 1
      * across the view (y up), when the mouse asked for the special or the move; null when it should aim itself.
      */
@@ -219,6 +231,7 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       const roll = active && rollQueued;
       const heal = active && healQueued;
       const mega = active && megaQueued;
+      const ball = active && ballQueued;
       const special = active && specialQueued;
       const byMouse = mouse.held || mouse.queued;
       const attack = active && (attackQueued || attackKeys > 0 || attackTouch || byMouse);
@@ -227,11 +240,12 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       rollQueued = false;
       healQueued = false;
       megaQueued = false;
+      ballQueued = false;
       specialQueued = false;
       specialAim = null;
       attackQueued = false;
       mouse.queued = false;
-      return { mx, my, roll, heal, mega, special, attack, aim };
+      return { mx, my, roll, heal, mega, ball, special, attack, aim };
     },
   };
 }

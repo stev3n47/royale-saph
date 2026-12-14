@@ -65,6 +65,13 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
         else if (event.type === 'heal') play('heal', event.x, event.y);
         else if (event.type === 'megaReady') bake('mega');
         else if (event.type === 'mega') play('aura', event.x, event.y);
+        // A Pokémon goes into a ball in a puff, and comes out of one the same way; a catch clicks shut in stars,
+        // and the partner let go for it appears in a puff of its own.
+        else if (event.type === 'ballLand' || event.type === 'breakOut') play('poof', event.x, event.y);
+        else if (event.type === 'caught') {
+          play('pickup', event.x, event.y);
+          play('poof', event.rx, event.ry);
+        }
         else if (event.type === 'eliminated') {
           play('zap', event.x, event.y);
           // A knockout in battle lands with the full HD impact.

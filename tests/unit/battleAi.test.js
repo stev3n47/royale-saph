@@ -117,6 +117,27 @@ describe('bots in battle', () => {
     expect(play(empty.sim, empty.bots, 2).some((e) => e.type === 'special')).toBe(false);
   });
 
+  it('throw a Poké Ball at a wild Pokémon worth catching, out of battle only', () => {
+    // One bot on its own (the other far off and out), with a Pidgeotto standing near it.
+    const lone = (stage) => {
+      const sim = createSim({ map, seed: 77, actorCount: 3, partners: [partnerFor(1), partnerFor(4), partnerFor(7)], wild: [17] });
+      const at = openSpot(6);
+      Object.assign(sim.actors[0], { kind: 'bot', x: at.x, y: at.y, px: at.x, py: at.y, stage, bag: { greatBall: 1 } });
+      for (const a of sim.actors.slice(1)) Object.assign(a, { kind: 'bot', x: 5.5, y: 5.5, px: 5.5, py: 5.5, alive: false });
+      Object.assign(sim.wild[0], { x: at.x + 3, y: at.y, px: at.x + 3, py: at.y, home: { x: at.x + 3, y: at.y }, wait: 1e9 });
+      Object.assign(sim.storm, { phase: 0, stage: 'wait', timeLeft: 1e9, x: at.x, y: at.y, radius: 1000, next: { x: at.x, y: at.y, radius: 900 } });
+      const bots = createBots(sim);
+      for (const brain of bots.brains.values()) Object.assign(brain, { pause: 1e9 });
+      return { sim, bots };
+    };
+    const keen = lone(1);
+    const events = play(keen.sim, keen.bots, 6);
+    expect(events.find((e) => e.type === 'ballThrow')).toMatchObject({ id: 0, item: 'greatBall', dex: 17 });
+    // Its partner has evolved twice: a Pidgeotto isn't worth the ball.
+    const proud = lone(2);
+    expect(play(proud.sim, proud.bots, 6).some((e) => e.type === 'ballThrow')).toBe(false);
+  });
+
   it('knock each other out over a whole match, the same way each time', () => {
     const run = () => {
       const m = generateMap(5);

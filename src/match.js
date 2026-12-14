@@ -4,6 +4,7 @@ import { STARTERS, assignAppearances } from './assets/library.js';
 import { choosePokemon, loadPartnerModels } from './assets/roster.js';
 import { STEP, createFixedLoop } from './core/loop.js';
 import { createActorViews } from './engine/actorViews.js';
+import { createBallViews } from './engine/ballViews.js';
 import { createBattleViews } from './engine/battleViews.js';
 import { createFollowCamera } from './engine/camera.js';
 import { createLighting } from './engine/lighting.js';
@@ -17,9 +18,11 @@ import { createVfx } from './engine/vfx/vfx.js';
 import { WILD_COUNT, createWildPokemon } from './engine/wildPokemon.js';
 import { createBots, updateBots } from './gameplay/ai.js';
 import { evolutionsOf } from './gameplay/evolutions.js';
+import { ITEMS } from './gameplay/items.js';
 import { MOVE_INFO, partnerFor } from './gameplay/moves.js';
 import { applyPlayerInput } from './gameplay/player.js';
 import { ACTOR_COUNT, createSim, drainEvents } from './gameplay/sim.js';
+import { catchTarget } from './gameplay/wild.js';
 import { generateMap } from './world/mapGen.js';
 import { buildWorld } from './world/mapBuild.js';
 import { createStormView } from './world/stormView.js';
@@ -48,7 +51,7 @@ export function dexBySpecies(roster) {
  * @param {number} options.playerTrainerIndex
  * @param {'high'|'med'|'low'} options.tier
  * @param {boolean} [options.storm] - false leaves the island safe for good (?storm=off)
- * @param {{ read(): { mx: number, my: number, roll: boolean, heal: boolean, mega: boolean, special: boolean, attack: boolean, aim: { x: number, y: number } | null } }} options.input
+ * @param {{ read(): { mx: number, my: number, roll: boolean, heal: boolean, mega: boolean, special: boolean, attack: boolean, ball: boolean, aim: { x: number, y: number } | null } }} options.input
  * @param {{ width: number, height: number, pixelRatio: number }} options.viewport
  * @param {string} [options.starterId] - the player's partner; bots get theirs from the seed
  * @param {object} [options.pokemon] - where partner and wild Pokémon come from: openSpritePokemon()
@@ -71,7 +74,11 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     canEvolveTo: roster.length ? (to) => entryByDex.has(to) : null,
     // Mega Evolution only into forms the source has art of: a sprite, or at least a portrait.
     canMegaTo: roster.length ? (d, form) => Boolean(source?.megaId?.(d, form)) : null,
+    wild: wildChoices.map((id) => dex.get(id) ?? 0),
   });
+  // Which species each partner and wild Pokémon is now: they change with evolutions and catches. Mega forms aside.
+  const partnerSpecies = [...partnerChoices];
+  const wildSpecies = sim.wild.map((w) => wildChoices[w.id]);
   const bots = createBots(sim);
 
   const scene = new Scene();
@@ -100,9 +107,12 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     // The new form shows in a burst of light: it gathers first, and flashes as the new form appears.
     onEvolved: (i, x, y, changed, mega) => vfx.play(mega ? 'mega' : 'evolve', x, y),
     revealLead: EVOLVE_FLASH_LEAD,
+    // A partner let go for a new catch goes back in a puff.
+    onRecall: (i, x, y) => vfx.play('poof', x, y),
   });
-  const wild = createWildPokemon(scene, { map, actors: sim.actors, choices: wildChoices, seed, species });
+  const wild = createWildPokemon(scene, { wild: sim.wild, speciesOf: (i) => wildSpecies[i] ?? null, seed, species });
   const battle = createBattleViews(scene, sim, { camera: cam.camera, partners, actors, vfx, seed });
+  const balls = createBallViews(scene, sim);
   const pokemon = loadPartnerModels(source ?? { species: () => Promise.reject(new Error('no Pokémon source')) }, [...partnerChoices, ...wildChoices], {
     onModel(model) {
       if (disposed) return;
@@ -127,8 +137,23 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   /** A trainer's partner evolves: its new species is fetched if it isn't here yet, and the stage after it. */
   function evolve(e) {
     const id = e.to ? entryByDex.get(e.to)?.id ?? null : null;
-    if (id) fetchSpecies([id, ...evolutionIds(e.to)]);
+    if (id) {
+      fetchSpecies([id, ...evolutionIds(e.to)]);
+      partnerSpecies[e.id] = id;
+    }
     partners.evolve(e.id, id);
+  }
+  /**
+   * A trainer caught a wild Pokémon: it becomes their partner, and their old partner (in its base form) takes its
+   * place on the island. What the new one evolves into is fetched.
+   */
+  function caught(e) {
+    const caughtId = wildSpecies[e.wild] ?? entryByDex.get(e.dex)?.id ?? null;
+    const releasedId = entryByDex.get(e.released)?.id ?? partnerSpecies[e.id];
+    wildSpecies[e.wild] = releasedId;
+    if (caughtId) partnerSpecies[e.id] = caughtId;
+    fetchSpecies([releasedId, ...evolutionIds(e.dex)].filter(Boolean));
+    if (caughtId) partners.swap(e.id, caughtId);
   }
   const speciesOf = (dexNumber) => entryByDex.get(dexNumber) ?? null;
   /** The id and entry of species `dexNumber`'s Mega form `form`, if the source has one. */
@@ -156,8 +181,10 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
    * partner or a rival's nearby evolves (`to` and `toName` null for a power-up; from and to are species ids),
    * { kind: 'megaReady', form, from, toName } when your partner can Mega Evolve, { kind: 'mega', id, you, name,
    * from, to, fromName, toName, form, heal, x, y } when your partner or a rival's nearby Mega Evolves,
-   * { kind: 'specialReady', move, moveName } when your special meter fills, and { kind: 'special', id, you, name,
-   * move, moveName, moveType, x, y } when you or a rival nearby uses a special.
+   * { kind: 'specialReady', move, moveName } when your special meter fills, { kind: 'special', id, you, name,
+   * move, moveName, moveType, x, y } when you or a rival nearby uses a special, { kind: 'caught', id, you, name,
+   * from, to, fromName, toName, item, x, y } when you or a rival nearby catches a wild Pokémon (`from` is the partner
+   * let go, `to` the one caught), and { kind: 'breakOut', name, wobbles, x, y } when one breaks out of your ball.
    */
   let notices = [];
   /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName }. */
@@ -217,6 +244,24 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     } else if (e.type === 'special' && (you || Math.hypot(e.x - player.x, e.y - player.y) <= EVOLVE_NOTICE_RANGE)) {
       const move = MOVE_INFO[e.move];
       notices.push({ kind: 'special', id: e.id, you, name: nameOf(e.id), move: e.move, moveName: move?.name ?? '', moveType: move?.type ?? 'normal', x: e.x, y: e.y });
+    } else if (e.type === 'caught' && (you || Math.hypot(e.x - player.x, e.y - player.y) <= EVOLVE_NOTICE_RANGE)) {
+      const from = speciesOf(e.released);
+      const to = speciesOf(e.dex);
+      notices.push({
+        kind: 'caught',
+        id: e.id,
+        you,
+        name: nameOf(e.id),
+        from: from?.id ?? null,
+        to: to?.id ?? null,
+        fromName: from?.name ?? null,
+        toName: to?.name ?? null,
+        item: e.item,
+        x: e.x,
+        y: e.y,
+      });
+    } else if (e.type === 'breakOut' && you) {
+      notices.push({ kind: 'breakOut', name: speciesOf(e.dex)?.name ?? null, wobbles: e.wobbles, x: e.x, y: e.y });
     } else if (e.type === 'eliminated') {
       const by = e.by >= 0 ? { by: e.by, byName: nameOf(e.by), byYou: e.by === player.id } : { by: -1, byName: null, byYou: false };
       notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you, cause: e.cause, ...by });
@@ -300,6 +345,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     vfx,
     partners,
     wild,
+    balls,
     battle,
     /** { status, loaded, failed, skipped } of the Pokémon models, and how many partners and wild ones are out. */
     pokemon: report,
@@ -314,10 +360,13 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         const events = drainEvents(sim);
         vfx.handle(events);
         battle.handle(events);
+        balls.handle(events);
         loot.handle(events, world.openness);
         for (const e of events) {
           if (e.type === 'evolve') evolve(e);
           else if (e.type === 'mega') megaEvolve(e);
+          else if (e.type === 'caught') caught(e);
+          else if (e.type === 'ballThrow') actors.throwBall(e.id, e.tx - e.x, e.ty - e.y);
           else if (e.type === 'megaReady') fetchSpecies([megaOf(e.dex, e.form).id].filter(Boolean));
           // A special ready near the player: its effect is baked now, so using it doesn't stall a frame.
           else if (e.type === 'specialReady' && Math.hypot(e.x - sim.player.x, e.y - sim.player.y) <= SPECIAL_FX_RANGE) {
@@ -328,6 +377,16 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         }
       }
       return result;
+    },
+    /**
+     * What a Poké Ball would be thrown at now: { name, ball, ballName, chance, x, y } for the nearest wild Pokémon in
+     * your reach, or null when there is none or you hold no ball.
+     */
+    get catchable() {
+      const target = catchTarget(sim, sim.player);
+      if (!target) return null;
+      const { wild: w, ball, chance } = target;
+      return { name: speciesOf(w.dex)?.name ?? null, ball, ballName: ITEMS[ball].name, chance, x: w.x, y: w.y };
     },
     /** { rooms, items, left, open, bag, boost }: the houses you can enter, their loot, and the player's bag. */
     loot: lootReport,
@@ -357,7 +416,8 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       actors.update(alpha, dt, cam.yaw, elapsed);
       species.update(dt);
       partners.update(alpha, dt);
-      wild.update(dt);
+      wild.update(alpha, dt);
+      balls.update(dt, cam.yaw);
       report.active = partners.report.active;
       report.wild = wild.report.active;
       focus.x = px;
@@ -390,6 +450,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       disposed = true;
       vfx.dispose();
       battle.dispose();
+      balls.dispose();
       loot.dispose();
       partners.dispose();
       wild.dispose();

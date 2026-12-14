@@ -116,6 +116,7 @@ const hud = createHud(ui, {
   attackButton: input.attackButton,
   megaButton: input.megaButton,
   specialButton: input.specialButton,
+  ballButton: input.ballButton,
   onPause: () => pause(),
   onResume: () => resume(),
   onQuit: () => quitToMenu(),
@@ -328,6 +329,9 @@ renderer.setAnimationLoop((time) => {
     canMega: player.canMega,
     megaReady: player.megaReady,
     mega: player.mega,
+    // Poké Balls on their way or wobbling, and the wild Pokémon a ball would be thrown at now.
+    balls: match.sim.balls.length,
+    catchable: match.catchable,
   };
   hud.update(
     {
@@ -344,6 +348,7 @@ renderer.setAnimationLoop((time) => {
       lootByRoom: match.sim.lootByRoom,
       notices: match.takeNotices(),
       project: match.project,
+      catchable: match.catchable,
     },
     running ? dt : 0,
   );

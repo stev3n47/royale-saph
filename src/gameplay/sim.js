@@ -29,6 +29,7 @@ import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './play
 import { CHARGE_DEALT, CHARGE_SECONDS, CHARGE_TAKEN, addCharge, stepStrikes, trySpecial } from './specials.js';
 import { megaTypes } from './speciesTypes.js';
 import { createStorm, inStorm, stepStorm } from './storm.js';
+import { createWild, stepBalls, stepWild, tryThrow } from './wild.js';
 
 export const ACTOR_RADIUS = 0.3;
 export const ACTOR_COUNT = 24;
@@ -56,8 +57,9 @@ function makeActor(id, kind, x, y, partner) {
     rollDirX: 0,
     rollDirY: 1,
     // `aimX`, `aimY`: which way to use the move or special (for a rain, the point it comes down at, from them);
-    // (0, 0) aims at the nearest rival in reach. `special`: use the special now. `mega`: Mega Evolve now.
-    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, special: false, aimX: 0, aimY: 0, mega: false },
+    // (0, 0) aims at the nearest rival in reach. `special`: use the special now. `mega`: Mega Evolve now. `ball`:
+    // throw a Poké Ball at the nearest wild Pokémon in reach (wild.js).
+    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, special: false, aimX: 0, aimY: 0, mega: false, ball: false },
     bag: {}, // item id -> count
     boostTime: 0, // seconds of X Speed left
     hp: MAX_HP,
@@ -77,6 +79,7 @@ function makeActor(id, kind, x, y, partner) {
     megaForm: '', // which Mega it will be, once ready: 'mega', 'mega-x', 'mega-y', 'mega-z' or 'primal'
     mega: '', // the Mega form their partner has taken, '' until then
     attackCooldown: 0,
+    throwCooldown: 0, // seconds before they can throw another Poké Ball
     aimX: 0, // which way they last used their move
     aimY: 1,
     hurtTime: 0, // seconds of flinch left after a hit
@@ -139,8 +142,9 @@ export function findSpawns(map, count, rng) {
  *   the view can draw; any, without it
  * @param {(dex: number, form: string) => boolean} [options.canMegaTo] - which Mega and Primal forms partners may
  *   take, such as those the view can draw; any, without it
+ * @param {number[]} [options.wild] - the National Dex number of each wild Pokémon on the island (wild.js)
  */
-export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [], canEvolveTo = null, canMegaTo = null }) {
+export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [], canEvolveTo = null, canMegaTo = null, wild: wildDexes = [] }) {
   const rng = createRng(seed).fork('sim');
   const grid = new SpatialGrid(map.size, map.size, 4);
   for (const b of map.buildings) {
@@ -170,6 +174,9 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
   const stormRng = createRng(seed).fork('storm');
   const evolveRng = createRng(seed).fork('evolve');
   const megaRng = createRng(seed).fork('mega');
+  // Wild Pokémon stroll, and balls catch or don't, from streams of their own too.
+  const { wild, rng: wildRng } = createWild(map, wildDexes, seed);
+  const catchRng = createRng(seed).fork('catch');
   const sim = {
     map,
     grid,
@@ -190,6 +197,13 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     /** Rain strikes on their way down (specials.js): { id, owner, move, x, y, delay, total }. */
     strikes: [],
     nextShot: 0,
+    /** Wild Pokémon (wild.js): { id, dex, x, y, px, py, home, wait, target, fleeing, state, ball }. */
+    wild,
+    wildRng,
+    /** Poké Balls on their way or wobbling (wild.js): { id, owner, wild, item, x, y, t, flight, landed, ... }. */
+    balls: [],
+    nextBall: 0,
+    catchRng,
     /** Every item lying in the rooms; `takenBy` is the id of whoever picked it up, or -1. */
     loot,
     /** The same items, by room id. */
@@ -293,8 +307,10 @@ export function stepSim(sim, dt) {
   }
 
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS);
+  stepWild(sim, dt);
   megaEvolve(sim);
   battle(sim, dt);
+  catchWild(sim, dt);
   evolve(sim);
   pickUpLoot(sim);
   usePotions(sim, dt);
@@ -457,6 +473,25 @@ function megaEvolve(sim) {
     a.evolveTime = MEGA_SECONDS;
     emit(sim, { type: 'mega', id: a.id, dex: a.dex, form: a.mega, heal: a.hp - before, move: a.move, x: a.x, y: a.y });
   }
+}
+
+const caught = [];
+
+/** Poké Balls thrown this step, and every ball on its way or wobbling: what it lands on, and whether it holds. */
+function catchWild(sim, dt) {
+  for (const a of sim.actors) {
+    a.throwCooldown = Math.max(0, a.throwCooldown - dt);
+    if (!a.intent.ball) continue;
+    a.intent.ball = false;
+    const event = tryThrow(sim, a);
+    if (!event) continue;
+    a.facing = facingFromVelocity(event.tx - event.x, event.ty - event.y, a.facing);
+    emit(sim, event);
+  }
+  if (!sim.balls.length) return;
+  caught.length = 0;
+  stepBalls(sim, dt, caught);
+  for (const event of caught) emit(sim, event);
 }
 
 /**

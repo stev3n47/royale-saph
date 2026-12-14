@@ -10,17 +10,20 @@
 // a bot heading for safety fights only on the way. A bot with its special meter
 // full uses its special on a rival in its reach, and rolls out from where a
 // rival's rain is about to land. A bot holding a Mega uses it in a battle once it
-// is hurt, or at once when it is badly hurt. THREE-free and deterministic for a
-// given seed.
+// is hurt, or at once when it is badly hurt. Out of battle, a bot holding a Poké
+// Ball now and then throws it at a wild Pokémon in reach that is at least as far
+// along its line as its own partner. THREE-free and deterministic for a given seed.
 import { STEP } from '../core/loop.js';
 import { roomAt, tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { clearShot, findTarget } from './battle.js';
 import { overlapsSolid } from './collision.js';
+import { stageOf } from './evolution.js';
 import { POTIONS } from './items.js';
 import { MOVES, MOVE_INFO } from './moves.js';
 import { ACTOR_RADIUS } from './sim.js';
 import { inStorm, safeCircle } from './storm.js';
+import { catchTarget } from './wild.js';
 
 const STUCK_TIME = 2.0; // seconds without progress before unsticking
 const STUCK_PROGRESS = 0.5; // units of progress that count
@@ -56,6 +59,7 @@ const MEGA_EAGER = 0.5; // chance a second that a bot in a battle Mega Evolves a
 const SPECIAL_EAGER = 2.5; // chance a second, times its skill, that a bot with a rival in reach uses its special
 const SPECIAL_REACH = 0.85; // of a special's range, how near a rival must be for a bot to use it on them
 const RAIN_WARNING = 0.45; // seconds before a rain strike lands that a bot under it may roll away
+const CATCH_EAGER = 0.8; // chance a second that a bot out of battle throws a ball at a wild Pokémon worth catching
 
 /** True if the room still holds an item nobody has picked up. */
 const hasLoot = (sim, room) => sim.lootByRoom[room.id].some((item) => item.takenBy < 0);
@@ -238,6 +242,7 @@ export function createBots(sim) {
   const cutRng = rng.fork('cuts');
   const megaRng = rng.fork('mega');
   const specialRng = rng.fork('special');
+  const catchRng = rng.fork('catch');
   const brains = new Map();
   for (const actor of sim.actors) {
     if (actor.kind !== 'bot') continue;
@@ -281,7 +286,18 @@ export function createBots(sim) {
     });
     brains.set(actor.id, brain);
   }
-  return { rng, battleRng, cutRng, megaRng, specialRng, brains };
+  return { rng, battleRng, cutRng, megaRng, specialRng, catchRng, brains };
+}
+
+/**
+ * Whether a bot out of battle throws a ball now: at a wild Pokémon in reach that is at least as far along its
+ * line as its partner, unless its partner has a Mega in hand or has taken one.
+ */
+function wantsCatch(sim, a, brain, rng, dt) {
+  if (brain.foe >= 0 || a.megaReady || a.mega || a.throwCooldown > 0) return false;
+  const target = catchTarget(sim, a);
+  if (!target || stageOf(target.wild.dex) < a.stage) return false;
+  return rng.chance(dt * CATCH_EAGER);
 }
 
 /** Whether a bot holding a Mega uses it now: in a battle once hurt (or now and then anyway), or when badly hurt. */
@@ -504,6 +520,7 @@ export function updateBots(sim, bots, dt) {
 
     const fight = battle(sim, a, brain, bots.battleRng, dt, bots.cutRng, bots.specialRng);
     if (a.megaReady && wantsMega(a, brain, bots.megaRng, dt)) intent.mega = true;
+    if (!fight && wantsCatch(sim, a, brain, bots.catchRng, dt)) intent.ball = true;
     if (fight) {
       brain.fighting = true;
       brain.pause = 0;

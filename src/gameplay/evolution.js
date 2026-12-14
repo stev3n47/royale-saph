@@ -86,6 +86,20 @@ export function pickMega(dex, rng, allowed = null) {
   return options.length === 1 ? options[0].form : options[Math.floor(rng.next() * options.length)].form;
 }
 
+/** dex -> the species it evolves from, filled on first use. */
+let previous = null;
+
+/** How far along its line species `dex` is: 0 for a first stage (or a species with no line), 1 or 2 after that. */
+export function stageOf(dex) {
+  if (!previous) {
+    previous = new Map();
+    for (let d = 1; d <= 1025; d++) for (const to of evolutionsOf(d)) previous.set(to, d);
+  }
+  let stage = 0;
+  for (let d = Math.round(dex); previous.has(d) && stage < MAX_STAGE; stage++) d = previous.get(d);
+  return stage;
+}
+
 /**
  * What the partner of National Dex number `dex` evolves into: one of its evolutions that `allowed(dex)`
  * accepts (every one, without it), picked by `rng` when there are several; 0 when there is none, and it
