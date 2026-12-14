@@ -6,7 +6,8 @@ import { MARK_KINDS } from '../../src/engine/floorMarks.js';
 import { MOVES, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents, stepSim } from '../../src/gameplay/sim.js';
 import { TYPES } from '../../src/gameplay/types.js';
-import { effectText, feedLine, noticeText, resultText } from '../../src/ui/hud.js';
+import { EVOLVE_EXP, MAX_STAGE } from '../../src/gameplay/evolution.js';
+import { evoLevel, evolveText, effectText, feedLine, noticeText, resultText } from '../../src/ui/hud.js';
 import { generateMap, tileAt } from '../../src/world/mapGen.js';
 import { isOutdoorTile } from '../../src/world/tiles.js';
 
@@ -134,5 +135,17 @@ describe('battle HUD text', () => {
     });
     expect(resultText({ won: false, place: 3, of: 24, seconds: 61, kos: 0, cause: 'storm' }).kicker).toBe('Caught by the storm');
     expect(resultText({ won: true, place: 1, of: 24, seconds: 400, kos: 5 }).detail).toBe('You outlasted 23 trainers in 6:40 · 5 KOs');
+  });
+
+  it('tells of your partner evolving or powering up, and fills the EVO meter', () => {
+    expect(evolveText({ you: true, fromName: 'Bulbasaur', toName: 'Ivysaur' })).toEqual({
+      during: 'What? Bulbasaur is evolving!',
+      after: 'Bulbasaur evolved into Ivysaur!',
+    });
+    expect(evolveText({ you: true, fromName: 'Charizard', toName: null }).after).toBe('Charizard powered up!');
+    expect(evolveText({ you: false, fromName: 'Eevee', toName: 'Umbreon' })).toBeNull();
+    expect(evoLevel({ exp: EVOLVE_EXP[0] / 2, stage: 0 })).toEqual({ fill: 0.5, stage: 0, max: false });
+    expect(evoLevel({ exp: EVOLVE_EXP[1] * 2, stage: 1 }).fill).toBe(1);
+    expect(evoLevel({ exp: 0, stage: MAX_STAGE })).toEqual({ fill: 1, stage: MAX_STAGE, max: true });
   });
 });

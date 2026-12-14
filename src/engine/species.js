@@ -2,7 +2,7 @@
 // model (engine/spritePokemon.js createSpriteSpecies()); each Pokémon is a view of it.
 //
 // Partners and wild Pokémon see only the species interface: { id, height (pixels), update(dt), dispose(),
-// view({ scale, seed, yaw }) }, where a view is { root, height, cry(), faint(), attack(melee), hurt(),
+// view({ scale, seed, yaw }) }, where a view is { root, height, cry(), faint(), attack(melee), hurt(), glow(level),
 // update(dt, { speed, heading, run, turn }), dispose() }.
 import { PPU } from './spriteAnim.js';
 import { createSpriteSpecies } from './spritePokemon.js';

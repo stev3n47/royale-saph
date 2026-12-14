@@ -3,8 +3,10 @@
 // Each follows its trainer's trail and faces where it walks. When its model arrives, its trainer throws a
 // Poké Ball and it comes out a moment later; when its trainer is beaten, it faints and leaves with them.
 // In battle it steps out in front of its trainer, toward the rival, turns to face them and lunges with each
-// move; a while after the last one it falls back in behind.
+// move; a while after the last one it falls back in behind. When its trainer's EXP fills it evolves as in the
+// games: it turns white, its old and new shapes swap faster and faster, and the new one shows as the white fades.
 import { Group } from 'three';
+import { EVOLVE_SECONDS } from '../gameplay/evolution.js';
 import { facingVector } from '../gameplay/player.js';
 import { LOSE_SECONDS } from './actorViews.js';
 import { createSpeciesCache, scaleFor } from './species.js';
@@ -21,6 +23,18 @@ export const STANCE_SECONDS = 1.4;
 const STANCE_DISTANCE = 0.8;
 const LUNGE = 0.32;
 const LUNGE_SECONDS = 0.26;
+/** Seconds an evolving partner takes to turn white, and for the white to fade off its new form. */
+const WHITEN_SECONDS = 0.2;
+const FADE_SECONDS = 0.36;
+/** How many times the old and new shapes swap while it evolves, faster and faster. */
+const SWAPS = 9;
+/** Longest an evolution waits past its time for the new species to load, before the old one shows again. */
+const EVOLVE_WAIT = 3;
+/** Seconds an evolved partner stays out in front, facing the camera, once the white has faded. */
+const SHOW_SECONDS = 0.8;
+
+/** `level` in whole quarters, so white comes and goes in steps, as pixel art does. */
+const stepped = (level) => Math.round(Math.min(1, Math.max(0, level)) * 4) / 4;
 
 /**
  * @param {import('three').Scene} scene
@@ -31,8 +45,13 @@ const LUNGE_SECONDS = 0.26;
  *   owner calls its update(dt) each frame
  * @param {(i: number) => number} [options.onSendOut] - actor i's model arrived; returns seconds until it appears
  * @param {(x: number, y: number) => void} [options.onAppear] - called where each partner first appears
+ * @param {(i: number, x: number, y: number, changed: boolean) => void} [options.onEvolved] - actor i's partner shows
+ *   its new form at (x, y) `revealLead` seconds from now; `changed` is false for a power-up, or when the new species
+ *   never loaded
+ * @param {number} [options.revealLead] - how long before the new form shows onEvolved() is called, so an effect's
+ *   flash can land on it
  */
-export function createPartners(scene, { actors, choices, species = createSpeciesCache(), onSendOut, onAppear }) {
+export function createPartners(scene, { actors, choices, species = createSpeciesCache(), onSendOut, onAppear, onEvolved, revealLead = 0 }) {
   const group = new Group();
   group.name = 'partners';
   scene.add(group);
@@ -45,22 +64,85 @@ export function createPartners(scene, { actors, choices, species = createSpecies
     return trail;
   });
   const views = new Array(actors.length).fill(null);
+  // What each partner first was: what comes out if its trainer evolves before the new species has loaded.
+  const firstChoices = [...choices];
   const pending = new Map(); // actor index -> seconds until its partner appears
   const report = { active: 0 };
   const point = [0, 0];
 
   function spawn(i) {
-    const kind = species.get(choices[i]);
+    const id = species.has(choices[i]) ? choices[i] : firstChoices[i];
+    const kind = species.get(id);
     trails[i].behind(FOLLOW_DISTANCE, point);
     const [fx, fy] = facingVector(actors[i].facing);
     const pokemon = kind.view({ scale: scaleFor(kind, PARTNER_MAX_PIXELS), seed: i * 7919 + 1, yaw: Math.atan2(-fx, -fy) });
     pokemon.root.name = `partner-${actors[i].id}`;
     pokemon.root.position.set(point[0], 0, point[1]);
     group.add(pokemon.root);
-    views[i] = { pokemon, x: point[0], y: point[1], speed: 0, heading: pokemon.root.rotation.y, downFor: null, stance: 0, out: 0, lunge: 0, aimX: 0, aimY: 1 };
+    views[i] = { id, pokemon, x: point[0], y: point[1], speed: 0, heading: pokemon.root.rotation.y, downFor: null, stance: 0, out: 0, lunge: 0, aimX: 0, aimY: 1, evo: null };
     report.active++;
     pokemon.cry();
     onAppear?.(point[0], point[1]);
+  }
+
+  /** The new form shows: it takes the old one's place, still white, and the white fades. */
+  function reveal(view, i) {
+    const evo = view.evo;
+    if (evo.announced < 0) onEvolved?.(i, view.x, view.y, Boolean(evo.next));
+    if (evo.next) {
+      group.remove(view.pokemon.root);
+      view.pokemon.dispose();
+      view.pokemon = evo.next;
+      view.id = evo.id;
+      evo.next = null;
+    }
+    view.pokemon.root.visible = true;
+    view.pokemon.glow?.(1);
+    view.pokemon.cry();
+    evo.fade = 0;
+  }
+
+  /** One frame of an evolution: white, the shapes swapping, then the new one showing as the white fades. */
+  function stepEvolution(view, i, dt) {
+    const evo = view.evo;
+    evo.t += dt;
+    if (evo.fade >= 0) {
+      evo.fade += dt;
+      view.pokemon.glow?.(stepped(1 - evo.fade / FADE_SECONDS));
+      if (evo.fade >= FADE_SECONDS) view.evo = null;
+      return;
+    }
+    if (evo.id && !evo.next && species.has(evo.id)) {
+      const kind = species.get(evo.id);
+      evo.next = kind.view({ scale: scaleFor(kind, PARTNER_MAX_PIXELS), seed: i * 7919 + 1, yaw: view.heading });
+      evo.next.root.name = view.pokemon.root.name;
+      evo.next.root.position.copy(view.pokemon.root.position);
+      evo.next.root.visible = false;
+      group.add(evo.next.root);
+    }
+    // Once the new form can show, it does `revealLead` seconds after it is announced, and not before its time.
+    const ready = !evo.id || evo.next || evo.t >= EVOLVE_SECONDS + EVOLVE_WAIT - revealLead;
+    if (ready && evo.announced < 0 && evo.t >= EVOLVE_SECONDS - revealLead) {
+      evo.announced = evo.t;
+      onEvolved?.(i, view.x, view.y, Boolean(evo.next));
+    }
+    if ((evo.announced >= 0 && evo.t >= Math.max(EVOLVE_SECONDS, evo.announced + revealLead)) || !actors[i].alive) {
+      reveal(view, i);
+      return;
+    }
+    // Waiting on the new species: the white pulses.
+    const white = evo.t > EVOLVE_SECONDS ? 0.75 + 0.25 * (Math.floor(evo.t * 8) % 2) : stepped(evo.t / WHITEN_SECONDS);
+    let showNew = false;
+    if (evo.next && evo.t > WHITEN_SECONDS) {
+      const u = Math.min(1, (evo.t - WHITEN_SECONDS) / (EVOLVE_SECONDS - WHITEN_SECONDS));
+      showNew = Math.floor(u * u * SWAPS) % 2 === 1;
+    }
+    view.pokemon.glow?.(white);
+    view.pokemon.root.visible = !showNew;
+    if (evo.next) {
+      evo.next.glow?.(white);
+      evo.next.root.visible = showNew;
+    }
   }
 
   return {
@@ -90,6 +172,37 @@ export function createPartners(scene, { actors, choices, species = createSpecies
       const view = views[i];
       if (view && view.downFor === null) view.pokemon.hurt?.();
     },
+    /**
+     * Actor i's partner evolves into species `id` (loaded into the species cache when it arrives), or powers up
+     * when `id` is null. If it isn't out yet, it comes out as the new species.
+     */
+    evolve(i, id = null) {
+      if (id) choices[i] = id;
+      const view = views[i];
+      if (!view) {
+        if (id && species.has(id) && !pending.has(i) && actors[i].alive) pending.set(i, onSendOut?.(i) ?? 0);
+        return;
+      }
+      // A second evolution before the first has finished: the first jumps to its end.
+      if (view.evo) {
+        if (view.evo.fade < 0) reveal(view, i);
+        view.pokemon.glow?.(0);
+      }
+      view.evo = { t: 0, id, next: null, fade: -1, announced: -1 };
+      // It steps out in front of its trainer and turns to the camera, to be seen evolving.
+      view.stance = EVOLVE_SECONDS + FADE_SECONDS + SHOW_SECONDS;
+      view.lunge = 0;
+      view.aimX = 0;
+      view.aimY = 1;
+    },
+    /** Whether actor i's partner is evolving, this frame. */
+    evolving(i) {
+      return Boolean(views[i]?.evo);
+    },
+    /** The species actor i's partner is shown as, or null if it isn't out. */
+    shownAs(i) {
+      return views[i]?.id ?? null;
+    },
     /** Where actor i's partner stands, as [x, y], or null if it isn't out. */
     positionOf(i) {
       const view = views[i];
@@ -116,6 +229,7 @@ export function createPartners(scene, { actors, choices, species = createSpecies
         if (view.downFor !== null) view.downFor += dt;
         view.pokemon.root.visible = view.downFor === null || view.downFor < LOSE_SECONDS;
         if (!view.pokemon.root.visible) return;
+        if (view.evo) stepEvolution(view, i, dt);
         trail.behind(FOLLOW_DISTANCE, point);
         // In battle: out in front of the trainer toward the rival, eased there and back.
         view.stance = Math.max(0, view.stance - dt);
@@ -138,12 +252,22 @@ export function createPartners(scene, { actors, choices, species = createSpecies
         view.pokemon.root.position.set(view.x, 0, view.y);
         // Lunging isn't walking: the feet stay still for it.
         const walking = fighting && view.lunge > 0 ? 0 : view.speed;
-        view.pokemon.update(dt, { speed: walking, heading: view.heading, run: view.speed > RUN_SPEED, turn: fighting });
+        const motion = { speed: walking, heading: view.heading, run: view.speed > RUN_SPEED, turn: fighting };
+        view.pokemon.update(dt, motion);
+        // The new form, while the shapes swap: in the same place, doing the same.
+        const next = view.evo?.next;
+        if (next) {
+          next.root.position.set(view.x, 0, view.y);
+          next.update(dt, motion);
+        }
       });
     },
     dispose() {
       scene.remove(group);
-      for (const view of views) view?.pokemon.dispose();
+      for (const view of views) {
+        view?.pokemon.dispose();
+        view?.evo?.next?.dispose();
+      }
     },
   };
 }

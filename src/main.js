@@ -200,9 +200,12 @@ async function startMatch(trainerIndex, starterId) {
   game.vfx = match.vfx.report;
   game.partners = match.pokemon;
   if (debug) game.match = match; // ?debug=1 only: live access for inspection in the console
-  // Your partner's SpriteCollab portrait and credit.
-  const entry = sprites.entry(starterId);
-  hud.start(match.map, entry ? { name: entry.name, portraitUrl: sprites.portraitUrl(starterId), credit: sprites.credit(starterId) } : null);
+  // Your partner's SpriteCollab portrait and credit, and those of what it may evolve into.
+  const about = (id) => {
+    const entry = id && sprites.entry(id);
+    return entry ? { name: entry.name, portraitUrl: sprites.portraitUrl(id), credit: sprites.credit(id) } : null;
+  };
+  hud.start(match.map, about(starterId), about);
   canvas.classList.add('active');
   input.setActive(true);
   applyViewport();
@@ -302,7 +305,21 @@ renderer.setAnimationLoop((time) => {
   const { player, storm } = match.sim;
   game.hp = Math.ceil(player.hp);
   game.storm = { enabled: storm.enabled, phase: storm.phase, stage: storm.stage, timeLeft: storm.timeLeft, x: storm.x, y: storm.y, radius: storm.radius };
-  game.battle = { move: player.move, types: player.types, kos: player.kos, cuts: player.cuts, cooldown: player.attackCooldown, shots: match.sim.shots.length, marks: match.battle.marks.marks.length };
+  game.battle = {
+    move: player.move,
+    types: player.types,
+    kos: player.kos,
+    cuts: player.cuts,
+    cooldown: player.attackCooldown,
+    shots: match.sim.shots.length,
+    marks: match.battle.marks.marks.length,
+    // Your partner: its National Dex number, the species shown, its EXP and how many times it has evolved.
+    dex: player.dex,
+    partner: match.partners.shownAs(0),
+    exp: player.exp,
+    stage: player.stage,
+    power: player.power,
+  };
   hud.update(
     {
       actors: match.sim.actors,

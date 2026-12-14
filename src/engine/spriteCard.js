@@ -31,6 +31,8 @@ export const FLASH_SECONDS = 0.2;
  * silhouette just under the bloom's threshold: a crisp white shape, not a glowing blob.
  */
 const FLASH_WHITE = 0.6;
+/** An evolution's white: brighter than a hit's, as it holds for a second while the shapes swap. */
+const GLOW_WHITE = 0.85;
 /** A hair inside each frame, so nearest filtering never picks up a neighbour's edge. */
 const INSET = 0.02;
 
@@ -89,7 +91,7 @@ export function flashLevel(t, seconds = FLASH_SECONDS) {
 
 /**
  * One card. `show(texture, sheet, column, row, { scale, foot })` sets its frame; `flash()` blinks it white and
- * `tick(dt)` runs the blink; `mesh` goes in the scene.
+ * `tick(dt)` runs the blink; `glow(level)` holds it white, 0 to 1, as an evolution does; `mesh` goes in the scene.
  */
 export function createSpriteCard({ tint = null } = {}) {
   const geometry = cardGeometry();
@@ -100,9 +102,13 @@ export function createSpriteCard({ tint = null } = {}) {
   material.emissive = new Color(0xffffff);
   material.emissiveIntensity = 0;
   const base = material.color.clone();
+  let blink = 0; // the hit-flash's level this frame
+  let held = 0; // white held by glow()
   const setFlash = (level) => {
-    material.emissiveIntensity = level * FLASH_WHITE;
-    material.color.copy(base).multiplyScalar(1 - level * 0.96);
+    blink = level;
+    const white = Math.max(blink, held);
+    material.emissiveIntensity = Math.max(blink * FLASH_WHITE, held * GLOW_WHITE);
+    material.color.copy(base).multiplyScalar(1 - white * 0.96);
   };
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, alphaTest: 0.5, side: DoubleSide });
   const mesh = new Mesh(geometry, material);
@@ -149,9 +155,14 @@ export function createSpriteCard({ tint = null } = {}) {
       fresh = true;
       setFlash(1);
     },
-    /** Whether the card is flashing white this frame. */
+    /** Whether the card is flashing white this frame, from a hit or a glow. */
     get flashing() {
       return material.emissiveIntensity > 0;
+    },
+    /** Holds the card white at `level`, 0 (its own colours) to 1 (a white silhouette), over any hit-flash. */
+    glow(level) {
+      held = Math.min(1, Math.max(0, level));
+      setFlash(blink);
     },
     tick(dt) {
       if (flashAt < 0) return;

@@ -2,8 +2,9 @@
 // trainer's aim, or else the nearest rival in reach, or else the way they face. Shots fly over water and
 // tall grass but stop at walls, trees and furniture; one that reaches a trainer hurts them, by how the
 // move's type fares against their partner's types, and knocks them back a little. A trainer who is rolling
-// can't be hit: shots pass through them. A close-range strike cuts through any rival's shot it meets and
-// carries on; two strikes that meet cancel each other out. THREE-free and deterministic.
+// can't be hit: shots pass through them, as they do through one whose partner is evolving. A close-range strike
+// cuts through any rival's shot it meets and carries on; two strikes that meet cancel each other out. Moves hit
+// harder as a partner evolves (evolution.js). THREE-free and deterministic.
 import { tileAt } from '../world/mapGen.js';
 import { TILE, isSolidTile } from '../world/tiles.js';
 import { MOVES } from './moves.js';
@@ -80,11 +81,11 @@ function facingDir(actor) {
 }
 
 /**
- * Uses the actor's move if they asked to and can: not while rolling, between uses or once the match is won.
- * Returns the 'attack' event, or null.
+ * Uses the actor's move if they asked to and can: not while rolling or evolving, between uses or once the match is
+ * won. Returns the 'attack' event, or null.
  */
 export function tryAttack(sim, actor) {
-  if (!actor.alive || actor.attackCooldown > 0 || actor.rollTime > 0 || sim.winner >= 0) return null;
+  if (!actor.alive || actor.attackCooldown > 0 || actor.rollTime > 0 || actor.evolveTime > 0 || sim.winner >= 0) return null;
   const move = MOVES[actor.move];
   let dx = actor.intent.aimX;
   let dy = actor.intent.aimY;
@@ -203,10 +204,11 @@ export function stepShots(sim, dt, out = []) {
         if (!a.alive || a.id === shot.owner) continue;
         const d = Math.hypot(a.x - shot.x, a.y - shot.y);
         if (d > move.radius + ACTOR_REACH || d >= hitD) continue;
-        if (a.rollTime > 0) {
+        // Rolling or evolving: the shot passes through. Only a roll is a dodge.
+        if (a.rollTime > 0 || a.evolveTime > 0) {
           if (!shot.dodged.includes(a.id)) {
             shot.dodged.push(a.id);
-            out.push({ type: 'dodge', shot, target: a });
+            if (a.rollTime > 0) out.push({ type: 'dodge', shot, target: a });
           }
           continue;
         }
@@ -215,7 +217,8 @@ export function stepShots(sim, dt, out = []) {
       }
       if (hit) {
         const multiplier = DAMAGE_FACTOR[effectiveness(move.type, hit.types)] ?? 1;
-        out.push({ type: 'hit', shot, target: hit, damage: Math.max(1, Math.round(move.damage * multiplier)), effect: effectLabel(multiplier), multiplier });
+        const power = actors[shot.owner]?.power ?? 1;
+        out.push({ type: 'hit', shot, target: hit, damage: Math.max(1, Math.round(move.damage * multiplier * power)), effect: effectLabel(multiplier), multiplier });
         ended = 'hit';
       } else if (shot.left <= 1e-9) ended = 'range';
     }

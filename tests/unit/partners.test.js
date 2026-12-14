@@ -5,6 +5,7 @@ import { limitConcurrency, withTimeout } from '../../src/assets/remote.js';
 import { choosePokemon, loadPartnerModels } from '../../src/assets/roster.js';
 import { LOSE_SECONDS } from '../../src/engine/actorViews.js';
 import { FOLLOW_DISTANCE, PARTNER_MAX_PIXELS, createPartners } from '../../src/engine/partners.js';
+import { EVOLVE_SECONDS } from '../../src/gameplay/evolution.js';
 import { createSpeciesCache, scaleFor } from '../../src/engine/species.js';
 import { createTrail } from '../../src/engine/trail.js';
 
@@ -127,6 +128,10 @@ const turningSpecies = (model) => ({
       faint: noop,
       attack: noop,
       hurt: noop,
+      // How white it is held, for the evolution tests.
+      glow(level) {
+        root.userData.glow = level;
+      },
       update: (dt, { heading } = {}) => {
         if (heading !== undefined) root.rotation.y = heading;
       },
@@ -139,20 +144,38 @@ describe('partners', () => {
   const model = (id) => spriteModel(id, 4);
   const actor = (id, x, y) => ({ id, x, y, px: x, py: y, facing: 'down', alive: true });
 
-  function setup({ sendOut = 0 } = {}) {
+  function setup({ sendOut = 0, revealLead = 0 } = {}) {
     const scene = new Scene();
     const actors = [actor(0, 10, 10), actor(1, 20, 20)];
     const appeared = [];
     const thrown = [];
+    const evolved = [];
     const partners = createPartners(scene, {
       actors,
       choices: ['squirtle', 'pikachu'],
       species: createSpeciesCache({ build: turningSpecies }),
       onSendOut: (i) => (thrown.push(i), sendOut),
       onAppear: (x, y) => appeared.push([x, y]),
+      onEvolved: (i, x, y, changed) => evolved.push({ i, changed, at: time }),
+      revealLead,
     });
-    return { scene, actors, partners, appeared, thrown };
+    // Seconds of updates so far, so tests can tell when things happened.
+    let time = 0;
+    const step = (seconds, dt = 1 / 60) => {
+      for (let t = 0; t < seconds - 1e-9; t += dt) {
+        time += dt;
+        partners.update(1, dt);
+      }
+    };
+    return { scene, actors, partners, appeared, thrown, evolved, step };
   }
+
+  /** The roots in the scene named for actor i's partner: one, except while an evolution swaps two. */
+  const rootsOf = (scene, i) => {
+    const out = [];
+    scene.traverse((o) => o.name === `partner-${i}` && out.push(o));
+    return out;
+  };
 
   it('come out behind their trainers once their species arrives and the ball is thrown', () => {
     const { scene, partners, appeared, thrown } = setup({ sendOut: 0.5 });
@@ -212,5 +235,66 @@ describe('partners', () => {
     expect(kind.view().root.children[0].name).toBe('squirtle');
     expect(scaleFor(kind, PARTNER_MAX_PIXELS)).toBe(1 / 32);
     expect(scaleFor({ height: PARTNER_MAX_PIXELS * 2 }, PARTNER_MAX_PIXELS)).toBe(1 / 64);
+  });
+
+  it('evolve as in the games: white, the shapes swapping, then the new one as the white fades', () => {
+    const { scene, partners, evolved, step } = setup({ revealLead: 0.2 });
+    partners.add(model('squirtle'));
+    partners.add(model('wartortle'));
+    step(0.1);
+    expect(partners.shownAs(0)).toBe('squirtle');
+    partners.evolve(0, 'wartortle');
+    expect(partners.evolving(0)).toBe(true);
+    step(0.3);
+    const [old, next] = rootsOf(scene, 0);
+    expect(old.userData.glow).toBe(1);
+    expect(next.userData.glow).toBe(1);
+    // Over the evolution each shape shows in turn.
+    const seen = new Set();
+    for (let t = 0; t < 0.4; t += 1 / 60) {
+      step(1 / 60);
+      seen.add(old.visible ? 'old' : next.visible ? 'new' : 'none');
+    }
+    expect([...seen].sort()).toEqual(['new', 'old']);
+    expect(evolved).toEqual([]);
+    step(EVOLVE_SECONDS - 0.2 - 0.7);
+    // The effect starts a little before the new form shows, so its flash lands on it.
+    expect(evolved).toEqual([{ i: 0, changed: true, at: expect.closeTo(0.1 + EVOLVE_SECONDS - 0.2, 5) }]);
+    expect(partners.shownAs(0)).toBe('squirtle');
+    step(0.25);
+    expect(partners.shownAs(0)).toBe('wartortle');
+    expect(rootsOf(scene, 0)).toEqual([next]);
+    expect(next.visible).toBe(true);
+    step(1);
+    expect(next.userData.glow).toBe(0);
+    expect(partners.evolving(0)).toBe(false);
+  });
+
+  it('wait a moment for a species still loading, and power up in place without one', () => {
+    const { scene, partners, evolved, step } = setup();
+    partners.add(model('squirtle'));
+    partners.add(model('pikachu'));
+    step(0.1);
+    partners.evolve(0, 'wartortle');
+    partners.evolve(1, null);
+    step(EVOLVE_SECONDS + 0.1);
+    expect(evolved.map((e) => [e.i, e.changed])).toEqual([[1, false]]); // the power-up shows on time
+    expect(partners.shownAs(0)).toBe('squirtle'); // still white, waiting
+    partners.add(model('wartortle'));
+    step(0.1);
+    expect(partners.shownAs(0)).toBe('wartortle');
+    expect(rootsOf(scene, 0)).toHaveLength(1);
+    expect(evolved.map((e) => [e.i, e.changed])).toEqual([[1, false], [0, true]]);
+  });
+
+  it('come out as the new species if their trainer evolved before they were out', () => {
+    const { partners, step } = setup();
+    partners.evolve(0, 'wartortle');
+    partners.add(model('squirtle')); // the old species: not what it is now
+    step(0.1);
+    expect(partners.report.active).toBe(0);
+    partners.add(model('wartortle'));
+    step(0.1);
+    expect(partners.shownAs(0)).toBe('wartortle');
   });
 });

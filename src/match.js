@@ -16,6 +16,7 @@ import { TIERS } from './engine/renderer.js';
 import { createVfx } from './engine/vfx/vfx.js';
 import { WILD_COUNT, createWildPokemon } from './engine/wildPokemon.js';
 import { createBots, updateBots } from './gameplay/ai.js';
+import { evolutionsOf } from './gameplay/evolutions.js';
 import { partnerFor } from './gameplay/moves.js';
 import { applyPlayerInput } from './gameplay/player.js';
 import { ACTOR_COUNT, createSim, drainEvents } from './gameplay/sim.js';
@@ -25,6 +26,10 @@ import { createStormView } from './world/stormView.js';
 
 /** Seconds from a trainer's throw to its partner coming out, as the ball opens. */
 const SEND_OUT_SECONDS = 1;
+/** Seconds the evolution effect (vfx/catalog.js: pixelfx's mana burst) gathers before it flashes. */
+const EVOLVE_FLASH_LEAD = 0.22;
+/** Rivals' evolutions within this many units of the player are told of over them. */
+const EVOLVE_NOTICE_RANGE = 14;
 
 /** National Dex numbers by species id, from a source's roster; the starters when there is none. */
 export function dexBySpecies(roster) {
@@ -54,7 +59,15 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   const roster = source?.roster() ?? [];
   const { partnerChoices, wildChoices } = choosePokemon(roster, { seed, count: ACTOR_COUNT, starterId, wild: WILD_COUNT[tier] });
   const dex = dexBySpecies(roster);
-  const sim = createSim({ map, seed, storm: { enabled: stormOn }, partners: partnerChoices.map((id) => partnerFor(dex.get(id) ?? 0)) });
+  // Partners evolve only into species the source can draw.
+  const entryByDex = new Map(roster.filter((entry) => entry.dex).map((entry) => [entry.dex, entry]));
+  const sim = createSim({
+    map,
+    seed,
+    storm: { enabled: stormOn },
+    partners: partnerChoices.map((id) => partnerFor(dex.get(id) ?? 0)),
+    canEvolveTo: roster.length ? (to) => entryByDex.has(to) : null,
+  });
   const bots = createBots(sim);
 
   const scene = new Scene();
@@ -80,6 +93,9 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     // The trainer throws its Poké Ball; the partner comes out as the ball opens.
     onSendOut: (i) => (actors.sendOut(i) ? SEND_OUT_SECONDS : 0),
     onAppear: (x, y) => vfx.play('poof', x, y),
+    // The new form shows in a burst of light: it gathers first, and flashes as the new form appears.
+    onEvolved: (i, x, y) => vfx.play('evolve', x, y),
+    revealLead: EVOLVE_FLASH_LEAD,
   });
   const wild = createWildPokemon(scene, { map, actors: sim.actors, choices: wildChoices, seed, species });
   const battle = createBattleViews(scene, sim, { camera: cam.camera, partners, actors, vfx, seed });
@@ -93,6 +109,25 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   const report = pokemon.report;
   Object.assign(report, { active: 0, wild: 0 });
 
+  // The species partners can evolve into load once the match's own have, so an evolution rarely waits for them;
+  // each evolution then fetches the stage after it.
+  const requested = new Set([...partnerChoices, ...wildChoices]);
+  const evolutionIds = (from) => evolutionsOf(from).map((to) => entryByDex.get(to)?.id).filter(Boolean);
+  function fetchSpecies(ids) {
+    const fresh = [...new Set(ids)].filter((id) => !requested.has(id));
+    if (!fresh.length || !source) return;
+    for (const id of fresh) requested.add(id);
+    loadPartnerModels(source, fresh, { onModel: (model) => !disposed && partners.add(model) });
+  }
+  pokemon.done.then(() => !disposed && fetchSpecies(sim.actors.flatMap((a) => evolutionIds(a.dex))));
+  /** A trainer's partner evolves: its new species is fetched if it isn't here yet, and the stage after it. */
+  function evolve(e) {
+    const id = e.to ? entryByDex.get(e.to)?.id ?? null : null;
+    if (id) fetchSpecies([id, ...evolutionIds(e.to)]);
+    partners.evolve(e.id, id);
+  }
+  const speciesOf = (dexNumber) => entryByDex.get(dexNumber) ?? null;
+
   // Loot in the houses you can enter, and what the player has picked up.
   const loot = createLootViews(scene, sim, { onPickup: (x, y) => vfx.play('pickup', x, y) });
   const lootReport = { rooms: map.rooms.length, items: sim.loot.length, left: sim.lootLeft, open: -1, bag: sim.player.bag, boost: 0 };
@@ -101,8 +136,9 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
    * { kind: 'eliminated', id, name, place, you, cause, by, byName, byYou }, { kind: 'winner', id, name, you },
    * { kind: 'storm', stage, phase }, { kind: 'hit', dealt, target, damage, effect, move, x, y } for hits you deal or
    * take, { kind: 'dodge', x, y } when you roll through a shot, { kind: 'cut', x, y } when your strike cuts down a
-   * shot, { kind: 'blocked', x, y } when a strike cuts down yours, and { kind: 'clash', x, y } when your strike
-   * meets another.
+   * shot, { kind: 'blocked', x, y } when a strike cuts down yours, { kind: 'clash', x, y } when your strike
+   * meets another, and { kind: 'evolve', id, you, name, from, to, fromName, toName, stage, heal, x, y } when your
+   * partner or a rival's nearby evolves (`to` and `toName` null for a power-up; from and to are species ids).
    */
   let notices = [];
   /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName }. */
@@ -121,6 +157,23 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     } else if (e.type === 'shotEnd' && e.reason === 'clash' && you) {
       // Both strikes end in a clash: tell of it once, on yours.
       notices.push({ kind: 'clash', x: e.x, y: e.y });
+    } else if (e.type === 'evolve' && (you || Math.hypot(e.x - player.x, e.y - player.y) <= EVOLVE_NOTICE_RANGE)) {
+      const from = speciesOf(e.from);
+      const to = e.to ? speciesOf(e.to) : null;
+      notices.push({
+        kind: 'evolve',
+        id: e.id,
+        you,
+        name: nameOf(e.id),
+        from: from?.id ?? null,
+        to: to?.id ?? null,
+        fromName: from?.name ?? null,
+        toName: to?.name ?? null,
+        stage: e.stage,
+        heal: e.heal,
+        x: e.x,
+        y: e.y,
+      });
     } else if (e.type === 'eliminated') {
       const by = e.by >= 0 ? { by: e.by, byName: nameOf(e.by), byYou: e.by === player.id } : { by: -1, byName: null, byYou: false };
       notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you, cause: e.cause, ...by });
@@ -215,7 +268,10 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         vfx.handle(events);
         battle.handle(events);
         loot.handle(events, world.openness);
-        for (const e of events) notice(e);
+        for (const e of events) {
+          if (e.type === 'evolve') evolve(e);
+          notice(e);
+        }
       }
       return result;
     },

@@ -124,6 +124,10 @@ export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, ya
     get flashing() {
       return card.flashing;
     },
+    /** Holds it white, 0 to 1, as it evolves. */
+    glow(level) {
+      card.glow(level);
+    },
     update(dt, { speed = 0, heading = lastHeading, run = false, turn = false } = {}) {
       smoothed += (speed - smoothed) * Math.min(1, dt * 12);
       const moving = smoothed > IDLE_SPEED && fainted === null;

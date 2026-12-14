@@ -258,6 +258,15 @@
   color: #fff3b0;
 }
 
+.hud-number.evolve {
+  font-size: 1.2rem;
+  color: #bfeaff;
+}
+
+.hud-number.evolve small {
+  color: #9af59a;
+}
+
 .hud-number.blocked {
   font-size: 1rem;
   color: #c8c4d0;
@@ -547,11 +556,14 @@
   gap: 0.4rem;
 }
 
+/* Health on top, and under it the EVO meter: EXP toward your partner's next evolution. */
 .hud-health {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto auto;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.7rem 0.35rem 0.4rem;
+  column-gap: 0.5rem;
+  row-gap: 0.22rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.4rem;
   color: var(--ink);
   background: var(--line);
   border: 3px solid var(--ink);
@@ -616,6 +628,11 @@
 }
 
 .hud-health-hint {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
   padding-left: 0.5rem;
   font-weight: 700;
   font-size: 0.8rem;
@@ -637,6 +654,192 @@
   color: var(--line);
   background: var(--ink);
   border-radius: 4px;
+}
+
+.hud-evo-tag {
+  grid-row: 2;
+  padding: 0 0.3rem;
+  font-weight: 900;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: #bfeaff;
+  background: #24456e;
+  border-radius: 4px;
+}
+
+.hud-evo-bar {
+  grid-row: 2;
+  position: relative;
+  height: 0.5rem;
+  overflow: hidden;
+  background: #4a4458;
+  border: 2px solid #3b3550;
+  border-radius: 999px;
+}
+
+.hud-evo-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: linear-gradient(90deg, #2f7cc8, #74c2f2 70%, #d8f3ff);
+  border-radius: inherit;
+  transition: width 0.3s ease-out;
+}
+
+/* Fully evolved: the meter turns gold and stays full. */
+.hud-evo-bar.max i {
+  background: linear-gradient(90deg, #d8a515, #ffd21f 60%, #fff4bc);
+}
+
+/* A pip for each evolution so far. */
+.hud-evo-pips {
+  grid-row: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  padding-right: 0.1rem;
+}
+
+.hud-evo-pips b {
+  width: 0.45rem;
+  height: 0.45rem;
+  background: #4a4458;
+  border: 2px solid #3b3550;
+  transform: rotate(45deg);
+}
+
+.hud-evo-pips b.on {
+  background: #8fd8ff;
+  border-color: #24456e;
+}
+
+.hud-health.evolving {
+  box-shadow: 0 4px 0 var(--ink), 0 0 0 3px #bfeaff, 0 0 22px #74c2f2;
+}
+
+/* Your partner evolving: a banner with its old face, flashing, and then its new one. */
+.hud-evolve {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  justify-items: center;
+  column-gap: 0.8rem;
+  row-gap: 0.35rem;
+  padding: 0.6rem 1.4rem 0.55rem;
+  color: #ffffff;
+  background: linear-gradient(180deg, #1d3a66, #142846);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 4px 0 var(--ink), 0 0 26px rgba(116, 194, 242, 0.6);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.hud-evolve.show {
+  animation: hud-evolve-in 0.25s ease-out;
+}
+
+.hud-evolve.leaving {
+  opacity: 0;
+}
+
+/* SpriteCollab's portraits are 40 x 40 pixels: drawn at exactly twice that, pixel for pixel. */
+.hud-evolve img {
+  display: block;
+  width: 80px;
+  height: 80px;
+  image-rendering: pixelated;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.hud-evolve-to {
+  position: relative;
+}
+
+.hud-evolve img.missing {
+  visibility: hidden;
+}
+
+.hud-evolve-arrow::before {
+  content: '▶';
+  font-size: 1.1rem;
+  color: #8fd8ff;
+}
+
+.hud-evolve-text {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 900;
+  font-size: 1.1rem;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* While it evolves the old face flickers bright and the new one is a dark tile with a question mark; then the new
+   face pops in out of a flash. */
+.hud-evolve[data-phase='during'] .hud-evolve-from {
+  animation: hud-evolve-flicker 0.3s steps(2) infinite;
+}
+
+.hud-evolve[data-phase='during'] .hud-evolve-to img {
+  filter: brightness(0);
+  opacity: 0.55;
+}
+
+.hud-evolve[data-phase='during'] .hud-evolve-to::after {
+  content: '?';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 2.2rem;
+  color: #bfeaff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.hud-evolve[data-phase='after'] .hud-evolve-to img {
+  animation: hud-evolve-pop 0.35s ease-out;
+}
+
+.hud-evolve[data-kind='power'] .hud-evolve-arrow,
+.hud-evolve[data-kind='power'] .hud-evolve-to {
+  display: none;
+}
+
+.hud-evolve[data-kind='power'] {
+  grid-template-columns: auto;
+}
+
+.hud-evolve[data-kind='power'][data-phase='after'] .hud-evolve-from {
+  animation: hud-evolve-pop 0.35s ease-out;
+}
+
+@keyframes hud-evolve-in {
+  from {
+    transform: translateX(-50%) scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes hud-evolve-flicker {
+  50% {
+    filter: brightness(2.2) saturate(0.3);
+  }
+}
+
+@keyframes hud-evolve-pop {
+  from {
+    transform: scale(1.3);
+    filter: brightness(3) saturate(0);
+  }
 }
 
 .hud-chip {
