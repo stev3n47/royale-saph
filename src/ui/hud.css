@@ -318,6 +318,7 @@
 }
 
 .pause-panel .hint,
+.pause-panel .pause-credit,
 .pause-panel .notice {
   margin: 0;
   font-size: 0.8rem;
@@ -474,6 +475,17 @@
   border-radius: 10px;
   box-shadow: 0 4px 0 var(--ink);
   white-space: nowrap;
+}
+
+/* Your partner's face (SpriteCollab's portraits, 40 x 40 pixels), drawn pixel for pixel. */
+.hud-move-portrait {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -0.15rem 0;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.08);
 }
 
 .hud-move-type {

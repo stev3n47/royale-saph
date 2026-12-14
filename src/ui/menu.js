@@ -61,8 +61,10 @@ function choiceButton(label, media, selected) {
  * @param {string} [options.modelSet] - the one chosen to begin with
  * @param {(modelSet: string, starter: object) => Promise<HTMLCanvasElement|null>} [options.starterPortrait] - a
  *   starter drawn from a look's own models; its card shows the placeholder until then, or if it is null
+ * @param {(modelSet: string, starter: object) => string|null} [options.starterCredit] - who drew a starter in a
+ *   look, shown under the partners for the one picked
  */
-export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicked, starterPortrait, modelSets = [], modelSet = modelSets[0]?.id }) {
+export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicked, starterPortrait, starterCredit, modelSets = [], modelSet = modelSets[0]?.id }) {
   const el = document.createElement('div');
   el.className = 'menu';
   el.innerHTML = `
@@ -84,6 +86,7 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
       <div class="trainer-grid" role="radiogroup" aria-label="Trainer"></div>
       <h2>Choose your partner</h2>
       <div class="starter-row" role="radiogroup" aria-label="Partner Pokémon"></div>
+      <p class="starter-credit" hidden></p>
       <h2 class="model-heading">Look</h2>
       <div class="model-row" role="radiogroup" aria-label="Look"></div>
       <div class="select-actions">
@@ -98,6 +101,7 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
   const trainerGrid = el.querySelector('.trainer-grid');
   const starterRow = el.querySelector('.starter-row');
   const modelRow = el.querySelector('.model-row');
+  const creditEl = el.querySelector('.starter-credit');
   let selection = { trainerIndex: 0, starterId: null, modelSet };
   let libraries = {};
   for (const set of modelSets) {
@@ -150,11 +154,20 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
     });
   }
 
+  /** Who drew the picked starter in the chosen look, where the look says. */
+  function showCredit() {
+    const starter = currentLibrary()?.starters.find((s) => s.id === selection.starterId);
+    const text = starter ? starterCredit?.(selection.modelSet, starter) : null;
+    creditEl.hidden = !text;
+    creditEl.textContent = text ?? '';
+  }
+
   /** The starters, each in the chosen look's models once they are drawn. */
   function showStarters() {
     const library = currentLibrary();
     if (!library) return;
     const look = selection.modelSet;
+    showCredit();
     starterRow.replaceChildren();
     for (const starter of library.starters) {
       const sprite = frameCanvas(starter.sprite.texture, starter.sprite.frameWidth, starter.sprite.frameHeight, 0, 0);
@@ -164,6 +177,7 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
       button.addEventListener('click', () => {
         selection.starterId = starter.id;
         select(starterRow, button);
+        showCredit();
         onStarterPicked?.(starter);
       });
       starterRow.append(button);

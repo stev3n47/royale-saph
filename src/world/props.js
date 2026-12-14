@@ -80,7 +80,7 @@ export function normalizeModel(root, height, width = Infinity) {
 /**
  * Loads `models` (PROP_MODELS by default) from Polyfork's CDN within `budgetMs`, turning each into a
  * geometry with `prepare(gltf, spec)`. Never rejects. `fallback` says, in the warning, what stands in for
- * the models that don't arrive.
+ * the models that don't arrive. `url(spec)` and `source` load from elsewhere (world/hgssHouses.js).
  * Returns { report: { status: 'ok'|'partial'|'failed', loaded, failed }, geometries: { name: BufferGeometry } }.
  */
 export async function loadPropModels({
@@ -89,6 +89,8 @@ export async function loadPropModels({
   load,
   prepare = (gltf, spec) => normalizeModel(gltf.scene, spec.height, spec.width),
   fallback = 'using sprites where needed',
+  url = (spec) => `${POLYFORK_CDN}${spec.id}.glb`,
+  source = 'Polyfork',
 } = {}) {
   const loader = load ?? ((url) => new GLTFLoader().setCrossOrigin('anonymous').loadAsync(url));
   const names = Object.keys(models);
@@ -96,7 +98,7 @@ export async function loadPropModels({
     let timer;
     return Promise.race([
       Promise.resolve()
-        .then(() => loader(`${POLYFORK_CDN}${models[name].id}.glb`))
+        .then(() => loader(url(models[name])))
         .then((gltf) => prepare(gltf, models[name])),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('timeout')), budgetMs);
@@ -112,7 +114,7 @@ export async function loadPropModels({
   });
   const loaded = names.length - failed.length;
   const status = failed.length === 0 ? 'ok' : loaded ? 'partial' : 'failed';
-  if (failed.length) console.warn(`[props] Polyfork models unavailable (${failed.join(', ')}); ${fallback}.`);
+  if (failed.length) console.warn(`[props] ${source} models unavailable (${failed.join(', ')}); ${fallback}.`);
   return { report: { status, loaded, failed }, geometries };
 }
 

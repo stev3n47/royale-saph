@@ -223,6 +223,14 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   opacity: 0.75;
 }
 
+/* Who drew the picked partner, where the look says. */
+.starter-credit {
+  margin: -0.4rem 0 0;
+  font-size: 0.72rem;
+  opacity: 0.7;
+  text-align: center;
+}
+
 .portrait,
 .starter-sprite {
   width: 5rem;

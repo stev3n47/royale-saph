@@ -165,6 +165,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
           <span class="hud-health-hint" hidden></span>
         </div>
         <div class="hud-move" data-testid="move" ${mobile ? 'hidden' : ''}>
+          <img class="hud-move-portrait" alt="" hidden>
           <span class="hud-move-type"></span>
           <span class="hud-move-name"></span>
           <span class="hud-move-keys"><kbd>J</kbd> or click</span>
@@ -180,6 +181,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         <button class="btn primary" type="button" data-action="resume">Resume</button>
         <button class="btn" type="button" data-action="quit">Quit to menu</button>
         <p class="hint">${mobile ? '' : 'Press Esc to resume'}</p>
+        <p class="pause-credit" hidden></p>
         <p class="notice">${DISCLAIMER}</p>
       </div>
     </div>
@@ -222,6 +224,9 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   const moveType = $('.hud-move-type');
   const moveName = $('.hud-move-name');
   const moveCooldown = $('.hud-move-cooldown');
+  const movePortrait = $('.hud-move-portrait');
+  const pauseCredit = $('.pause-credit');
+  movePortrait.addEventListener('error', () => (movePortrait.hidden = true));
   const attackName = attackButton?.querySelector('.attack-name');
   const attackCooldown = attackButton?.querySelector('.attack-cooldown');
   const resultEl = $('.hud-result');
@@ -492,8 +497,20 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   }
 
   return {
-    /** Shows the HUD for a new match on `map`. */
-    start(map) {
+    /**
+     * Shows the HUD for a new match on `map`. `partner` ({ name, portraitUrl, credit }), where the look has
+     * portraits, puts your partner's face on the move card and who drew it on the pause screen.
+     */
+    start(map, partner = null) {
+      movePortrait.hidden = !partner?.portraitUrl;
+      if (partner?.portraitUrl) {
+        movePortrait.crossOrigin = 'anonymous';
+        movePortrait.src = partner.portraitUrl;
+        movePortrait.alt = partner.name ?? '';
+      }
+      moveEl.title = partner?.credit ? `${partner.name}: ${partner.credit}` : '';
+      pauseCredit.hidden = !partner?.credit;
+      pauseCredit.textContent = partner?.credit ? `Your ${partner.name}: ${partner.credit}.` : '';
       base = renderBaseMinimap(map);
       rooms = map.rooms ?? [];
       minimap.width = map.size;

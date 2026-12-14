@@ -10,6 +10,7 @@ import { canvasPixelTexture } from './pixelTexture.js';
 import { keyOutTexture } from './keyout.js';
 import { CUTOUT_KEYS, ENV_KEYS, PLACEHOLDER_TRAINER, hueForId, makeEnvTile, makePokemonPlaceholder, makeTrainerSheet } from './procedural.js';
 import { BODIES, trainerLook } from './trainerSkins.js';
+import { SPRITE_CAST } from './arenaAssets.js';
 
 export const STARTERS = [
   { dex: 1, id: 'bulbasaur', name: 'Bulbasaur', types: ['grass', 'poison'] },
@@ -165,6 +166,58 @@ export function buildGameLibrary(base, { trainerKinds, env, houses = null }) {
   };
 }
 
+/** A sprite trainer's card portrait: their standing frame, facing you. */
+export function spriteTrainerPortrait(kind) {
+  const sheet = kind.sheets.idle ?? kind.sheets.walk;
+  const canvas = document.createElement('canvas');
+  canvas.width = sheet.frameWidth;
+  canvas.height = sheet.frameHeight;
+  try {
+    canvas.getContext('2d').drawImage(sheet.image, 0, 0, sheet.frameWidth, sheet.frameHeight, 0, 0, sheet.frameWidth, sheet.frameHeight);
+  } catch {
+    // A sheet that cannot be drawn leaves an empty card.
+  }
+  return canvas;
+}
+
+/**
+ * The sprite look, beside SpriteCollab's Pokémon: Gen 4 trainers (loadSpriteTrainers()) as lit cards on the
+ * pixel-art island in HGSS's art (`hgss`, from loadHgssEnv(): ground, trees, tall grass and `decor`) with HGSS's
+ * buildings (`hgssHouses`, from loadHgssHouses()) where they loaded; else `base`'s island and houses made in code.
+ * Without the trainers' sheets, `base`'s trainers. Starters come from `base`.
+ */
+export function buildSpriteLibrary(base, { trainerKinds = {}, hgss = null, hgssHouses = null } = {}) {
+  const cast = SPRITE_CAST.filter(([, id]) => trainerKinds[id]);
+  const sprites = cast.length > 0;
+  const trainers = sprites
+    ? cast.map(([name, id]) => ({
+        id: `sprite-${name.toLowerCase()}`,
+        name,
+        model: { kind: id, look: null },
+        portrait: spriteTrainerPortrait(trainerKinds[id]),
+        portraitUrl: null,
+        procedural: false,
+        tint: null,
+      }))
+    : base.trainers;
+  return {
+    style: 'sprites',
+    report: base.report,
+    trainersFromManifest: sprites ? false : base.trainersFromManifest,
+    trainersAre3d: sprites ? false : base.trainersAre3d,
+    spriteTrainers: sprites,
+    trainerKinds: sprites ? trainerKinds : base.trainerKinds,
+    trainers,
+    env: hgss ? { ...base.env, ...hgss.env } : base.env,
+    decor: hgss?.decor ?? null,
+    starters: base.starters,
+    // HGSS's trees are sprites; without them, base's 3D trees.
+    props: hgss ? null : (base.props ?? null),
+    houses: null,
+    hgssHouses: hgssHouses && Object.keys(hgssHouses.geometries).length ? hgssHouses : null,
+  };
+}
+
 /**
  * @param {Awaited<ReturnType<import('./manifest.js').loadAssets>>} loaded
  * @param {object} [options]
@@ -195,6 +248,7 @@ export function buildLibrary(loaded, { trainerKinds = {} } = {}) {
 
 /**
  * Picks an appearance for each of `count` actors; actor 0 is the player.
+ * - Sprite trainers: every bot is a trainer class from `seed`, the player's last, all others before any repeats.
  * - 3D trainers: every bot gets its own look from `seed`, and Red joins as a rival unless the player is Red.
  * - 24 or more manifest trainers: everyone is distinct.
  * - Fewer: the list cycles, and repeats get a hue tint.
@@ -203,6 +257,18 @@ export function buildLibrary(loaded, { trainerKinds = {} } = {}) {
 export function assignAppearances(library, count, playerIndex, seed = 0) {
   const player = library.trainers[playerIndex] ?? library.trainers[0];
   const names = botNames(count, seed, player.name);
+  if (library.spriteTrainers) {
+    const rng = createRng(seed).fork('trainers');
+    const classes = Object.keys(library.trainerKinds).filter((id) => id !== player.model.kind);
+    for (let i = classes.length - 1; i > 0; i--) {
+      const j = rng.int(0, i);
+      [classes[i], classes[j]] = [classes[j], classes[i]];
+    }
+    classes.push(player.model.kind);
+    return Array.from({ length: count }, (_, i) =>
+      i === 0 ? player : { id: `bot-${i}`, name: names[i], model: { kind: classes[(i - 1) % classes.length], look: null }, procedural: false, tint: null },
+    );
+  }
   if (library.trainersAre3d) {
     const rng = createRng(seed).fork('trainers');
     const red = library.trainers.find((t) => t.id === 'red');
