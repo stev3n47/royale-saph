@@ -31,7 +31,7 @@ function duel() {
 }
 
 /** A battle view with recording stand-ins for the partners, trainers and effects it drives. */
-function views(sim, pixel = false) {
+function views(sim) {
   const calls = [];
   const record = (what) => (...args) => calls.push([what, ...args]);
   const camera = new PerspectiveCamera(40, 16 / 9, 0.1, 200);
@@ -39,7 +39,6 @@ function views(sim, pixel = false) {
   camera.lookAt(sim.player.x, 0, sim.player.y);
   const scene = new Scene();
   const view = createBattleViews(scene, sim, {
-    pixel,
     camera,
     partners: { positionOf: () => null, attack: record('partner.attack'), hurt: record('partner.hurt') },
     actors: { hurt: record('actor.hurt'), aim: record('actor.aim') },
@@ -98,14 +97,11 @@ describe('battle views', () => {
     expect(lock.visible).toBe(false);
   });
 
-  it('draws in whole texels in the HD-2D look', () => {
-    const sim = duel();
-    const pixel = views(sim, true).view;
-    const smooth = views(sim, false).view;
-    const material = (v) => v.group.children.find((c) => c.isMesh && c.material.isShaderMaterial).material;
-    expect('PIXEL' in material(pixel).defines).toBe(true);
-    expect('PIXEL' in material(smooth).defines).toBe(false);
-    expect(material(pixel).fragmentShader).toContain('#include <colorspace_fragment>');
+  it('draws in whole texels', () => {
+    const { view } = views(duel());
+    const { material } = view.group.children.find((c) => c.isMesh && c.material.isShaderMaterial);
+    expect(material.fragmentShader).toContain('#include <colorspace_fragment>');
+    expect(material.fragmentShader).not.toContain('PIXEL');
   });
 });
 

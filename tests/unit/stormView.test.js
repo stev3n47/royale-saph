@@ -43,16 +43,15 @@ describe('storm view', () => {
     expect(view.meshes.some((m) => m.visible)).toBe(false);
   });
 
-  it('draws in whole texels in the HD-2D look, and cleans up', () => {
+  it('draws in whole texels, and cleans up', () => {
     const scene = new Scene();
     const storm = createStorm(map, createRng(1));
-    const pixel = createStormView(scene, storm, { pixel: true });
-    const smooth = createStormView(scene, storm);
-    expect(pixel.meshes.every((m) => 'PIXEL' in m.material.defines)).toBe(true);
-    expect(smooth.meshes.some((m) => 'PIXEL' in m.material.defines)).toBe(false);
-    for (const m of pixel.meshes) expect(m.material.fragmentShader).toContain('#include <colorspace_fragment>');
-    pixel.dispose();
-    smooth.dispose();
+    const view = createStormView(scene, storm);
+    for (const m of view.meshes) {
+      expect(m.material.fragmentShader).toContain('#include <colorspace_fragment>');
+      expect(m.material.fragmentShader).not.toContain('PIXEL');
+    }
+    view.dispose();
     expect(scene.children).toHaveLength(0);
   });
 });

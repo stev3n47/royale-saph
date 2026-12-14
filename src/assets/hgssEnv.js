@@ -3,7 +3,7 @@
 // Kuramapika1 from The Models Resource). Nothing of it is stored in this repository. Tall grass is made here from
 // HGSS's tall-grass texture, with blades cut along its top.
 import { ARENA, arenaUrl } from './arenaAssets.js';
-import { withTimeout } from './cobblemon.js';
+import { loadImage, withTimeout } from './remote.js';
 import { canvasPixelTexture } from './pixelTexture.js';
 
 export const HGSS_ATLAS = 'assets/arena.png';
@@ -65,14 +65,6 @@ function tallGrass(tall) {
 }
 
 const entry = (source, kind) => ({ texture: canvasPixelTexture(source), kind, width: source.width, height: source.height, procedural: false });
-
-async function loadImage(url) {
-  const image = new Image();
-  image.crossOrigin = 'anonymous';
-  image.src = url;
-  await image.decode();
-  return image;
-}
 
 /**
  * Loads the atlas and cuts the island's art from it: env entries (as library.js makes them) for grass, path,

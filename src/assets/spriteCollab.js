@@ -2,7 +2,7 @@
 // sprites and portraits, and the community's for every species since, at a pinned commit. They load at runtime
 // from GitHub and are never stored in this repository. Sprites credited to CHUNSOFT are the games' own; the rest
 // are CC BY-NC 4.0, credited to their artists (assets/spriteCollabIndex.js, docs/SPRITE_CREDITS.md). THREE-free.
-import { REQUEST_MS, limitConcurrency, withTimeout } from './cobblemon.js';
+import { REQUEST_MS, limitConcurrency, withTimeout } from './remote.js';
 import { SPRITE_COLLAB_COMMIT, SPRITE_COLLAB_SPECIES } from './spriteCollabIndex.js';
 import { createSheetLoader } from './spriteSheets.js';
 
@@ -49,7 +49,7 @@ export const spriteDir = (dex) => spriteCollabUrl(`sprite/${pad4(dex)}/`);
 export const portraitUrl = (dex) => spriteCollabUrl(`portrait/${pad4(dex)}/Normal.png`);
 
 /**
- * The SpriteCollab Pokémon, as a source like openCobblemon()'s: { ready, info, roster(), species(id) }. A species
+ * The SpriteCollab Pokémon, as a source: { ready, info, roster(), species(id) }. A species
  * loads as { id, dex, name, credit: { sprite, portrait }, sheets: { idle, walk, melee, ranged, hurt, faint }, body,
  * rest, skipped }: standing and walking sheets first, the rest into `sheets` once `rest` resolves. `load` replaces
  * the sheet loader's { text, image, measure }, for tests.

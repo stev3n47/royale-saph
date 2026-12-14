@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND_TEXELS, bayer, grassPixelArt, pathPixelArt, rockPixelArt, roofPixelArt, sandPixelArt, tallGrassPixelArt, wallPixelArt } from '../../src/assets/pixelEnv.js';
-import { LOOKS } from '../../src/engine/post.js';
+import { LOOK } from '../../src/engine/post.js';
 
 const pixel = ({ width, data }, x, y) => Array.from(data.slice((y * width + x) * 4, (y * width + x) * 4 + 4));
 const average = ({ data }) => {
@@ -33,7 +33,7 @@ describe('HD-2D pixel art', () => {
     expect(tones.size).toBeLessThan(16);
   });
 
-  it('lays the wall out as the game-style wall: beam on top, plaster, stone footing at the bottom', () => {
+  it('lays the wall out with a beam on top, plaster, and stone footing at the bottom', () => {
     const wall = wallPixelArt();
     expect([wall.width, wall.height]).toEqual([32, 64]);
     expect(pixel(wall, 10, 1)[0]).toBeLessThan(130); // timber
@@ -67,10 +67,11 @@ describe('HD-2D pixel art', () => {
   });
 });
 
-describe('post-processing looks', () => {
-  it('grades the HD-2D diorama more strongly than the game-style look', () => {
-    expect(Object.keys(LOOKS).sort()).toEqual(['game', 'hd2d']);
-    expect(LOOKS.hd2d.grade.vignette).toBeGreaterThan(LOOKS.game.grade.vignette);
-    expect(LOOKS.hd2d.bloom[0]).toBeGreaterThan(LOOKS.game.bloom[0]);
+describe('post-processing look', () => {
+  it('grades the diorama with a soft bloom and a vignette, and cannot be changed by accident', () => {
+    expect(LOOK.bloom).toHaveLength(3);
+    expect(LOOK.grade.vignette).toBeGreaterThan(0);
+    expect(LOOK.grade.vignette).toBeLessThan(1);
+    expect(Object.isFrozen(LOOK)).toBe(true);
   });
 });

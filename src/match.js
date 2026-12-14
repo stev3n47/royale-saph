@@ -1,7 +1,7 @@
 // One match: island, simulation, bots, and everything that draws them.
 import { Plane, Raycaster, Scene, Vector2, Vector3 } from 'three';
-import { assignAppearances } from './assets/library.js';
-import { STARTER_MODELS, choosePokemon, loadPartnerModels } from './assets/cobblemon.js';
+import { STARTERS, assignAppearances } from './assets/library.js';
+import { choosePokemon, loadPartnerModels } from './assets/roster.js';
 import { STEP, createFixedLoop } from './core/loop.js';
 import { createActorViews } from './engine/actorViews.js';
 import { createBattleViews } from './engine/battleViews.js';
@@ -10,7 +10,7 @@ import { createLighting } from './engine/lighting.js';
 import { createMotes } from './engine/motes.js';
 import { createLootViews } from './engine/lootViews.js';
 import { createPartners } from './engine/partners.js';
-import { createSpeciesCache } from './engine/pokemonModels.js';
+import { createSpeciesCache } from './engine/species.js';
 import { createPost } from './engine/post.js';
 import { TIERS } from './engine/renderer.js';
 import { createVfx } from './engine/vfx/vfx.js';
@@ -23,12 +23,12 @@ import { generateMap } from './world/mapGen.js';
 import { buildWorld } from './world/mapBuild.js';
 import { createStormView } from './world/stormView.js';
 
-/** Seconds from a trainer's throw to its partner coming out: Cobblemon's send_out opens the ball at about 1 s. */
+/** Seconds from a trainer's throw to its partner coming out, as the ball opens. */
 const SEND_OUT_SECONDS = 1;
 
 /** National Dex numbers by species id, from a source's roster; the starters when there is none. */
 export function dexBySpecies(roster) {
-  const out = new Map(Object.values(STARTER_MODELS).map((entry) => [entry.id, entry.dex]));
+  const out = new Map(STARTERS.map((entry) => [entry.id, entry.dex]));
   for (const entry of roster) if (entry.dex) out.set(entry.id, entry.dex);
   return out;
 }
@@ -36,7 +36,7 @@ export function dexBySpecies(roster) {
 /**
  * @param {object} options
  * @param {import('three').WebGLRenderer} options.renderer
- * @param {object} options.library - from buildLibrary() (HD-2D) or buildGameLibrary() (the game-style look)
+ * @param {object} options.library - from buildSpriteLibrary()
  * @param {number} options.seed
  * @param {number} options.playerTrainerIndex
  * @param {'high'|'med'|'low'} options.tier
@@ -44,7 +44,7 @@ export function dexBySpecies(roster) {
  * @param {{ read(): { mx: number, my: number, roll: boolean, heal: boolean, attack: boolean, aim: { x: number, y: number } | null } }} options.input
  * @param {{ width: number, height: number, pixelRatio: number }} options.viewport
  * @param {string} [options.starterId] - the player's partner; bots get theirs from the seed
- * @param {object} [options.pokemon] - where partner and wild Pokémon come from: openCobblemon() or openPokemon3d()
+ * @param {object} [options.pokemon] - where partner and wild Pokémon come from: openSpritePokemon()
  */
 export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, storm: stormOn = true, input, viewport, starterId, pokemon: source }) {
   let disposed = false;
@@ -59,9 +59,9 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
 
   const scene = new Scene();
   const world = buildWorld(scene, map, library);
-  const storm = createStormView(scene, sim.storm, { pixel: library.style !== 'game', centre: [map.size / 2, map.size / 2] });
-  const lighting = createLighting(scene, { shadowMapSize: TIERS[tier].shadowMapSize, style: library.style ?? 'hd2d' });
-  const motes = createMotes(scene, { pixel: library.style !== 'game', seed });
+  const storm = createStormView(scene, sim.storm, { centre: [map.size / 2, map.size / 2] });
+  const lighting = createLighting(scene, { shadowMapSize: TIERS[tier].shadowMapSize });
+  const motes = createMotes(scene, { seed });
   const cam = createFollowCamera({ aspect: viewport.width / viewport.height });
   const appearances = assignAppearances(library, sim.actors.length, playerTrainerIndex, seed);
   // The low tier skips Effekseer's download; pixelfx effects play on every tier.
@@ -82,7 +82,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     onAppear: (x, y) => vfx.play('poof', x, y),
   });
   const wild = createWildPokemon(scene, { map, actors: sim.actors, choices: wildChoices, seed, species });
-  const battle = createBattleViews(scene, sim, { pixel: library.style !== 'game', camera: cam.camera, partners, actors, vfx, seed });
+  const battle = createBattleViews(scene, sim, { camera: cam.camera, partners, actors, vfx, seed });
   const pokemon = loadPartnerModels(source ?? { species: () => Promise.reject(new Error('no Pokémon source')) }, [...partnerChoices, ...wildChoices], {
     onModel(model) {
       if (disposed) return;
@@ -177,7 +177,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     lighting.setShadowMapSize(settings.shadowMapSize);
     actors.setBlobShadows(settings.blobShadows);
     if (settings.post && !post) {
-      post = createPost(renderer, scene, cam.camera, size, { scenePasses: vfx.pass ? [vfx.pass] : [], style: library.style ?? 'hd2d' });
+      post = createPost(renderer, scene, cam.camera, size, { scenePasses: vfx.pass ? [vfx.pass] : [] });
     } else if (!settings.post && post) {
       post.dispose();
       post = null;

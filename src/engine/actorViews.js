@@ -1,15 +1,14 @@
-// Renders simulation actors: as 3D trainers, Cobblemon's (engine/trainerModels.js) or the game-style ones
-// (engine/gameTrainers.js), when the look has them, otherwise as animated billboards, interpolated and snapped to the texel grid. A yellow ring marks the
-// player; blob shadows stand in for shadow maps on the low tier.
+// Renders simulation actors: as Gen 4 trainers (engine/spriteTrainers.js) when their sprites loaded, otherwise as
+// animated billboards, interpolated and snapped to the texel grid. A yellow ring marks the player; blob shadows
+// stand in for shadow maps on the low tier.
 import { CircleGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { hashString } from '../core/rng.js';
 import { ROLL_DURATION, facingVector } from '../gameplay/player.js';
 import { createBillboard } from './billboard.js';
 import { snapToTexel, trainerColumn, trainerRow } from './spriteAnim.js';
-import { createTrainerView } from './trainerModels.js';
 
 const GROUND_Y = 0.02;
-/** How long a beaten trainer stays on the island, playing Cobblemon's lose animation. */
+/** How long a beaten trainer stays on the island, spinning down. */
 export const LOSE_SECONDS = 1.6;
 /** Seconds a hit trainer jolts for, and a trainer standing still keeps facing where they used their move. */
 const JOLT_SECONDS = 0.22;
@@ -18,17 +17,15 @@ const AIM_SECONDS = 0.7;
 /**
  * @param {object} options
  * @param {boolean} options.blobShadows
- * @param {object} [options.trainerKinds] - from createTrainerKinds(); appearances with a `model` use them
- * @param {(x: number, y: number) => void} [options.onVanish] - where a beaten 3D trainer leaves the island
+ * @param {object} [options.trainerKinds] - from loadSpriteTrainers(); appearances with a `model` use them
+ * @param {(x: number, y: number) => void} [options.onVanish] - where a beaten trainer leaves the island
  */
 export function createActorViews(scene, actors, appearances, { blobShadows, trainerKinds = {}, onVanish }) {
   const views = actors.map((actor, i) => {
     const appearance = appearances[i];
     const kind = appearance.model && trainerKinds[appearance.model.kind];
     if (kind) {
-      // Game-style kinds make their own views; Cobblemon's go through the Bedrock model.
-      const seed = hashString(actor.id);
-      const trainer = kind.createView ? kind.createView(appearance.model.look, { seed }) : createTrainerView(kind, appearance.model.look, { seed });
+      const trainer = kind.createView(appearance.model.look, { seed: hashString(actor.id) });
       trainer.root.name = `actor-${actor.id}`;
       scene.add(trainer.root);
       const [fx, fy] = facingVector(actor.facing);
@@ -105,7 +102,7 @@ export function createActorViews(scene, actors, appearances, { blobShadows, trai
       blobs.visible = on;
       for (const view of views) (view.trainer?.mesh ?? view.billboard.mesh).castShadow = !on;
     },
-    /** Actor i throws its Poké Ball; false if it has no 3D model to throw with. */
+    /** Actor i throws its Poké Ball; false if it is a billboard, which cannot throw. */
     sendOut(i) {
       const trainer = views[i]?.trainer;
       if (!trainer || !views[i].actor.alive) return false;

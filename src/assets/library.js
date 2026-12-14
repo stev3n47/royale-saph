@@ -1,15 +1,11 @@
-// Turns raw load results into what the game draws: every trainer, env key and
-// starter has a texture, from the manifest or from a procedural placeholder. When Cobblemon's trainer
-// models are loaded, trainers are 3D instead: original looks on Cobblemon's bodies, and Red.
-// That is the HD-2D look. The game-style look (buildGameLibrary()) has the same cast as smooth 3D trainers
-// and its own smooth textures.
-import { trainerPortrait } from '../engine/trainerModels.js';
+// Turns raw load results into what the game draws: every trainer, env key and starter has a texture, from the
+// manifest or from a procedural placeholder (buildLibrary()). The sprite look (buildSpriteLibrary()) lays the Gen 4
+// trainers and HeartGold/SoulSilver's island art over that, wherever they loaded.
 import { createRng } from '../core/rng.js';
 import { pickAnim } from './manifest.js';
 import { canvasPixelTexture } from './pixelTexture.js';
 import { keyOutTexture } from './keyout.js';
 import { CUTOUT_KEYS, ENV_KEYS, PLACEHOLDER_TRAINER, hueForId, makeEnvTile, makePokemonPlaceholder, makeTrainerSheet } from './procedural.js';
-import { BODIES, trainerLook } from './trainerSkins.js';
 import { SPRITE_CAST } from './arenaAssets.js';
 
 export const STARTERS = [
@@ -109,63 +105,6 @@ function starterEntry(starter, loaded) {
   };
 }
 
-/** The selectable Cobblemon trainers: a name and body each; the look follows from the name. */
-const COBBLEMON_CAST = [
-  ['Kai', 'trainer'],
-  ['Mira', 'trainershort'],
-  ['Theo', 'trainertall'],
-  ['Juno', 'trainer'],
-  ['Rex', 'trainertall'],
-  ['Lumi', 'trainershort'],
-  ['Pip', 'trainertiny'],
-  ['Sora', 'trainer'],
-];
-
-function cobblemonTrainer(kinds, id, name, body, look) {
-  const kind = kinds[body] ? body : 'trainer';
-  const fullLook = look && { ...look, body: kind };
-  return { id, name, model: { kind, look: fullLook }, portrait: trainerPortrait(kinds[kind], fullLook), portraitUrl: null, procedural: false, tint: null };
-}
-
-/** Trainers for the select screen from Cobblemon's models (createTrainerKinds()), or [] without them. */
-export function cobblemonTrainers(kinds) {
-  if (!kinds?.trainer) return [];
-  const cast = COBBLEMON_CAST.map(([name, body]) => cobblemonTrainer(kinds, `cobblemon-${name.toLowerCase()}`, name, body, trainerLook(name, { body })));
-  if (kinds.red) cast.push(cobblemonTrainer(kinds, 'red', 'Red', 'red', null));
-  return cast;
-}
-
-/**
- * The game-style look, beside the Pokémon 3D API models: the same cast in the same outfits, as smooth 3D
- * trainers (createGameTrainerKinds()), and a smooth island (makeGameEnv()) with Polyfork's houses where they
- * loaded (`houses`, from loadHouseModels()). Starters come from `base`. Portraits are drawn later, where
- * there is WebGL (renderGamePortraits()).
- */
-export function buildGameLibrary(base, { trainerKinds, env, houses = null }) {
-  const trainers = COBBLEMON_CAST.map(([name, body]) => ({
-    id: `game-${name.toLowerCase()}`,
-    name,
-    model: { kind: body, look: trainerLook(name, { body }) },
-    portrait: null,
-    portraitStyle: 'smooth',
-    portraitUrl: null,
-    procedural: false,
-    tint: null,
-  }));
-  return {
-    style: 'game',
-    report: base.report,
-    trainersFromManifest: false,
-    trainersAre3d: true,
-    trainerKinds,
-    trainers,
-    env,
-    starters: base.starters,
-    props: null,
-    houses,
-  };
-}
-
 /** A sprite trainer's card portrait: their standing frame, facing you. */
 export function spriteTrainerPortrait(kind) {
   const sheet = kind.sheets.idle ?? kind.sheets.walk;
@@ -181,10 +120,10 @@ export function spriteTrainerPortrait(kind) {
 }
 
 /**
- * The sprite look, beside SpriteCollab's Pokémon: Gen 4 trainers (loadSpriteTrainers()) as lit cards on the
+ * What a match draws, beside SpriteCollab's Pokémon: Gen 4 trainers (loadSpriteTrainers()) as lit cards on the
  * pixel-art island in HGSS's art (`hgss`, from loadHgssEnv(): ground, trees, tall grass and `decor`) with HGSS's
- * buildings (`hgssHouses`, from loadHgssHouses()) where they loaded; else `base`'s island and houses made in code.
- * Without the trainers' sheets, `base`'s trainers. Starters come from `base`.
+ * buildings (`hgssHouses`, from loadHgssHouses()) where they loaded; else `base`'s (buildLibrary()) island and
+ * houses made in code. Without the trainers' sheets, `base`'s trainers. Starters come from `base`.
  */
 export function buildSpriteLibrary(base, { trainerKinds = {}, hgss = null, hgssHouses = null } = {}) {
   const cast = SPRITE_CAST.filter(([, id]) => trainerKinds[id]);
@@ -201,45 +140,31 @@ export function buildSpriteLibrary(base, { trainerKinds = {}, hgss = null, hgssH
       }))
     : base.trainers;
   return {
-    style: 'sprites',
     report: base.report,
     trainersFromManifest: sprites ? false : base.trainersFromManifest,
-    trainersAre3d: sprites ? false : base.trainersAre3d,
     spriteTrainers: sprites,
     trainerKinds: sprites ? trainerKinds : base.trainerKinds,
     trainers,
     env: hgss ? { ...base.env, ...hgss.env } : base.env,
     decor: hgss?.decor ?? null,
     starters: base.starters,
-    // HGSS's trees are sprites; without them, base's 3D trees.
-    props: hgss ? null : (base.props ?? null),
-    houses: null,
     hgssHouses: hgssHouses && Object.keys(hgssHouses.geometries).length ? hgssHouses : null,
   };
 }
 
-/**
- * @param {Awaited<ReturnType<import('./manifest.js').loadAssets>>} loaded
- * @param {object} [options]
- * @param {object} [options.trainerKinds] - Cobblemon trainer models (createTrainerKinds()); preferred to sprites
- */
-export function buildLibrary(loaded, { trainerKinds = {} } = {}) {
+/** @param {Awaited<ReturnType<import('./manifest.js').loadAssets>>} loaded */
+export function buildLibrary(loaded) {
   const fromManifest = loaded.trainers.length > 0;
-  const cobblemon = cobblemonTrainers(trainerKinds);
-  const trainers = cobblemon.length
-    ? cobblemon
-    : fromManifest
-      ? loaded.trainers.map(trainerFromManifest)
-      : Array.from({ length: PLACEHOLDER_TRAINER_CHOICES }, (_, i) => placeholderTrainer(`trainer-${i + 1}`, `Trainer ${i + 1}`));
+  const trainers = fromManifest
+    ? loaded.trainers.map(trainerFromManifest)
+    : Array.from({ length: PLACEHOLDER_TRAINER_CHOICES }, (_, i) => placeholderTrainer(`trainer-${i + 1}`, `Trainer ${i + 1}`));
   // Sand has no manifest key: the beaches are always drawn in code.
   const env = Object.fromEntries([...ENV_KEYS.map((key) => [key, envEntry(key, loaded.env[key])]), ['sand', envEntry('sand', null)]]);
   const starters = STARTERS.map((s) => starterEntry(s, loaded.pokemon.find((p) => p.def.dex === s.dex)));
   return {
-    style: 'hd2d',
     report: loaded.report,
-    trainersFromManifest: fromManifest && !cobblemon.length,
-    trainersAre3d: cobblemon.length > 0,
-    trainerKinds: cobblemon.length ? trainerKinds : {},
+    trainersFromManifest: fromManifest,
+    trainerKinds: {},
     trainers,
     env,
     starters,
@@ -249,7 +174,6 @@ export function buildLibrary(loaded, { trainerKinds = {} } = {}) {
 /**
  * Picks an appearance for each of `count` actors; actor 0 is the player.
  * - Sprite trainers: every bot is a trainer class from `seed`, the player's last, all others before any repeats.
- * - 3D trainers: every bot gets its own look from `seed`, and Red joins as a rival unless the player is Red.
  * - 24 or more manifest trainers: everyone is distinct.
  * - Fewer: the list cycles, and repeats get a hue tint.
  * - None: colour-coded placeholders, one colour per actor.
@@ -268,17 +192,6 @@ export function assignAppearances(library, count, playerIndex, seed = 0) {
     return Array.from({ length: count }, (_, i) =>
       i === 0 ? player : { id: `bot-${i}`, name: names[i], model: { kind: classes[(i - 1) % classes.length], look: null }, procedural: false, tint: null },
     );
-  }
-  if (library.trainersAre3d) {
-    const rng = createRng(seed).fork('trainers');
-    const red = library.trainers.find((t) => t.id === 'red');
-    const rival = red && player.id !== 'red' && count > 1 ? rng.int(1, count - 1) : -1;
-    return Array.from({ length: count }, (_, i) => {
-      if (i === 0) return player;
-      if (i === rival) return red;
-      const look = trainerLook(`bot-${seed}-${i}`, { body: rng.pick(BODIES) });
-      return { id: `bot-${i}`, name: names[i], model: { kind: library.trainerKinds[look.body] ? look.body : 'trainer', look }, procedural: false, tint: null };
-    });
   }
   if (!library.trainersFromManifest) {
     return Array.from({ length: count }, (_, i) => (i === 0 ? player : placeholderTrainer(`bot-${i}`, names[i])));

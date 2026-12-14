@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { arenaUrl } from '../assets/arenaAssets.js';
 import { createRng } from '../core/rng.js';
 import { PPU } from '../engine/spriteAnim.js';
-import { loadPropModels } from './props.js';
+import { loadModels } from './glbModels.js';
 
 /** The models, by name. `most` caps how many of one a map gets: one Pokémon Center is enough. */
 export const HGSS_HOUSE_MODELS = {
@@ -89,12 +89,12 @@ export function prepareHgssHouse(root) {
 
 /** Loads HGSS_HOUSE_MODELS within the asset budget. Never rejects. Returns { report, geometries: { name: house } }. */
 export function loadHgssHouses(options = {}) {
-  return loadPropModels({
+  return loadModels({
     models: HGSS_HOUSE_MODELS,
     url: (spec) => arenaUrl(`assets/models/${spec.file}`),
     source: 'HGSS',
     prepare: (gltf) => prepareHgssHouse(gltf.scene),
-    fallback: 'the sprite look builds its own houses',
+    fallback: 'building houses in code instead',
     ...options,
   });
 }

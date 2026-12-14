@@ -1,7 +1,7 @@
 // Crisp pixel-art placeholders drawn on canvases. Used whenever the manifest or
 // an individual entry is missing, so the game always has something to show.
 import { createRng, deriveSeed, hashString } from '../core/rng.js';
-import { pixelsToCanvas } from './gameTextures.js';
+import { pixelsToCanvas } from './noise.js';
 import { grassPixelArt, pathPixelArt, rockPixelArt, roofPixelArt, sandPixelArt, tallGrassPixelArt, wallPixelArt } from './pixelEnv.js';
 
 export const PLACEHOLDER_TRAINER = Object.freeze({

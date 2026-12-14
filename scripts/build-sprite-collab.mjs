@@ -37,7 +37,7 @@ const NAMES = {
 };
 const HYPHENATED = /^(Ho_Oh|Porygon_Z|Jangmo_o|Hakamo_o|Kommo_o|Wo_Chien|Chien_Pao|Ting_Lu|Chi_Yu)$/;
 const displayName = (raw) => NAMES[raw] ?? (HYPHENATED.test(raw) ? raw.replace('_', '-') : raw.replaceAll('_', ' '));
-/** Ids as Cobblemon writes them: lower case, letters and digits only (bulbasaur, mrmime, nidoranf). */
+/** Ids in lower case, letters and digits only (bulbasaur, mrmime, nidoranf). */
 const speciesId = (raw) => raw.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const tracker = JSON.parse(await text('tracker.json'));

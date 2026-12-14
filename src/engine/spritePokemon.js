@@ -1,5 +1,5 @@
 // SpriteCollab Pokémon in the scene (assets/spriteCollab.js), with the species and view interface of
-// engine/pokemonModels.js, so partners and wild Pokémon use them as they do 3D models. Each is a lit card
+// engine/species.js, which partners and wild Pokémon use. Each is a lit card
 // (spriteCard.js) showing its sheets' frames: standing, walking, attacking, hurt and fainting, each in eight
 // facings. Cards always face the camera; where a Pokémon faces is which row of its sheet shows.
 import { Group } from 'three';
@@ -56,7 +56,7 @@ export function createSpriteSpecies(model) {
 }
 
 /**
- * One Pokémon. `scale` is world units per pixel, as for 3D models (MODEL_SCALE is one texel); `yaw` its first
+ * One Pokémon. `scale` is world units per pixel (MODEL_SCALE is one texel); `yaw` its first
  * heading. update(dt, { speed, heading, run, turn }) picks its sheet and frame.
  */
 export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, yaw = 0 } = {}) {

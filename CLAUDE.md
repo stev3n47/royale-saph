@@ -2,7 +2,7 @@
 
 Rules for every contributor and agent working in this repo. `AGENTS.md` and `CLAUDE.md` are identical copies: change both together, in the same commit.
 
-The project is a non-commercial Pokémon battle-royale fan remake in two looks: an HD-2D (2.5D) sprite look (the default), with pixel-art sprites and tiles in a lit 3D scene, and a smooth game-style 3D look. It is built with three.js and Vite and served from GitHub Pages at `/royale-saph/`.
+The project is a non-commercial Pokémon battle-royale fan remake in an HD-2D (2.5D) look: pixel-art sprites and tiles in a lit 3D scene. It is built with three.js and Vite and served from GitHub Pages at `/royale-saph/`. Earlier looks were retired; see "Retired looks" in the README.
 
 ## Contract
 
@@ -34,17 +34,12 @@ These rules apply after the initial wipe PR.
 - Use `Timer`, not `Clock`.
 - Use ESM imports from `'three'` and `'three/addons/...'`.
 
-## Pixel art (the HD-2D look)
+## Pixel art
 
 - Textures use `NearestFilter`, `generateMipmaps = false` and `SRGBColorSpace`.
 - Cutouts use `alphaTest: 0.5`.
 - `PPU = 32`: 1 world unit = 32 texels = 1 tile.
 - Sprite sheet rows index top to bottom: `offset.y = (rows - 1 - rowIndex) / rows`.
-
-## Smooth textures (the game-style look)
-
-- Textures use `LinearFilter`, mipmaps and `SRGBColorSpace`, through `smoothTexture()` in `src/assets/gameTextures.js`.
-- Pixel-art textures stay nearest-filtered in either look.
 
 ## Simulation
 

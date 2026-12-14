@@ -1,36 +1,12 @@
-import { Scene } from 'three';
+import { Group, Scene } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  COBBLEMON,
-  MAX_REQUESTS,
-  STARTER_MODELS,
-  TRAINER_MODELS,
-  bundleUrl,
-  choosePokemon,
-  cobblemonUrl,
-  limitConcurrency,
-  loadPartnerModels,
-  openCobblemon,
-} from '../../src/assets/cobblemon.js';
 import { STARTERS } from '../../src/assets/library.js';
+import { limitConcurrency, withTimeout } from '../../src/assets/remote.js';
+import { choosePokemon, loadPartnerModels } from '../../src/assets/roster.js';
 import { LOSE_SECONDS } from '../../src/engine/actorViews.js';
-import { parseAnimations } from '../../src/engine/bedrock/animation.js';
 import { FOLLOW_DISTANCE, PARTNER_MAX_PIXELS, createPartners } from '../../src/engine/partners.js';
-import { createSpeciesCache, scaleFor } from '../../src/engine/pokemonModels.js';
+import { createSpeciesCache, scaleFor } from '../../src/engine/species.js';
 import { createTrail } from '../../src/engine/trail.js';
-
-const GEO = {
-  format_version: '1.12.0',
-  'minecraft:geometry': [{ description: { texture_width: 16, texture_height: 16 }, bones: [{ name: 'body', pivot: [0, 0, 0], cubes: [{ origin: [-2, 0, -2], size: [4, 4, 4], uv: [0, 0] }] }] }],
-};
-const ANIMS = {
-  animations: {
-    'animation.mon.ground_idle': { loop: true, animation_length: 1, bones: { body: { position: [0, 'math.sin(q.anim_time*360)', 0] } } },
-    'animation.mon.ground_walk': { loop: true, animation_length: 1, bones: { body: { rotation: [10, 0, 0] } } },
-    'animation.mon.blink': { animation_length: 0.2, bones: { body: { scale: [1, 0.9, 1] } } },
-    'animation.mon.ride_ground_walk': { loop: true, bones: { body: { rotation: ['q.r.velocity_y', 0, 0] } } },
-  },
-};
 
 describe('trail', () => {
   it('finds the point a distance back along an L-shaped path', () => {
@@ -55,41 +31,31 @@ describe('trail', () => {
   });
 });
 
-const IMAGE = { width: 16, height: 16 };
-const offline = () => Promise.reject(new Error('HTTP 404'));
+/** A loaded model as openSpriteCollab().species() gives it, over fake images. */
+const sheet = (name, w, h, durations) => ({ name, file: name, frameWidth: w, frameHeight: h, durations, rows: 8, hitFrame: null, image: { width: w * durations.length, height: h * 8 } });
+const spriteModel = (id, height = 21) => ({
+  id,
+  dex: 1,
+  name: id,
+  credit: { sprite: 'CHUNSOFT', portrait: 'CHUNSOFT' },
+  sheets: { idle: sheet('Idle', 32, 40, [40, 2]), walk: sheet('Walk', 40, 40, [6, 6, 6, 6]), melee: null, ranged: null, hurt: null, faint: null },
+  body: { foot: 7, height },
+  skipped: [],
+});
 
-/** Fetchers for openCobblemon() that serve GEO and ANIMS for every species, and fail for paths matching `fail`. */
-function fakeLoad({ index = null, fail = /$^/ } = {}) {
-  const requested = [];
+/** A source as openSpritePokemon() gives it, serving every id but those matching `fail`. */
+function fakeSource({ fail = /$^/, delay = 0 } = {}) {
   return {
-    requested,
-    load: {
-      json: async (url) => {
-        requested.push(url);
-        if (url.endsWith('index.json')) return index ? index : offline();
-        if (fail.test(url)) throw new Error('HTTP 429');
-        return url.includes('.geo.json') ? GEO : ANIMS;
-      },
-      image: async (url) => {
-        requested.push(url);
-        if (fail.test(url)) throw new Error('HTTP 429');
-        return IMAGE;
-      },
+    roster: () => STARTERS.map(({ id }) => ({ id })),
+    species: async (id) => {
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      if (fail.test(id)) throw new Error('HTTP 429');
+      return spriteModel(id);
     },
   };
 }
 
-describe('Cobblemon models', () => {
-  it('has a model for every starter and every trainer body, read at a pinned commit', () => {
-    expect(Object.keys(STARTER_MODELS).sort()).toEqual(STARTERS.map((s) => s.id).sort());
-    expect(Object.keys(TRAINER_MODELS)).toEqual(['trainer', 'trainertall', 'trainershort', 'trainertiny', 'red']);
-    expect(COBBLEMON.commit).toMatch(/^[0-9a-f]{40}$/);
-    expect(cobblemonUrl('blockbench/pokemon/a b.png')).toBe(
-      `https://gitlab.com/api/v4/projects/31589656/repository/files/blockbench%2Fpokemon%2Fa%20b.png/raw?ref=${COBBLEMON.commit}`,
-    );
-    expect(bundleUrl('index.json')).toBe('/cobblemon/index.json');
-  });
-
+describe('Pokémon roster', () => {
   it('never has more than a few requests in flight', async () => {
     let running = 0;
     let most = 0;
@@ -99,74 +65,30 @@ describe('Cobblemon models', () => {
       await new Promise((resolve) => setTimeout(resolve, 2));
       running--;
       return n * 2;
-    }, MAX_REQUESTS);
+    }, 4);
     expect(await Promise.all([...Array(20).keys()].map(slow))).toEqual([...Array(20).keys()].map((n) => n * 2));
-    expect(most).toBe(MAX_REQUESTS);
+    expect(most).toBe(4);
   });
 
-  it('falls back to GitLab and the starters without a bundle', async () => {
-    const { load, requested } = fakeLoad();
-    const source = openCobblemon({ load });
-    expect(source.info.source).toBe('loading');
-    await source.ready;
-    expect(source.info).toEqual({ source: 'gitlab', pokemon: 4, trainers: 5 });
-    expect(source.roster().map((e) => e.id)).toEqual(Object.keys(STARTER_MODELS));
-    const model = await source.species('bulbasaur');
-    expect(requested).toContain(cobblemonUrl('blockbench/pokemon/gen1/0001_bulbasaur/bulbasaur_male.geo.json'));
-    // Without the bundle's index, what the species can do is worked out from its files.
-    expect(model.meta).toMatchObject({ mode: 'ground', idle: 'ground_idle', walk: 'ground_walk', blink: 'blink', height: 4 });
-    expect(model.hide).toEqual(['vines']);
-    expect(source.species('bulbasaur')).toBe(source.species('bulbasaur')); // one load per species
-    await expect(source.species('mew')).rejects.toThrow('no model for mew');
-  });
-
-  it('uses the bundle when it is for the pinned commit', async () => {
-    const entry = { id: 'mew', dex: 151, dir: 'blockbench/pokemon/gen1/0151_mew/', geo: 'mew.geo.json', animation: 'mew.animation.json', texture: 'mew.png', mode: 'air', height: 20, idle: 'air_idle' };
-    const index = { commit: COBBLEMON.commit, pokemon: [entry], trainers: [{ id: 'trainer', geo: 'converted/npcs/trainer.geo.json', animation: 'converted/npcs/trainer.animation.json' }] };
-    const { load, requested } = fakeLoad({ index });
-    const source = openCobblemon({ load });
-    await source.ready;
-    expect(source.info).toEqual({ source: 'bundle', pokemon: 1, trainers: 1 });
-    const model = await source.species('mew');
-    expect(requested).toContain(bundleUrl('blockbench/pokemon/gen1/0151_mew/mew.geo.json'));
-    expect(model.meta).toBe(entry); // the index already describes it
-    const trainer = await source.trainer('trainer');
-    expect(trainer.image).toBeNull(); // painted at run time
-    expect(requested).toContain(bundleUrl('converted/npcs/trainer.geo.json'));
-
-    const stale = fakeLoad({ index: { ...index, commit: '0'.repeat(40) } });
-    const other = openCobblemon({ load: stale.load });
-    await other.ready;
-    expect(other.info.source).toBe('gitlab');
+  it('gives up on a request that never answers', async () => {
+    await expect(withTimeout(new Promise(() => {}), 10)).rejects.toThrow('timed out after 10 ms');
+    expect(await withTimeout(Promise.resolve(3), 10)).toBe(3);
   });
 
   it('loads what it can, reports the rest and never rejects', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const source = openCobblemon({ load: fakeLoad({ fail: /squirtle/ }).load });
     const heard = [];
-    const { report, done } = loadPartnerModels(source, ['bulbasaur', 'charmander', 'squirtle', 'bulbasaur'], { onModel: (m) => heard.push(m.id) });
+    const { report, done } = loadPartnerModels(fakeSource({ fail: /squirtle/, delay: 1 }), ['bulbasaur', 'charmander', 'squirtle', 'bulbasaur'], {
+      onModel: (m) => heard.push(m.id),
+    });
     expect(report.status).toBe('loading');
     const { models } = await done;
     warn.mockRestore();
-    expect(report).toMatchObject({ status: 'partial', loaded: 2, failed: ['squirtle'] });
+    expect(report).toMatchObject({ status: 'partial', loaded: 2, failed: ['squirtle'], skipped: 0 });
     expect(heard.sort()).toEqual(['bulbasaur', 'charmander']);
-    expect([...models.bulbasaur.animations.keys()]).toEqual(['ground_idle', 'ground_walk', 'blink']); // riding left out
-    expect(report.skipped).toBe(0);
-    expect(models.charmander.layers[0].frames).toHaveLength(4);
-  });
-
-  it('times each request from when it starts, not while it waits its turn', async () => {
-    const { load } = fakeLoad();
-    const slowly = (fn) => async (url) => (await new Promise((resolve) => setTimeout(resolve, 15)), fn(url));
-    const source = openCobblemon({ load: { json: slowly(load.json), image: slowly(load.image) }, budgetMs: 40 });
-    // 4 species of 3+ files, 4 at a time at 15 ms each: the last start long after 40 ms, yet none times out.
-    const { report, done } = loadPartnerModels(source, Object.keys(STARTER_MODELS));
-    await done;
-    expect(report).toMatchObject({ status: 'ok', loaded: 4 });
-    const hung = openCobblemon({ load: { json: () => new Promise(() => {}), image: load.image }, budgetMs: 20 });
-    await hung.ready; // a bundle index that never comes is given up on
-    expect(hung.info.source).toBe('gitlab');
-    await expect(hung.species('pikachu')).rejects.toThrow('timed out');
+    expect(Object.keys(models).sort()).toEqual(['bulbasaur', 'charmander']);
+    const none = await loadPartnerModels(fakeSource({ fail: /./ }), ['pikachu']).done;
+    expect(none.report.status).toBe('failed');
   });
 
   it('chooses the same Pokémon for the same seed: the starter, partners and distinct wild ones', () => {
@@ -181,13 +103,40 @@ describe('Cobblemon models', () => {
     expect(choosePokemon(roster.slice(0, 2), { seed: 1, count: 1, wild: 5 }).wildChoices).toHaveLength(5);
     const empty = choosePokemon([], { seed: 1, count: 3, wild: 5 });
     expect(empty.wildChoices).toEqual([]);
-    expect(empty.partnerChoices.every((id) => id in STARTER_MODELS)).toBe(true);
+    expect(empty.partnerChoices.every((id) => STARTERS.some((s) => s.id === id))).toBe(true);
   });
 });
 
+/**
+ * A stand-in species that turns its root to the heading it is given, as a model with a front would, so the
+ * partners' path following can be read off the scene.
+ */
+const turningSpecies = (model) => ({
+  id: model.id,
+  height: model.body.height,
+  update() {},
+  dispose() {},
+  view({ yaw = 0 } = {}) {
+    const root = new Group();
+    root.rotation.y = yaw;
+    const noop = () => {};
+    return {
+      root,
+      height: 1,
+      cry: noop,
+      faint: noop,
+      attack: noop,
+      hurt: noop,
+      update: (dt, { heading } = {}) => {
+        if (heading !== undefined) root.rotation.y = heading;
+      },
+      dispose: noop,
+    };
+  },
+});
+
 describe('partners', () => {
-  const META = { mode: 'ground', idle: 'ground_idle', walk: 'ground_walk', blink: 'blink' };
-  const model = (id) => ({ id, meta: META, geo: GEO, animations: parseAnimations(ANIMS), image: IMAGE, layers: [], hide: [] });
+  const model = (id) => spriteModel(id, 4);
   const actor = (id, x, y) => ({ id, x, y, px: x, py: y, facing: 'down', alive: true });
 
   function setup({ sendOut = 0 } = {}) {
@@ -198,7 +147,7 @@ describe('partners', () => {
     const partners = createPartners(scene, {
       actors,
       choices: ['squirtle', 'pikachu'],
-      species: createSpeciesCache(),
+      species: createSpeciesCache({ build: turningSpecies }),
       onSendOut: (i) => (thrown.push(i), sendOut),
       onAppear: (x, y) => appeared.push([x, y]),
     });
@@ -257,9 +206,10 @@ describe('partners', () => {
   });
 
   it('draw big species smaller', () => {
-    const species = createSpeciesCache();
+    const species = createSpeciesCache(); // sprite species, by default
     const kind = species.add(model('squirtle'));
     expect(kind.height).toBe(4);
+    expect(kind.view().root.children[0].name).toBe('squirtle');
     expect(scaleFor(kind, PARTNER_MAX_PIXELS)).toBe(1 / 32);
     expect(scaleFor({ height: PARTNER_MAX_PIXELS * 2 }, PARTNER_MAX_PIXELS)).toBe(1 / 64);
   });

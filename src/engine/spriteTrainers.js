@@ -1,10 +1,10 @@
 // Gen 4 overworld trainers (assets/arenaAssets.js) as lit cards (spriteCard.js), with the trainer view interface
-// of engine/trainerModels.js and engine/gameTrainers.js: update(x, y, dt, { speed, rolling, facingYaw }),
+// that engine/actorViews.js drives: update(x, y, dt, { speed, rolling, facingYaw }),
 // sendOut(), lose(), win() and fallenFor. Their sheets have only standing and walking in eight facings, so the
 // rest is done here: a roll spins them through their facings, a send-out throws a Poké Ball, a loss spins them
 // round and down, a win hops.
 import { CanvasTexture, Group } from 'three';
-import { REQUEST_MS, limitConcurrency, withTimeout } from '../assets/cobblemon.js';
+import { REQUEST_MS, limitConcurrency, withTimeout } from '../assets/remote.js';
 import { configurePixelTexture } from '../assets/pixelTexture.js';
 import { GEN4_TRAINERS, TRAINER_ROLES, trainerDir } from '../assets/arenaAssets.js';
 import { createSheetLoader } from '../assets/spriteSheets.js';

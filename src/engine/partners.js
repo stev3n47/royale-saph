@@ -1,5 +1,5 @@
-// Partner Pokémon walking behind their trainers, as in HeartGold and SoulSilver: Cobblemon's 3D pixel-art
-// models, lit and shadowed like the rest of the scene. View only: the simulation knows nothing of them.
+// Partner Pokémon walking behind their trainers, as in HeartGold and SoulSilver: SpriteCollab's sprites as lit
+// cards (engine/spritePokemon.js), shadowed like the rest of the scene. View only: the simulation knows nothing of them.
 // Each follows its trainer's trail and faces where it walks. When its model arrives, its trainer throws a
 // Poké Ball and it comes out a moment later; when its trainer is beaten, it faints and leaves with them.
 // In battle it steps out in front of its trainer, toward the rival, turns to face them and lunges with each
@@ -7,12 +7,12 @@
 import { Group } from 'three';
 import { facingVector } from '../gameplay/player.js';
 import { LOSE_SECONDS } from './actorViews.js';
-import { createSpeciesCache, scaleFor } from './pokemonModels.js';
+import { createSpeciesCache, scaleFor } from './species.js';
 import { createTrail } from './trail.js';
 
 /** How far behind its trainer a partner walks, along the trainer's path. */
 export const FOLLOW_DISTANCE = 0.95;
-/** Partners taller than this many model pixels are drawn smaller, so they don't hide their trainers. */
+/** Partners taller than this many pixels are drawn smaller, so they don't hide their trainers. */
 export const PARTNER_MAX_PIXELS = 36;
 const RUN_SPEED = 6; // units per second; faster than walking, as when the trainer rolls
 /** Seconds a partner stays out in front after its trainer's last move. */
@@ -67,7 +67,7 @@ export function createPartners(scene, { actors, choices, species = createSpecies
     group,
     report,
     species,
-    /** Adds the species in `model` (from openCobblemon().species()); its partners come out. */
+    /** Adds the species in `model` (from openSpritePokemon().species()); its partners come out. */
     add(model) {
       if (!species.add(model)) return;
       choices.forEach((id, i) => {

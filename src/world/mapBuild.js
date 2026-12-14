@@ -1,7 +1,8 @@
 // Builds three.js meshes for a generated map in the HD-2D look: pixel-art textures in a lit 3D scene. The
 // ground is one mesh over the island (terrain.js) whose grass, dirt and sand meet along edges that step in
 // whole texels; the coast falls to the sea as sandy beaches and rock faces; the sea is shaded in texels too
-// (water.js); houses (houses.js) and instanced crossed quads for trees and tall grass stand on it. Roughly ten
+// (water.js); HGSS's buildings (hgssHouses.js) or houses made in code (houses.js), and instanced cards for trees
+// and tall grass stand on it. Roughly ten
 // draw calls for the whole island, plus a few for each house you can enter: it is drawn on its own, so it can
 // fade away over its room (interiors.js) as the player walks in.
 import {
@@ -21,12 +22,10 @@ import { configurePixelTexture } from '../assets/pixelTexture.js';
 import { CARD_STRETCH } from '../engine/spriteCard.js';
 import { PPU } from '../engine/spriteAnim.js';
 import { WALL_HEIGHT, WATER_LEVEL } from './dimensions.js';
-import { buildGameWorld } from './gameWorld.js';
 import { GeometryBuilder } from './geometryBuilder.js';
 import { buildHgssHouses } from './hgssHouses.js';
 import { buildHouses } from './houses.js';
 import { buildRooms } from './interiors.js';
-import { buildProps } from './props.js';
 import { addSeeThrough, seeThroughFocus } from './seeThrough.js';
 import { addWind, windDepthMaterial } from './wind.js';
 import { NOISE_GLSL } from './shaderNoise.js';
@@ -143,25 +142,9 @@ diffuseColor *= shore;
   return material;
 }
 
-/** Two quads crossed at +/-45 degrees, so both face the fixed camera. */
-function crossedQuads(width, height) {
-  const builder = new GeometryBuilder();
-  const n = new Vector3(0, 0.85, 0.53).normalize().toArray();
-  for (const angle of [Math.PI / 4, -Math.PI / 4]) {
-    const dx = (Math.cos(angle) * width) / 2;
-    const dz = (-Math.sin(angle) * width) / 2;
-    builder.quad(
-      [[-dx, height, -dz], [-dx, 0, -dz], [dx, 0, dz], [dx, height, dz]],
-      [[0, 1], [0, 0], [1, 0], [1, 1]],
-      n,
-    );
-  }
-  return builder.build();
-}
-
 /**
- * One upright quad facing the camera, taller by CARD_STRETCH so the 45-degree camera sees its texels square: the
- * sprite look's trees and grass, drawn as the sprites they are.
+ * One upright quad facing the camera, taller by CARD_STRETCH so the 45-degree camera sees its texels square: trees
+ * and grass, drawn as the sprites they are.
  */
 function cardQuad(width, height) {
   const builder = new GeometryBuilder();
@@ -178,11 +161,11 @@ function decalQuad(width, depth) {
 }
 
 /**
- * Crossed quads of a cut-out at each position, or camera-facing cards with `cards`. `wind` ({ time, strength,
- * key }) makes them sway, their tops stepping a whole texel at a time. Cards don't turn.
+ * A camera-facing card of a cut-out at each position. `wind` ({ time, strength, key }) makes them sway, their tops
+ * stepping a whole texel at a time.
  */
-function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08, wind = null, focus = null, cards = false }) {
-  const geometry = (cards ? cardQuad : crossedQuads)(entry.width / PPU, entry.height / PPU);
+function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08, wind = null, focus = null }) {
+  const geometry = cardQuad(entry.width / PPU, entry.height / PPU);
   const material = new MeshLambertMaterial({ map: entry.texture, alphaTest: 0.5, transparent: false });
   material.shadowSide = DoubleSide;
   const mesh = new InstancedMesh(geometry, material, Math.max(1, positions.length));
@@ -200,11 +183,9 @@ function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08, w
   const q = new Quaternion();
   const s = new Vector3();
   const p = new Vector3();
-  const up = new Vector3(0, 1, 0);
   positions.forEach(([x, y], i) => {
     const [sx, sy] = scale(rng);
     p.set(x + rng.range(-jitter, jitter), 0, y + rng.range(-jitter, jitter));
-    q.setFromAxisAngle(up, cards ? 0 : rng.range(-0.15, 0.15));
     s.set(sx, sy, sx);
     mesh.setMatrixAt(i, m.compose(p, q, s));
   });
@@ -215,7 +196,7 @@ function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08, w
   return mesh;
 }
 
-/** Share of open grass tiles that get a patch of flowers or a tuft, in the sprite look. */
+/** Share of open grass tiles that get a patch of flowers or a tuft. */
 const DECOR_SHARE = 0.05;
 
 /**
@@ -266,7 +247,6 @@ function decorMesh(map, decor, rng) {
  * and the camera; openness(id) says how far that room's house has faded away, 0 to 1.
  */
 export function buildWorld(scene, map, library) {
-  if (library.style === 'game') return buildGameWorld(scene, map, library);
   const rng = createRng(map.seed).fork('mapBuild');
   const env = library.env;
   const group = new Group();
@@ -297,14 +277,14 @@ export function buildWorld(scene, map, library) {
   add(new Mesh(buildShore(map, ground), pixelShoreMaterial({ ...env, sand: sandEntry }, textures))).name = 'shore';
   const field = shoreField(map);
   owned.push(field);
-  const sea = createWater(map, field, { pixel: true });
+  const sea = createWater(map, field);
   group.add(sea.mesh);
 
   // Walls take v from 0 at the ground to 1 at the eaves and u in world units; roofs both in world units.
   const wallTexture = own(env.wall, 1 / span(env.wall), (WALL_HEIGHT * PPU) / (env.wall.height ?? PPU));
   const redTexture = own(env.roof_red, 1 / span(env.roof_red), 1 / span(env.roof_red));
   const blueTexture = own(env.roof_blue, 1 / span(env.roof_blue), 1 / span(env.roof_blue));
-  // The sprite look's HGSS buildings where they loaded; else houses made here.
+  // HGSS's buildings where they loaded; else houses made here.
   const hgss = library.hgssHouses ? buildHgssHouses(map, library.hgssHouses.geometries) : null;
   // The houses you cannot enter in four meshes; each you can in meshes of its own, a shell over its room.
   const meshesOf = (houses) => {
@@ -349,34 +329,20 @@ export function buildWorld(scene, map, library) {
   const time = { value: 0 };
   const focus = seeThroughFocus();
   const treeSpots = map.trees.map((t) => [t.x + 0.5, t.y + 0.5]);
-  const props = library.props?.geometries ?? {};
-  // The sprite look draws trees and grass as the sprites they are: cards facing the camera, at their own size.
-  const cards = library.style === 'sprites';
-  if (Object.keys(props).length) {
-    group.add(buildProps(treeSpots, props, rng.fork('props'), { time, focus }));
-  } else if (cards) {
-    const wind = { time, strength: 0.008, key: 'tree-card' };
-    // Back rows first, so a forest's cards stack like the sprites they are.
-    treeSpots.sort((a, b) => a[1] - b[1]);
-    group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => { const k = r.range(1.2, 1.4); return [k, k]; }, castShadow: true, jitter: 0.12, wind, focus, cards }));
-  } else {
-    const wind = { time, strength: 0.012, key: 'tree-cutout' };
-    group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => [r.range(0.9, 1.15), r.range(0.9, 1.15)], castShadow: true, wind, focus }));
-  }
+  // Trees and grass are drawn as the sprites they are: cards facing the camera, at their own size.
+  // Back rows first, so a forest's cards stack like the sprites they are.
+  treeSpots.sort((a, b) => a[1] - b[1]);
+  const treeWind = { time, strength: 0.008, key: 'tree-card' };
+  group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => { const k = r.range(1.2, 1.4); return [k, k]; }, castShadow: true, jitter: 0.12, wind: treeWind, focus }));
   const grassSpots = [];
   for (let i = 0; i < map.tiles.length; i++) {
     if (map.tiles[i] === TILE.TALL_GRASS) grassSpots.push([(i % map.size) + 0.5, Math.floor(i / map.size) + 0.5]);
   }
-  if (cards) {
-    // A row of tufts per tile, half a tile apart, so the field reads as HGSS's tall grass.
-    const rows = grassSpots.flatMap(([x, y]) => [[x, y - 0.25], [x, y + 0.25]]);
-    const grassWind = { time, strength: 0.05, key: 'tall-grass-card' };
-    group.add(cutoutMesh(env.tall_grass, rows, rng, { scale: (r) => [r.range(1.0, 1.1), r.range(0.8, 1.0)], castShadow: false, jitter: 0.04, wind: grassWind, cards }));
-    if (library.decor) group.add(decorMesh(map, library.decor, rng.fork('decor')));
-  } else {
-    const grassWind = { time, strength: 0.09, key: 'tall-grass-cutout' };
-    group.add(cutoutMesh(env.tall_grass, grassSpots, rng, { scale: (r) => [r.range(0.95, 1.25), r.range(0.45, 0.7)], castShadow: false, jitter: 0.22, wind: grassWind }));
-  }
+  // A row of tufts per tile, half a tile apart, so the field reads as HGSS's tall grass.
+  const rows = grassSpots.flatMap(([x, y]) => [[x, y - 0.25], [x, y + 0.25]]);
+  const grassWind = { time, strength: 0.05, key: 'tall-grass-card' };
+  group.add(cutoutMesh(env.tall_grass, rows, rng, { scale: (r) => [r.range(1.0, 1.1), r.range(0.8, 1.0)], castShadow: false, jitter: 0.04, wind: grassWind }));
+  if (library.decor) group.add(decorMesh(map, library.decor, rng.fork('decor')));
 
   scene.add(group);
   let last = 0;
@@ -396,8 +362,7 @@ export function buildWorld(scene, map, library) {
     dispose() {
       scene.remove(group);
       group.traverse((object) => {
-        // Prop geometry belongs to the library and is reused by the next match.
-        if (!object.userData.sharedGeometry) object.geometry?.dispose();
+        object.geometry?.dispose();
         if (object.isInstancedMesh) object.dispose(); // frees the per-instance buffers
         if (!object.userData.sharedMaterial) object.material?.dispose();
         object.customDepthMaterial?.dispose();
