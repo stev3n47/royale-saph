@@ -113,7 +113,7 @@ describe('moves', () => {
       expect(MOVES[type].damage * MOVES[type].shots).toBeGreaterThanOrEqual(9);
       expect(MOVES[type].range).toBeLessThanOrEqual(MAX_RANGE);
     }
-    expect(fire).toEqual({ dex: 4, types: ['fire'], move: 'fire' });
+    expect(fire).toEqual({ dex: 4, types: ['fire'], move: 'fire', specialMove: 'special:fire' });
     expect(MOVES[grass.move].name).toBe('Razor Leaf');
     expect(MOVES[electric.move].name).toBe('Thunder Shock');
     expect(moveFor(['unknown'])).toBe('normal');

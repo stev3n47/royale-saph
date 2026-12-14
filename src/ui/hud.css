@@ -1164,7 +1164,7 @@
 }
 
 .hud-cutin.show .hud-cutin-band {
-  animation: hud-cutin-band 1.25s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: hud-cutin-band var(--cutin, 1.25s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
 /* SpriteCollab's portraits are 40 x 40 pixels: here at four times that, pixel for pixel. */
@@ -1180,7 +1180,7 @@
 }
 
 .hud-cutin.show .hud-cutin-portrait {
-  animation: hud-cutin-face 1.25s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: hud-cutin-face var(--cutin, 1.25s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
 .hud-cutin-portrait.missing {
@@ -1255,6 +1255,147 @@
   .hud-mega,
   .mega-button,
   .hud-evo-bar[data-mega='ready'] i {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- specials */
+
+/* Beside the move card: your partner's special and its meter, glowing in its type's colour once full. */
+.hud-special {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0.2rem;
+  padding: 0.3rem 0.7rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--line);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  white-space: nowrap;
+}
+
+.hud-special[hidden] {
+  display: none;
+}
+
+.hud-special-tag {
+  justify-self: start;
+  padding: 0 0.3rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  background: var(--type, #a8a77a);
+  border-radius: 4px;
+}
+
+.hud-special-name {
+  justify-self: end;
+  font-size: 0.9rem;
+}
+
+.hud-special-bar {
+  position: relative;
+  height: 0.5rem;
+  overflow: hidden;
+  background: #4a4458;
+  border: 2px solid #3b3550;
+  border-radius: 999px;
+}
+
+.hud-special-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--type, #a8a77a);
+  border-radius: inherit;
+  transition: width 0.25s ease-out;
+}
+
+.hud-special .hud-move-keys {
+  grid-row: 2;
+}
+
+.hud-special.ready {
+  box-shadow: 0 4px 0 var(--ink), 0 0 0 3px var(--type, #a8a77a), 0 0 18px var(--type, #a8a77a);
+  animation: hud-mega-pulse 0.9s ease-in-out infinite;
+}
+
+.hud-special.ready .hud-special-bar i {
+  background: linear-gradient(90deg, var(--type, #a8a77a), #ffffff, var(--type, #a8a77a));
+  background-size: 200% 100%;
+  animation: hud-mega-shimmer 1s steps(10) infinite;
+}
+
+/* The touch special button: left of the move button, filling up in its type's colour. */
+.special-button {
+  position: absolute;
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 7rem);
+  bottom: 6.6rem;
+  display: grid;
+  place-items: center;
+  width: 4.6rem;
+  height: 4.6rem;
+  padding: 0.3rem;
+  overflow: hidden;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #ffffff;
+  text-shadow: 0 2px 0 var(--ink);
+  background: #4a4458;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.special-name {
+  position: relative;
+  z-index: 1;
+}
+
+.special-charge {
+  position: absolute;
+  inset: 0;
+  background: var(--type, #a8a77a);
+  transform: scaleY(var(--charge, 0));
+  transform-origin: bottom;
+}
+
+.special-button.ready {
+  box-shadow: 0 4px 0 var(--ink), 0 0 16px var(--type, #a8a77a);
+  animation: hud-mega-pulse 0.9s ease-in-out infinite;
+}
+
+.special-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* The Mega button moves up while the special button is there. */
+.touch-controls .mega-button {
+  bottom: 11.6rem;
+}
+
+.hud-number.special {
+  color: #ffffff;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-special.ready,
+  .hud-special.ready .hud-special-bar i,
+  .special-button.ready {
     animation: none;
   }
 }

@@ -15,6 +15,23 @@ import * as collectBurst from 'pixelfx/fx/pickups/collect-burst';
 import * as lootBeam from 'pixelfx/fx/pickups/loot-beam';
 import * as poof from 'pixelfx/fx/spawn/poof';
 import * as splash from 'pixelfx/fx/water/splash';
+// Specials (gameplay/moves.js SPECIALS: `fx`).
+import * as implosion from 'pixelfx/fx/explosions/implosion';
+import * as uppercut from 'pixelfx/fx/melee/uppercut';
+import * as doubleSlash from 'pixelfx/fx/melee/double-slash';
+import * as featherBurst from 'pixelfx/fx/holy/feather-burst';
+import * as acidSplash from 'pixelfx/fx/nature/acid-splash';
+import * as quake from 'pixelfx/fx/nature/quake';
+import * as earthSpike from 'pixelfx/fx/nature/earth-spike';
+import * as thorns from 'pixelfx/fx/nature/thorns';
+import * as shadowTendrils from 'pixelfx/fx/shadow/shadow-tendrils';
+import * as darkExplosion from 'pixelfx/fx/shadow/dark-explosion';
+import * as fireRing from 'pixelfx/fx/fire/fire-ring';
+import * as meteor from 'pixelfx/fx/fire/meteor';
+import * as waveCrash from 'pixelfx/fx/water/wave-crash';
+import * as lightningStrike from 'pixelfx/fx/lightning/lightning-strike';
+import * as starFall from 'pixelfx/fx/arcane/star-fall';
+import * as frostNova from 'pixelfx/fx/ice/frost-nova';
 
 // Pale grey-white so the puff reads on both the sandy paths and the grass.
 const DUST = ['#6b6670', '#9a96a0', '#c4c1c8', '#e6e4ea', '#ffffff'];
@@ -50,6 +67,24 @@ export const PIXEL_EFFECTS = {
   heal: { mod: healingBloom, options: { seed: 1 }, fps: 15 },
   spore: { mod: sporeBurst, options: { seed: 1 }, fps: 12 },
   lootBeam: { mod: lootBeam, options: { seed: 1 } },
+  // Specials: played with each at its trainer, or where a rain comes down. Big and long, so baked at low rates, and
+  // only once a special near the player is ready (match.js).
+  implosion: { mod: implosion, options: { seed: 3 }, fps: 20 },
+  uppercut: { mod: uppercut, options: { seed: 3 } },
+  doubleSlash: { mod: doubleSlash, options: { seed: 3 } },
+  featherBurst: { mod: featherBurst, options: { seed: 3 }, fps: 15 },
+  acidSplash: { mod: acidSplash, options: { seed: 3 }, fps: 15 },
+  quake: { mod: quake, options: { seed: 3 }, fps: 15, drop: SOOT },
+  earthSpike: { mod: earthSpike, options: { seed: 3 }, fps: 12, drop: SOOT },
+  thorns: { mod: thorns, options: { seed: 3 }, fps: 15 },
+  shadowTendrils: { mod: shadowTendrils, options: { seed: 3 }, fps: 15 },
+  darkExplosion: { mod: darkExplosion, options: { seed: 3 }, fps: 12 },
+  fireRing: { mod: fireRing, options: { seed: 3 }, fps: 12 },
+  meteor: { mod: meteor, options: { seed: 3 }, fps: 10, drop: SOOT },
+  waveCrash: { mod: waveCrash, options: { seed: 3 }, fps: 15 },
+  lightningStrike: { mod: lightningStrike, options: { seed: 3 }, fps: 12 },
+  starFall: { mod: starFall, options: { seed: 3 }, fps: 15 },
+  frostNova: { mod: frostNova, options: { seed: 3 }, fps: 12 },
 };
 
 /** Baked when a match starts, so the first roll, pickup, cut or evolution doesn't stall a frame. */

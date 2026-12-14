@@ -2,12 +2,12 @@
 // storm's circles on it; health, your partner's move, the bag and toasts; damage numbers over whoever you
 // hit or who hits you; a purple edge to the screen while you stand in the storm and a red flash when you're
 // hit; your partner's EXP toward its next evolution, and a banner when it evolves; its Mega Evolution charging,
-// the MEGA prompt once it is ready and a cut-in when you use it; the result screen at the end; the pause menu and
-// the ?debug=1 overlay.
+// the MEGA prompt once it is ready and a cut-in when you use it; its special charging, and a cut-in when you use
+// that; the result screen at the end; the pause menu and the ?debug=1 overlay.
 import './hud.css';
 import { EVOLVE_SECONDS, MAX_STAGE, MEGA_EXP, MEGA_SECONDS, expToEvolve } from '../gameplay/evolution.js';
 import { ITEMS, ITEM_IDS, POTIONS } from '../gameplay/items.js';
-import { MOVES } from '../gameplay/moves.js';
+import { MOVES, MOVE_INFO } from '../gameplay/moves.js';
 import { inStorm, safeCircle } from '../gameplay/storm.js';
 import { TYPE_COLOURS } from '../gameplay/types.js';
 import { TILE } from '../world/tiles.js';
@@ -47,8 +47,9 @@ const NUMBER_STACK = 26;
 const HIT_FLASH = 0.28;
 /** Seconds the evolution banner stays after the new form shows, to read who it became. */
 const BANNER_AFTER = 1.8;
-/** Seconds a cut-in (your Mega Evolution) sweeps across the screen. */
+/** Seconds a cut-in sweeps across the screen: your Mega Evolution's, and your special's. */
 export const CUTIN_SECONDS = 1.25;
+export const SPECIAL_CUTIN_SECONDS = 0.95;
 const DISCLAIMER = 'Unofficial fan game — not affiliated with Nintendo, Game Freak or The Pokémon Company';
 
 function renderBaseMinimap(map) {
@@ -103,6 +104,7 @@ export function noticeText(n) {
   if (n.kind === 'storm' && n.stage === 'closed') return 'The storm covers the island!';
   if (n.kind === 'eliminated' && n.byYou) return `You knocked out ${n.name}!`;
   if (n.kind === 'megaReady') return 'Mega Evolution is ready!';
+  if (n.kind === 'specialReady') return `${n.moveName ?? 'Your special'} is ready!`;
   return '';
 }
 
@@ -175,8 +177,9 @@ export function healthLevel(hp, max = 100) {
  * @param {object} options
  * @param {HTMLElement | null} [options.attackButton] - the touch move button (input.js), labelled with your move
  * @param {HTMLElement | null} [options.megaButton] - the touch Mega button (input.js), shown while Mega is ready
+ * @param {HTMLElement | null} [options.specialButton] - the touch special button (input.js), filled as it charges
  */
-export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, onPause, onResume, onQuit, onPlayAgain }) {
+export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, specialButton = null, onPause, onResume, onQuit, onPlayAgain }) {
   const el = document.createElement('div');
   el.className = 'hud';
   el.hidden = true;
@@ -224,6 +227,12 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
           <span class="hud-move-name"></span>
           <span class="hud-move-keys"><kbd>J</kbd> or click</span>
           <i class="hud-move-cooldown" aria-hidden="true"></i>
+        </div>
+        <div class="hud-special" data-testid="special" ${mobile ? 'hidden' : ''}>
+          <span class="hud-special-tag">SPECIAL</span>
+          <span class="hud-special-name"></span>
+          <span class="hud-special-bar"><i></i></span>
+          <span class="hud-move-keys"><kbd>K</kbd> or right-click</span>
         </div>
         <div class="hud-mega" data-testid="mega-prompt" hidden><kbd>R</kbd> MEGA EVOLVE</div>
       </div>
@@ -288,6 +297,10 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   const cutinPortrait = $('.hud-cutin-portrait');
   const cutinKicker = $('.hud-cutin-kicker');
   const cutinTitle = $('.hud-cutin-title');
+  const specialEl = $('.hud-special');
+  const specialName = $('.hud-special-name');
+  const specialFill = $('.hud-special-bar i');
+  const specialButtonName = specialButton?.querySelector('.special-name');
   const evoFill = $('.hud-evo-bar i');
   const evoPips = [...el.querySelectorAll('.hud-evo-pips b')];
   const banner = $('.hud-evolve');
@@ -333,6 +346,9 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   let evolving = null;
   /** Seconds left of the cut-in, while it shows. */
   let cutinTime = 0;
+  let lastSpecial = '';
+  /** Your partner as the HUD last heard of it: { name, portraitUrl, credit }, or null. */
+  let partnerInfo = null;
   /** What the HUD knows of a species by id: { name, portraitUrl, credit }, or null. */
   let about = () => null;
   const numbers = []; // { el, x, y, time, live }
@@ -500,6 +516,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
 
   /** Your partner's face on the move card and who drew it on the pause screen: { name, portraitUrl, credit }. */
   function setPartner(partner) {
+    partnerInfo = partner ?? null;
     movePortrait.hidden = !partner?.portraitUrl;
     if (partner?.portraitUrl) {
       movePortrait.crossOrigin = 'anonymous';
@@ -532,19 +549,46 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     if (megaButton) megaButton.hidden = !ready;
   }
 
-  /** A cut-in sweeps across the screen: `portraitUrl`'s face, with a kicker and a title, in `kind`'s colours. */
-  function cutIn({ portraitUrl = '', kicker = '', title = '', kind = 'mega', colour = '' }) {
+  /**
+   * A cut-in sweeps across the screen for `seconds`: `portraitUrl`'s face, with a kicker and a title, in `kind`'s
+   * colours ('mega', or 'special' in the type colour `colour`).
+   */
+  function cutIn({ portraitUrl = '', kicker = '', title = '', kind = 'mega', colour = '', seconds = CUTIN_SECONDS }) {
     cutinPortrait.src = portraitUrl;
     cutinPortrait.hidden = !portraitUrl;
     cutinKicker.textContent = kicker;
     cutinTitle.textContent = title;
     cutin.dataset.kind = kind;
     cutin.style.setProperty('--type', colour || null);
+    cutin.style.setProperty('--cutin', `${seconds}s`);
     cutin.hidden = false;
     cutin.classList.remove('show');
     void cutin.offsetWidth;
     cutin.classList.add('show');
-    cutinTime = CUTIN_SECONDS;
+    cutinTime = seconds;
+  }
+
+  /** Your partner's special: its name, type and how full its meter is, in the dock or on the touch button. */
+  function drawSpecial(player) {
+    const move = MOVE_INFO[player?.specialMove];
+    if (!move) return;
+    const fill = Math.round(Math.min(1, player.charge ?? 0) * 40) / 40;
+    const ready = fill >= 1 && player.alive;
+    const key = `${player.specialMove}|${fill}|${ready}`;
+    if (key === lastSpecial) return;
+    lastSpecial = key;
+    const colour = TYPE_COLOURS[move.type];
+    specialName.textContent = move.name;
+    specialEl.style.setProperty('--type', colour);
+    specialFill.style.width = `${fill * 100}%`;
+    specialEl.classList.toggle('ready', ready);
+    if (specialButton) {
+      specialButtonName.textContent = move.name;
+      specialButton.style.setProperty('--type', colour);
+      specialButton.style.setProperty('--charge', String(fill));
+      specialButton.classList.toggle('ready', ready);
+      specialButton.setAttribute('aria-label', `Use ${move.name}`);
+    }
   }
 
   /** Your partner evolves: the banner comes in, and turns to its new form once that shows. */
@@ -716,6 +760,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       banner.hidden = true;
       cutinTime = 0;
       cutin.hidden = true;
+      lastSpecial = '';
       megaPrompt.hidden = true;
       if (megaButton) megaButton.hidden = true;
       for (const n of numbers) {
@@ -758,6 +803,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       drawHealth(p, dt);
       drawEvo(p);
       drawMove(p);
+      drawSpecial(p);
       drawStormTimer(state.storm);
       vignette.classList.toggle('on', Boolean(p?.alive && inStorm(state.storm, p.x, p.y)));
       let text = '';
@@ -778,6 +824,18 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
           if (n.you) showEvolution(n);
           else if (n.kind === 'mega') addNumber('Mega Evolved!', n.x, n.y, 'mega', heal);
           else addNumber(n.to ? 'Evolved!' : 'Powered up!', n.x, n.y, 'evolve', heal);
+        } else if (n.kind === 'special') {
+          // Yours sweeps a cut-in across the screen; a rival's nearby, its name over them.
+          if (n.you) {
+            cutIn({
+              portraitUrl: partnerInfo?.portraitUrl ?? '',
+              kicker: (partnerInfo?.name ?? 'Your partner').toUpperCase(),
+              title: `${n.moveName}!`,
+              kind: 'special',
+              colour: TYPE_COLOURS[n.moveType] ?? '',
+              seconds: SPECIAL_CUTIN_SECONDS,
+            });
+          } else addNumber(`${n.moveName}!`, n.x, n.y, 'special');
         }
       }
       ageBanner(dt);
@@ -808,7 +866,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         debugEl.textContent = [
           `FPS ${state.fps}  calls ${state.drawCalls}`,
           `seed ${state.seed}  tier ${state.tier}`,
-          `tick ${state.tick}  hp ${Math.ceil(p?.hp ?? 0)}  kos ${p?.kos ?? 0}  move ${p?.move ?? '-'}  evo ${p?.stage ?? 0}:${Math.floor(p?.exp ?? 0)}${p?.mega ? ` ${p.mega}` : p?.megaReady ? ' mega ready' : ''}`,
+          `tick ${state.tick}  hp ${Math.ceil(p?.hp ?? 0)}  kos ${p?.kos ?? 0}  move ${p?.move ?? '-'}  special ${Math.floor((p?.charge ?? 0) * 100)}%  evo ${p?.stage ?? 0}:${Math.floor(p?.exp ?? 0)}${p?.mega ? ` ${p.mega}` : p?.megaReady ? ' mega ready' : ''}`,
           s?.enabled ? `storm ${s.phase} ${s.stage} ${s.timeLeft.toFixed(1)} s  r ${s.radius.toFixed(1)}` : 'storm off',
           `assets ${r?.manifest ?? '-'}  loaded ${r?.loaded ?? 0}  fallbacks ${r?.fallbacks.length ?? 0}`,
         ].join('\n');

@@ -17,7 +17,7 @@ import { createVfx } from './engine/vfx/vfx.js';
 import { WILD_COUNT, createWildPokemon } from './engine/wildPokemon.js';
 import { createBots, updateBots } from './gameplay/ai.js';
 import { evolutionsOf } from './gameplay/evolutions.js';
-import { partnerFor } from './gameplay/moves.js';
+import { MOVE_INFO, partnerFor } from './gameplay/moves.js';
 import { applyPlayerInput } from './gameplay/player.js';
 import { ACTOR_COUNT, createSim, drainEvents } from './gameplay/sim.js';
 import { generateMap } from './world/mapGen.js';
@@ -28,8 +28,10 @@ import { createStormView } from './world/stormView.js';
 const SEND_OUT_SECONDS = 1;
 /** Seconds the evolution effect (vfx/catalog.js: pixelfx's mana burst) gathers before it flashes. */
 const EVOLVE_FLASH_LEAD = 0.22;
-/** Rivals' evolutions within this many units of the player are told of over them. */
+/** Rivals' evolutions and specials within this many units of the player are told of over them. */
 const EVOLVE_NOTICE_RANGE = 14;
+/** Specials that come ready within this many units of the player have their effect baked then. */
+const SPECIAL_FX_RANGE = 20;
 
 /** National Dex numbers by species id, from a source's roster; the starters when there is none. */
 export function dexBySpecies(roster) {
@@ -46,7 +48,7 @@ export function dexBySpecies(roster) {
  * @param {number} options.playerTrainerIndex
  * @param {'high'|'med'|'low'} options.tier
  * @param {boolean} [options.storm] - false leaves the island safe for good (?storm=off)
- * @param {{ read(): { mx: number, my: number, roll: boolean, heal: boolean, attack: boolean, aim: { x: number, y: number } | null } }} options.input
+ * @param {{ read(): { mx: number, my: number, roll: boolean, heal: boolean, mega: boolean, special: boolean, attack: boolean, aim: { x: number, y: number } | null } }} options.input
  * @param {{ width: number, height: number, pixelRatio: number }} options.viewport
  * @param {string} [options.starterId] - the player's partner; bots get theirs from the seed
  * @param {object} [options.pokemon] - where partner and wild Pokémon come from: openSpritePokemon()
@@ -152,8 +154,10 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
    * shot, { kind: 'blocked', x, y } when a strike cuts down yours, { kind: 'clash', x, y } when your strike
    * meets another, and { kind: 'evolve', id, you, name, from, to, fromName, toName, stage, heal, x, y } when your
    * partner or a rival's nearby evolves (`to` and `toName` null for a power-up; from and to are species ids),
-   * { kind: 'megaReady', form, from, toName } when your partner can Mega Evolve, and { kind: 'mega', id, you, name,
-   * from, to, fromName, toName, form, heal, x, y } when your partner or a rival's nearby Mega Evolves.
+   * { kind: 'megaReady', form, from, toName } when your partner can Mega Evolve, { kind: 'mega', id, you, name,
+   * from, to, fromName, toName, form, heal, x, y } when your partner or a rival's nearby Mega Evolves,
+   * { kind: 'specialReady', move, moveName } when your special meter fills, and { kind: 'special', id, you, name,
+   * move, moveName, moveType, x, y } when you or a rival nearby uses a special.
    */
   let notices = [];
   /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName }. */
@@ -208,6 +212,11 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         x: e.x,
         y: e.y,
       });
+    } else if (e.type === 'specialReady' && you) {
+      notices.push({ kind: 'specialReady', move: e.move, moveName: MOVE_INFO[e.move]?.name ?? null });
+    } else if (e.type === 'special' && (you || Math.hypot(e.x - player.x, e.y - player.y) <= EVOLVE_NOTICE_RANGE)) {
+      const move = MOVE_INFO[e.move];
+      notices.push({ kind: 'special', id: e.id, you, name: nameOf(e.id), move: e.move, moveName: move?.name ?? '', moveType: move?.type ?? 'normal', x: e.x, y: e.y });
     } else if (e.type === 'eliminated') {
       const by = e.by >= 0 ? { by: e.by, byName: nameOf(e.by), byYou: e.by === player.id } : { by: -1, byName: null, byYou: false };
       notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you, cause: e.cause, ...by });
@@ -242,12 +251,16 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
   const loop = createFixedLoop({
     update(dt) {
       const read = input.read();
-      const aim = read.attack && read.aim ? aimAt(read.aim) : null;
+      const aim = (read.attack || read.special) && read.aim ? aimAt(read.aim) : null;
       applyPlayerInput(sim.player, { ...read, aimX: aim?.x ?? 0, aimY: aim?.y ?? 0 });
       updateBots(sim, bots, dt);
       sim.step(dt);
     },
   });
+
+  // Your own special's effect, baked now, so its first use doesn't stall a frame.
+  const ownFx = MOVE_INFO[sim.player.specialMove]?.fx;
+  if (ownFx) vfx.prepare(ownFx);
 
   cam.snapTo(sim.player.x, sim.player.y);
   lighting.follow(sim.player.x, sim.player.y);
@@ -306,6 +319,11 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
           if (e.type === 'evolve') evolve(e);
           else if (e.type === 'mega') megaEvolve(e);
           else if (e.type === 'megaReady') fetchSpecies([megaOf(e.dex, e.form).id].filter(Boolean));
+          // A special ready near the player: its effect is baked now, so using it doesn't stall a frame.
+          else if (e.type === 'specialReady' && Math.hypot(e.x - sim.player.x, e.y - sim.player.y) <= SPECIAL_FX_RANGE) {
+            const fx = MOVE_INFO[e.move]?.fx;
+            if (fx) vfx.prepare(fx);
+          }
           notice(e);
         }
       }

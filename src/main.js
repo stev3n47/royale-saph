@@ -115,6 +115,7 @@ const hud = createHud(ui, {
   mobile,
   attackButton: input.attackButton,
   megaButton: input.megaButton,
+  specialButton: input.specialButton,
   onPause: () => pause(),
   onResume: () => resume(),
   onQuit: () => quitToMenu(),
@@ -320,6 +321,9 @@ renderer.setAnimationLoop((time) => {
     exp: player.exp,
     stage: player.stage,
     power: player.power,
+    // Its special and how full its meter is, 0 to 1.
+    special: player.specialMove,
+    charge: player.charge,
     // Its Mega Evolution: whether it has one, whether it is ready, and the form once used.
     canMega: player.canMega,
     megaReady: player.megaReady,

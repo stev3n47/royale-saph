@@ -24,8 +24,9 @@ import {
   powerOf,
 } from './evolution.js';
 import { ITEMS, X_SPEED_BOOST, choosePotion, rollItem } from './items.js';
-import { moveFor, partnerFor } from './moves.js';
+import { moveFor, partnerFor, specialFor } from './moves.js';
 import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './player.js';
+import { CHARGE_DEALT, CHARGE_SECONDS, CHARGE_TAKEN, addCharge, stepStrikes, trySpecial } from './specials.js';
 import { megaTypes } from './speciesTypes.js';
 import { createStorm, inStorm, stepStorm } from './storm.js';
 
@@ -54,8 +55,9 @@ function makeActor(id, kind, x, y, partner) {
     rollCooldown: 0,
     rollDirX: 0,
     rollDirY: 1,
-    // `aimX`, `aimY`: which way to use the move; (0, 0) aims at the nearest rival in reach. `mega`: Mega Evolve now.
-    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, aimX: 0, aimY: 0, mega: false },
+    // `aimX`, `aimY`: which way to use the move or special (for a rain, the point it comes down at, from them);
+    // (0, 0) aims at the nearest rival in reach. `special`: use the special now. `mega`: Mega Evolve now.
+    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, special: false, aimX: 0, aimY: 0, mega: false },
     bag: {}, // item id -> count
     boostTime: 0, // seconds of X Speed left
     hp: MAX_HP,
@@ -64,6 +66,8 @@ function makeActor(id, kind, x, y, partner) {
     dex: partner?.dex ?? 0, // their partner's National Dex number, 0 if unknown
     types: partner?.types ?? ['normal'], // their partner's, which decide how hard moves hit them
     move: partner?.move ?? 'normal', // their partner's move, a key of MOVES
+    specialMove: partner?.specialMove ?? specialFor(partner?.types ?? ['normal']), // its special, a key of MOVE_INFO
+    charge: 0, // their special meter, 0 to 1: full, the special can be used
     exp: 0, // EXP toward their partner's next evolution (evolution.js)
     stage: 0, // how many times their partner has evolved or powered up
     power: 1, // how hard their partner's moves hit, from its stage
@@ -181,8 +185,10 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     canMegaTo,
     /** The id of the last one standing, once there is one; -1 until then. */
     winner: -1,
-    /** Moves in flight: { id, owner, move, x, y, px, py, dx, dy, left, dodged }. */
+    /** Moves in flight: { id, owner, move, x, y, px, py, dx, dy, left, dodged, hits }. */
     shots: [],
+    /** Rain strikes on their way down (specials.js): { id, owner, move, x, y, delay, total }. */
+    strikes: [],
     nextShot: 0,
     /** Every item lying in the rooms; `takenBy` is the id of whoever picked it up, or -1. */
     loot,
@@ -300,13 +306,31 @@ export function stepSim(sim, dt) {
 
 const outcomes = [];
 
-/** Moves used this step, and every shot on its way: who it hits, who rolls through it, where it stops. */
+/** Fills `a`'s special meter by `amount`, and tells when it is full. */
+function charge(sim, a, amount) {
+  if (addCharge(a, amount)) emit(sim, { type: 'specialReady', id: a.id, move: a.specialMove, x: a.x, y: a.y });
+}
+
+/**
+ * Moves and specials used this step, every shot on its way and every rain strike coming down: who they hit, who
+ * rolls through them, where they stop. Special meters fill as time passes.
+ */
 function battle(sim, dt) {
   const { map, actors } = sim;
   for (const a of actors) {
     a.attackCooldown = Math.max(0, a.attackCooldown - dt);
     a.hurtTime = Math.max(0, a.hurtTime - dt);
     a.evolveTime = Math.max(0, a.evolveTime - dt);
+    if (a.alive && sim.winner < 0) charge(sim, a, dt / CHARGE_SECONDS);
+    // A special first: the move waits a moment after it.
+    if (a.intent.special) {
+      a.intent.special = false;
+      const event = trySpecial(sim, a);
+      if (event) {
+        a.facing = facingFromVelocity(event.dirX, event.dirY, a.facing);
+        emit(sim, event);
+      }
+    }
     if (!a.intent.attack) continue;
     a.intent.attack = false;
     const event = tryAttack(sim, a);
@@ -314,10 +338,16 @@ function battle(sim, dt) {
     a.facing = facingFromVelocity(event.dirX, event.dirY, a.facing);
     emit(sim, event);
   }
-  if (!sim.shots.length) return;
+  if (!sim.shots.length && !sim.strikes.length) return;
   outcomes.length = 0;
-  for (const o of stepShots(sim, dt, outcomes)) {
+  stepShots(sim, dt, outcomes);
+  stepStrikes(sim, dt, outcomes);
+  for (const o of outcomes) {
     const { shot } = o;
+    if (o.type === 'strike') {
+      emit(sim, { type: 'strike', shot: shot.id, id: shot.owner, move: shot.move, x: shot.x, y: shot.y });
+      continue;
+    }
     if (o.type === 'shotEnd') {
       const event = { type: 'shotEnd', shot: shot.id, id: shot.owner, move: shot.move, reason: o.reason, x: shot.x, y: shot.y };
       // Cut by a strike, or clashed with one: who struck, with what.
@@ -339,7 +369,7 @@ function battle(sim, dt) {
     target.hurtTime = HURT_SECONDS;
     target.lastHitBy = shot.owner;
     target.lastHitTick = sim.tick;
-    shift(map, target, shot.dx * KNOCKBACK, shot.dy * KNOCKBACK);
+    shift(map, target, o.dirX * KNOCKBACK, o.dirY * KNOCKBACK);
     sim.grid.updateDynamic(target.id, target.x, target.y, ACTOR_RADIUS);
     emit(sim, {
       type: 'hit',
@@ -352,13 +382,16 @@ function battle(sim, dt) {
       hp: target.hp,
       x: target.x,
       y: target.y,
-      dirX: shot.dx,
-      dirY: shot.dy,
+      dirX: o.dirX,
+      dirY: o.dirY,
     });
-    // EXP for the damage done, to both sides: half as much for taking it.
+    // EXP and special charge for the damage done, to both sides: less for taking it.
     gainExp(owner, lost * EXP_DEALT);
-    if (target.hp > 0) gainExp(target, lost * EXP_TAKEN);
-    else {
+    charge(sim, owner, lost * CHARGE_DEALT);
+    if (target.hp > 0) {
+      gainExp(target, lost * EXP_TAKEN);
+      charge(sim, target, lost * CHARGE_TAKEN);
+    } else {
       if (owner) owner.kos++;
       gainExp(owner, EXP_KO);
       eliminate(sim, target, 'battle', shot.owner);
@@ -416,6 +449,7 @@ function megaEvolve(sim) {
     if (types) {
       a.types = types;
       a.move = moveFor(types);
+      a.specialMove = specialFor(types);
     }
     a.power = powerOf(a.stage, true);
     const before = a.hp;
@@ -443,6 +477,7 @@ function eliminate(sim, a, cause, by = -1) {
     winner.place = 1;
     sim.winner = winner.id;
     sim.shots.length = 0;
+    sim.strikes.length = 0;
     emit(sim, { type: 'winner', id: winner.id, x: winner.x, y: winner.y });
   }
 }

@@ -2,8 +2,10 @@
 // with a trail of sparks, mud or glitter behind it; a burst where it lands, and a mark left on the ground there
 // (floorMarks.js); partners stepping out and
 // lunging as their trainers use moves (engine/partners.js); trainers jolting when hit; and, under the rival
-// your move would aim at, a ring in your move's colour. Moves are drawn in whole texels, their edges dithered and
-// their glow in steps. View only: the simulation (gameplay/battle.js) decides everything.
+// your move would aim at, a ring in your move's colour. Specials are drawn bigger, with their effect at their
+// trainer; a rain marks each spot it is about to hit with a ring that tightens until the strike lands. Moves are
+// drawn in whole texels, their edges dithered and their glow in steps. View only: the simulation
+// (gameplay/battle.js, gameplay/specials.js) decides everything.
 import {
   BufferGeometry,
   CustomBlending,
@@ -21,7 +23,7 @@ import {
   Vector3,
 } from 'three';
 import { AIM_SLACK, findTarget } from '../gameplay/battle.js';
-import { MOVES } from '../gameplay/moves.js';
+import { MOVE_INFO } from '../gameplay/moves.js';
 import { NOISE_GLSL } from '../world/shaderNoise.js';
 import { createFloorMarks } from './floorMarks.js';
 import { snapToTexel } from './spriteAnim.js';
@@ -33,6 +35,12 @@ export const MAX_SHOTS = 96;
 export const MAX_SPARKS = 480;
 /** Seconds a new move takes to come from its partner to where the simulation has it. */
 const FROM_PARTNER = 0.12;
+/** How much bigger a special's shots are drawn than a move's of the same reach. */
+const SPECIAL_SIZE = 1.35;
+/** Specials further than this from the player play their effect only if it is baked already (vfx.js). */
+const FX_NEAR = 22;
+/** Most rain strikes marked on the ground at once. */
+const MAX_WARNINGS = 24;
 
 /** Shapes the shader draws, by a move's `look`; sparks and rings are for trails and bursts. */
 export const SHAPES = { orb: 0, bolt: 1, leaf: 2, shard: 3, rock: 4, mud: 5, sting: 6, gust: 7, slash: 8, bite: 9, spark: 10, ring: 11 };
@@ -338,6 +346,18 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
   group.add(lock);
   let lockColour = '';
 
+  // Where a rain is about to come down: a ring on the ground per strike, tightening as it falls.
+  const warningGeometry = new RingGeometry(0.82, 1, 24, 1);
+  const warnings = [];
+  for (let i = 0; i < MAX_WARNINGS; i++) {
+    const ring = new Mesh(warningGeometry, new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.renderOrder = 2;
+    ring.visible = false;
+    group.add(ring);
+    warnings.push(ring);
+  }
+
   // Scorches, cracks, splashes and the like where moves land.
   const marks = createFloorMarks(group, { map: sim.map, seed: seed + 1 });
   const views = new Map(); // shot id -> { born, fromX, fromY }
@@ -371,7 +391,7 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
 
   /** Impacts: a burst of the move's colours, and the effect for its type where there is one. */
   function impact(e, strong) {
-    const move = MOVES[e.move];
+    const move = MOVE_INFO[e.move];
     burst(e.x, e.y, move.type, strong ? 18 : 11, strong ? 1.35 : 1);
     marks.add(e.x, e.y, move.type, strong ? 1.5 : 1);
     vfx?.play(`hit:${move.type}`, e.x, e.y, { flip: e.dirX < 0 });
@@ -399,8 +419,8 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
     /** Reacts to simulation events: moves used, hits, rolls through a shot, shots that stop. */
     handle(events) {
       for (const e of events) {
-        if (e.type === 'attack') {
-          const move = MOVES[e.move];
+        if (e.type === 'attack' || e.type === 'special') {
+          const move = MOVE_INFO[e.move];
           partners?.attack(e.id, e.dirX, e.dirY, move.melee);
           actors?.aim(e.id, e.dirX, e.dirY);
           const from = partners?.positionOf(e.id);
@@ -410,24 +430,35 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
           for (let i = 0; i < 4; i++) spark(ox + e.dirX * 0.3, oy + e.dirY * 0.3, SHOT_HEIGHT, e.dirX * (1 + rand() * 2) + (rand() - 0.5), e.dirY * (1 + rand() * 2) + (rand() - 0.5), rand(), 0.2, 0.12, move.type);
           // Moves made this step start from the partner.
           for (const shot of sim.shots) if (shot.owner === e.id && !views.has(shot.id)) views.set(shot.id, { born: time, fromX: ox, fromY: oy });
+          if (e.type === 'special') {
+            // A special: a burst at the partner, and its effect there, or where a rain comes down.
+            burst(ox, oy, move.type, 14, 1.2);
+            const near = Math.hypot(e.x - sim.player.x, e.y - sim.player.y) < FX_NEAR;
+            const at = move.kind === 'rain' ? [e.tx, e.ty] : [e.x, e.y];
+            if (move.fx) vfx?.play(move.fx, at[0], at[1], { flip: e.dirX < 0, ifBaked: !near });
+          }
+        } else if (e.type === 'strike') {
+          // A rain strike lands: everyone near it was hit or rolled clear (their own events).
+          impact(e, true);
         } else if (e.type === 'hit') {
-          impact(e, e.effect === 'super');
+          // A rain strike's hit has its burst where it landed.
+          if (!MOVE_INFO[e.move].strikes) impact(e, e.effect === 'super');
           actors?.hurt(e.id);
           partners?.hurt(e.id);
-          views.delete(e.shot);
+          if (!MOVE_INFO[e.move].pierce) views.delete(e.shot);
         } else if (e.type === 'shotEnd' && (e.reason === 'cut' || e.reason === 'clash')) {
           // Cut down by a strike: the shot bursts apart in its colours and a slash of the strike's flashes across
           // it. Two strikes that meet throw sparks of both.
-          const strike = MOVES[e.byMove ?? e.move];
-          burst(e.x, e.y, MOVES[e.move].type, 9, 0.9);
+          const strike = MOVE_INFO[e.byMove ?? e.move];
+          burst(e.x, e.y, MOVE_INFO[e.move].type, 9, 0.9);
           if (e.reason === 'clash') burst(e.x, e.y, strike.type, 9, 0.9);
           spark(e.x, e.y, SHOT_HEIGHT, 0, 0, 0, 0.22, 0.9, strike.type, SHAPES.slash);
           vfx?.play('cut', e.x, e.y);
           views.delete(e.shot);
         } else if (e.type === 'shotEnd') {
-          burst(e.x, e.y, MOVES[e.move].type, e.reason === 'wall' ? 8 : 5, e.reason === 'wall' ? 0.8 : 0.5);
+          burst(e.x, e.y, MOVE_INFO[e.move].type, e.reason === 'wall' ? 8 : 5, e.reason === 'wall' ? 0.8 : 0.5);
           // A move that runs out of reach comes down and leaves a smaller mark; one that hits a wall leaves none.
-          if (e.reason === 'range') marks.add(e.x, e.y, MOVES[e.move].type, 0.6);
+          if (e.reason === 'range') marks.add(e.x, e.y, MOVE_INFO[e.move].type, 0.6);
           views.delete(e.shot);
         }
       }
@@ -443,7 +474,7 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
 
       for (const shot of sim.shots) {
         if (n >= MAX_SHOTS) break;
-        const move = MOVES[shot.move];
+        const move = MOVE_INFO[shot.move];
         const look = LOOKS[move.look];
         const c = coloursOf(move.type);
         let view = views.get(shot.id);
@@ -460,7 +491,7 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
         x = snapToTexel(x);
         y = snapToTexel(y);
         const grow = Math.min(1, 0.4 + age * 8);
-        const scale = (move.radius / 0.32) * 0.5 + 0.5;
+        const scale = ((move.radius / 0.32) * 0.5 + 0.5) * (move.special ? SPECIAL_SIZE : 1);
         write(n++, x, SHOT_HEIGHT, y, c.core, c.glow, SHAPES[move.look], screenAngle(shot.dx, shot.dy), age, (shot.id % 97) / 97, look.size[0] * scale * grow, look.size[1] * scale * grow);
         // A trail behind it.
         let due = look.trail * dt;
@@ -496,9 +527,25 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
         a.needsUpdate = true;
       }
 
+      // Rain about to come down: a ring in its colour round each spot, tightening and brightening as it falls.
+      let w = 0;
+      for (const strike of sim.strikes) {
+        if (w >= MAX_WARNINGS) break;
+        const move = MOVE_INFO[strike.move];
+        const ring = warnings[w++];
+        const left = Math.max(0, strike.delay) / Math.max(1e-3, strike.total);
+        const size = move.radius * (1 + left * 0.8);
+        ring.visible = true;
+        ring.position.set(snapToTexel(strike.x), 0.05, snapToTexel(strike.y));
+        ring.scale.set(size, size, 1);
+        ring.material.color.set(lookOf(move.type).glow);
+        ring.material.opacity = 0.45 + 0.5 * (1 - left) * (0.75 + 0.25 * Math.sin(time * 24));
+      }
+      for (; w < MAX_WARNINGS; w++) warnings[w].visible = false;
+
       // Lock on to whoever the player's move would aim at.
       const player = sim.player;
-      const move = MOVES[player.move];
+      const move = MOVE_INFO[player.move];
       const target = player.alive && sim.winner < 0 ? findTarget(sim, player, move.range * AIM_SLACK) : null;
       lock.visible = !!target;
       if (target) {
@@ -521,6 +568,8 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
       material.dispose();
       for (const arc of lock.children) arc.geometry.dispose();
       lockMaterial.dispose();
+      warningGeometry.dispose();
+      for (const ring of warnings) ring.material.dispose();
     },
   };
 }

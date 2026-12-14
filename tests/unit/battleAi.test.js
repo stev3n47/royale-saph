@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/core/loop.js';
 import { createRng } from '../../src/core/rng.js';
 import { createBots, updateBots } from '../../src/gameplay/ai.js';
-import { partnerFor } from '../../src/gameplay/moves.js';
+import { SPECIALS, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents } from '../../src/gameplay/sim.js';
 import { generateMap, tileAt } from '../../src/world/mapGen.js';
 import { isOutdoorTile } from '../../src/world/tiles.js';
@@ -96,6 +96,25 @@ describe('bots in battle', () => {
     const alone = pair(40, 0, [partnerFor(6), partnerFor(7), partnerFor(4)]);
     ready(alone.sim.actors[0], 30);
     expect(play(alone.sim, alone.bots, 0.1).some((e) => e.type === 'mega' && e.id === 0)).toBe(true);
+  });
+
+  it('use a full special on a rival in reach, and roll out from under a rain', () => {
+    // Pikachu's Thunder at Charmander four tiles off.
+    const { sim, bots } = pair(4, 3);
+    sim.actors[0].charge = 1;
+    for (const brain of bots.brains.values()) brain.skill = 1;
+    const events = play(sim, bots, 2);
+    const special = events.find((e) => e.type === 'special');
+    expect(special).toMatchObject({ id: 0, kind: 'rain' });
+    // Aimed at the rival, a little ahead of where it is going.
+    const reach = Math.hypot(special.tx - special.x, special.ty - special.y);
+    expect(reach).toBeGreaterThan(2);
+    expect(reach).toBeLessThanOrEqual(SPECIALS.electric.range + 1e-9);
+    // Charmander, under it, rolls away from at least one strike.
+    expect(events.some((e) => e.type === 'roll' && e.id === 1 && e.tick > special.tick)).toBe(true);
+    // Not when the meter isn't full.
+    const empty = pair(4, 3);
+    expect(play(empty.sim, empty.bots, 2).some((e) => e.type === 'special')).toBe(false);
   });
 
   it('knock each other out over a whole match, the same way each time', () => {

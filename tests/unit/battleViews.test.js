@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/core/loop.js';
 import { SHAPES, TYPE_LOOK, createBattleViews } from '../../src/engine/battleViews.js';
 import { MARK_KINDS } from '../../src/engine/floorMarks.js';
-import { MOVES, partnerFor } from '../../src/gameplay/moves.js';
+import { MOVES, MOVE_INFO, SPECIALS, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents, stepSim } from '../../src/gameplay/sim.js';
 import { TYPES } from '../../src/gameplay/types.js';
 import { EVOLVE_EXP, MAX_STAGE, MEGA_EXP } from '../../src/gameplay/evolution.js';
@@ -13,9 +13,9 @@ import { isOutdoorTile } from '../../src/world/tiles.js';
 
 const map = generateMap(1234);
 
-/** Two trainers four tiles apart on open ground: Charmander (fire) left of Bulbasaur (grass). */
-function duel() {
-  const sim = createSim({ map, seed: 1234, actorCount: 2, storm: { enabled: false }, partners: [partnerFor(4), partnerFor(1)] });
+/** Two trainers four tiles apart on open ground: Charmander (fire) left of Bulbasaur (grass), or those of `given`. */
+function duel(given = null) {
+  const sim = given ?? createSim({ map, seed: 1234, actorCount: 2, storm: { enabled: false }, partners: [partnerFor(4), partnerFor(1)] });
   for (let y = 10; y < map.size - 10; y++) {
     for (let x = 10; x < map.size - 16; x++) {
       let open = true;
@@ -56,7 +56,40 @@ describe('battle views', () => {
       expect(TYPE_LOOK[type].core).toMatch(/^#[0-9a-f]{6}$/i);
       expect(TYPE_LOOK[type].glow).toMatch(/^#[0-9a-f]{6}$/i);
     }
-    for (const [key, move] of Object.entries(MOVES)) expect(SHAPES[move.look], key).toBeTypeOf('number');
+    for (const [key, move] of Object.entries(MOVE_INFO)) expect(SHAPES[move.look], key).toBeTypeOf('number');
+    expect(Object.keys(MOVE_INFO)).toHaveLength(Object.keys(MOVES).length + Object.keys(SPECIALS).length);
+  });
+
+  it('marks where a rain will land, tightening, then lands it with its effect', () => {
+    // Pikachu's Thunder at Charmander.
+    const sim = createSim({ map, seed: 1234, actorCount: 2, storm: { enabled: false }, partners: [partnerFor(25), partnerFor(4)] });
+    duel(sim);
+    const { view, calls } = views(sim);
+    const rings = () => view.group.children.filter((c) => c.isMesh && c.geometry.type === 'RingGeometry' && c.visible);
+    Object.assign(sim.player, { charge: 1 });
+    sim.player.intent.special = true;
+    stepSim(sim, STEP);
+    view.handle(drainEvents(sim));
+    view.update(STEP, 1);
+    expect(calls).toContainEqual(['vfx', 'lightningStrike']); // where it comes down
+    expect(calls.some((c) => c[0] === 'partner.attack')).toBe(true);
+    expect(rings()).toHaveLength(SPECIALS.electric.strikes);
+    const first = rings()[0].scale.x;
+    for (let i = 0; i < 20; i++) {
+      stepSim(sim, STEP);
+      view.handle(drainEvents(sim));
+      view.update(STEP, 1);
+    }
+    expect(rings()[0].scale.x).toBeLessThan(first);
+    for (let i = 0; i < 120; i++) {
+      stepSim(sim, STEP);
+      view.handle(drainEvents(sim));
+      view.update(STEP, 1);
+    }
+    expect(rings()).toHaveLength(0);
+    expect(calls).toContainEqual(['vfx', 'zap']);
+    expect(view.marks.marks.length).toBeGreaterThanOrEqual(SPECIALS.electric.strikes);
+    view.dispose();
   });
 
   it('draws a fight: the partner lunges, the move flies, the hit lands on the right trainer', () => {
@@ -159,5 +192,6 @@ describe('battle HUD text', () => {
     });
     expect(evolveText({ you: true, kind: 'mega', fromName: 'Venusaur', toName: null }).after).toBe('Venusaur Mega Evolved!');
     expect(noticeText({ kind: 'megaReady', form: 'mega' })).toBe('Mega Evolution is ready!');
+    expect(noticeText({ kind: 'specialReady', move: 'special:electric', moveName: 'Thunder' })).toBe('Thunder is ready!');
   });
 });

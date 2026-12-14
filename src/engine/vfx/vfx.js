@@ -38,9 +38,13 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
     }
   }
 
-  /** Plays `name` at sim (x, y). Returns whether anything started. */
+  /**
+   * Plays `name` at sim (x, y). With `ifBaked`, a pixel effect plays only if it is baked already, so one far from
+   * the player never stalls a frame. Returns whether anything started.
+   */
   function play(name, x, y, options = {}) {
     if (name in EFFEKSEER_EFFECTS) return !!efk?.play(name, x, options.height ?? 0, y, options);
+    if (options.ifBaked && !sprites.has(name)) return false;
     return bake(name) && sprites.play(name, x, y, options);
   }
 
@@ -52,6 +56,8 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
     pass: efk ? new EffekseerPass(efk, camera) : null,
     ready: efk ? efk.ready : Promise.resolve(),
     play,
+    /** Bakes pixel effect `name` now, if it isn't already, so it plays without a stall when it is needed. */
+    prepare: (name) => bake(name),
     /** Reacts to simulation events (gameplay/sim.js). */
     handle(events) {
       for (const event of events) {

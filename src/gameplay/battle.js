@@ -3,13 +3,13 @@
 // tall grass but stop at walls, trees and furniture; one that reaches a trainer hurts them, by how the
 // move's type fares against their partner's types, and knocks them back a little. A trainer who is rolling
 // can't be hit: shots pass through them, as they do through one whose partner is evolving. A close-range strike
-// cuts through any rival's shot it meets and carries on; two strikes that meet cancel each other out. Moves hit
-// harder as a partner evolves, and a Mega's trainer takes less from them (evolution.js). THREE-free and
-// deterministic.
+// cuts through any rival's shot it meets and carries on; two strikes that meet cancel each other out. A special's
+// shots can't be cut down, and some go through everyone in their way (moves.js). Moves hit harder as a partner
+// evolves, and a Mega's trainer takes less from them (evolution.js). THREE-free and deterministic.
 import { tileAt } from '../world/mapGen.js';
 import { TILE, isSolidTile } from '../world/tiles.js';
 import { MEGA_GUARD } from './evolution.js';
-import { MOVES } from './moves.js';
+import { MOVES, MOVE_INFO } from './moves.js';
 import { DAMAGE_FACTOR, effectLabel, effectiveness } from './types.js';
 
 /** How far shots move between checks, so a fast one can't skip over a trainer or a wall. */
@@ -19,9 +19,9 @@ export const KNOCKBACK = 0.3;
 /** Seconds a hit trainer flinches for: the view flashes them. */
 export const HURT_SECONDS = 0.25;
 /** A shot leaves this far in front of its trainer. */
-const MUZZLE = 0.45;
+export const MUZZLE = 0.45;
 /** A trainer's body, as far as shots are concerned: a touch wider than they stand. */
-const ACTOR_REACH = 0.34;
+export const ACTOR_REACH = 0.34;
 /** Auto-aim looks this much past a move's range, as a target moving in would be in reach by then. */
 export const AIM_SLACK = 1.15;
 
@@ -73,7 +73,8 @@ export function findTarget(sim, actor, range) {
   return best;
 }
 
-function facingDir(actor) {
+/** The way `actor` faces, as a unit vector. */
+export function facingDir(actor) {
   switch (actor.facing) {
     case 'up': return [0, -1];
     case 'left': return [-1, 0];
@@ -139,6 +140,7 @@ export function firstTouch(px, py, vx, vy, reach) {
  * Where close-range strikes meet rivals' shots in the next `dt`, all moving straight: a Map from each shot that
  * is stopped to { at, by, reason }, `at` the fraction of the step it gets to, `by` the shot that stopped it, and
  * `reason` 'cut' (a strike through a shot) or 'clash' (two strikes, both stopped). The earliest meeting counts.
+ * A special's shots are never stopped, and a special's strike cuts down any strike it meets.
  */
 export function findCuts(shots, dt) {
   const cuts = new Map();
@@ -147,12 +149,13 @@ export function findCuts(shots, dt) {
     if (!known || at < known.at) cuts.set(shot, { at, by, reason });
   };
   for (const strike of shots) {
-    const sm = MOVES[strike.move];
+    const sm = MOVE_INFO[strike.move];
     if (!sm.melee) continue;
     const st = Math.min(sm.speed * dt, strike.left);
     for (const other of shots) {
       if (other === strike || other.owner === strike.owner) continue;
-      const om = MOVES[other.move];
+      const om = MOVE_INFO[other.move];
+      if (om.special) continue;
       const ot = Math.min(om.speed * dt, other.left);
       // When they first touch over the step: where `other` is, relative to the strike, at the start, and how
       // that changes by the end.
@@ -162,7 +165,7 @@ export function findCuts(shots, dt) {
       const vy = other.dy * ot - strike.dy * st;
       const at = firstTouch(px, py, vx, vy, sm.radius + om.radius);
       if (at === null) continue;
-      if (om.melee) {
+      if (om.melee && !sm.special) {
         record(other, at, strike, 'clash');
         record(strike, at, other, 'clash');
       } else record(other, at, strike, 'cut');
@@ -171,11 +174,19 @@ export function findCuts(shots, dt) {
   return cuts;
 }
 
+/** The damage a move of `owner`'s does to `target`: { damage, effect, multiplier }. */
+export function damageOf(move, owner, target) {
+  const multiplier = DAMAGE_FACTOR[effectiveness(move.type, target.types)] ?? 1;
+  const power = owner?.power ?? 1;
+  const guard = target.mega ? MEGA_GUARD : 1;
+  return { damage: Math.max(1, Math.round(move.damage * multiplier * power * guard)), effect: effectLabel(multiplier), multiplier };
+}
+
 /**
  * Moves every shot on by `dt`. Returns what happened, in order: { type: 'hit', shot, target, damage, effect,
- * multiplier }, { type: 'dodge', shot, target } and { type: 'shotEnd', shot, reason: 'wall' | 'range' | 'cut' |
- * 'clash', by }, `by` the strike that cut it or clashed with it. The caller applies hits: health, knockback, who
- * is out.
+ * multiplier, dirX, dirY }, { type: 'dodge', shot, target } and { type: 'shotEnd', shot, reason: 'wall' | 'range' |
+ * 'cut' | 'clash', by }, `by` the strike that cut it or clashed with it. A shot that goes through trainers (a
+ * special's `pierce`) hits each once and flies on. The caller applies hits: health, knockback, who is out.
  */
 export function stepShots(sim, dt, out = []) {
   const { map, actors, shots } = sim;
@@ -184,7 +195,7 @@ export function stepShots(sim, dt, out = []) {
   for (const shot of shots) {
     shot.px = shot.x;
     shot.py = shot.y;
-    const move = MOVES[shot.move];
+    const move = MOVE_INFO[shot.move];
     const cut = cuts.get(shot);
     // A shot that is cut goes only as far as the strike that meets it, unless it hits something first.
     let travel = Math.min(move.speed * dt, shot.left) * (cut ? cut.at : 1);
@@ -203,7 +214,7 @@ export function stepShots(sim, dt, out = []) {
       let hit = null;
       let hitD = Infinity;
       for (const a of actors) {
-        if (!a.alive || a.id === shot.owner) continue;
+        if (!a.alive || a.id === shot.owner || shot.hits?.includes(a.id)) continue;
         const d = Math.hypot(a.x - shot.x, a.y - shot.y);
         if (d > move.radius + ACTOR_REACH || d >= hitD) continue;
         // Rolling or evolving: the shot passes through. Only a roll is a dodge.
@@ -218,12 +229,11 @@ export function stepShots(sim, dt, out = []) {
         hitD = d;
       }
       if (hit) {
-        const multiplier = DAMAGE_FACTOR[effectiveness(move.type, hit.types)] ?? 1;
-        const power = actors[shot.owner]?.power ?? 1;
-        const guard = hit.mega ? MEGA_GUARD : 1;
-        out.push({ type: 'hit', shot, target: hit, damage: Math.max(1, Math.round(move.damage * multiplier * power * guard)), effect: effectLabel(multiplier), multiplier });
-        ended = 'hit';
-      } else if (shot.left <= 1e-9) ended = 'range';
+        out.push({ type: 'hit', shot, target: hit, ...damageOf(move, actors[shot.owner], hit), dirX: shot.dx, dirY: shot.dy });
+        if (move.pierce) (shot.hits ??= []).push(hit.id);
+        else ended = 'hit';
+      }
+      if (!ended && shot.left <= 1e-9) ended = 'range';
     }
     if (!ended && cut) ended = cut.reason;
     if (ended && ended !== 'hit') out.push({ type: 'shotEnd', shot, reason: ended, by: cut && ended === cut.reason ? cut.by : null });
