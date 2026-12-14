@@ -11,6 +11,9 @@ import { createTrainerView } from './trainerModels.js';
 const GROUND_Y = 0.02;
 /** How long a beaten trainer stays on the island, playing Cobblemon's lose animation. */
 export const LOSE_SECONDS = 1.6;
+/** Seconds a hit trainer jolts for, and a trainer standing still keeps facing where they used their move. */
+const JOLT_SECONDS = 0.22;
+const AIM_SECONDS = 0.7;
 
 /**
  * @param {object} options
@@ -29,12 +32,12 @@ export function createActorViews(scene, actors, appearances, { blobShadows, trai
       trainer.root.name = `actor-${actor.id}`;
       scene.add(trainer.root);
       const [fx, fy] = facingVector(actor.facing);
-      return { actor, appearance, trainer, heading: Math.atan2(-fx, -fy), vanished: false };
+      return { actor, appearance, trainer, heading: Math.atan2(-fx, -fy), vanished: false, jolt: 0, aimFor: 0, aimHeading: 0 };
     }
     const billboard = createBillboard(appearance);
     billboard.mesh.name = `actor-${actor.id}`;
     scene.add(billboard.mesh);
-    return { actor, appearance, billboard, animTime: 0 };
+    return { actor, appearance, billboard, animTime: 0, jolt: 0, aimFor: 0, aimHeading: 0 };
   });
 
   const ringMaterial = new MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.95, depthWrite: false });
@@ -58,11 +61,17 @@ export function createActorViews(scene, actors, appearances, { blobShadows, trai
     const x = actor.px + (actor.x - actor.px) * alpha;
     const z = actor.py + (actor.y - actor.py) * alpha;
     const speed = Math.hypot(actor.vx ?? 0, actor.vy ?? 0);
-    if (speed > 0.2) view.heading = Math.atan2(-actor.vx, -actor.vy);
+    view.aimFor = Math.max(0, view.aimFor - dt);
+    if (view.aimFor > 0 && speed <= 0.2) view.heading = view.aimHeading;
+    else if (speed > 0.2) view.heading = Math.atan2(-actor.vx, -actor.vy);
     const rolling = actor.state === 'roll' ? 1 - actor.rollTime / ROLL_DURATION : null;
     if (!actor.alive) trainer.lose();
     else if (lastStanding) trainer.win();
     trainer.update(x, z, dt, { speed, rolling, facingYaw: view.heading });
+    // A hit: squashed for a moment.
+    view.jolt = Math.max(0, view.jolt - dt);
+    const k = Math.sin((view.jolt / JOLT_SECONDS) * Math.PI) * 0.14;
+    trainer.root.scale.set(1 + k, 1 - k, 1 + k);
     const shown = actor.alive || trainer.fallenFor < LOSE_SECONDS;
     if (!shown && !view.vanished) {
       view.vanished = true;
@@ -82,7 +91,9 @@ export function createActorViews(scene, actors, appearances, { blobShadows, trai
     billboard.setFrame(trainerColumn(appearance, moving, view.animTime), trainerRow(actor.facing));
     const hop = rolling ? Math.sin((1 - actor.rollTime / ROLL_DURATION) * Math.PI) * 0.22 : 0;
     billboard.mesh.position.set(x, snapToTexel(hop), z);
-    billboard.mesh.scale.set(rolling ? 1.12 : 1, rolling ? 0.88 : 1, 1);
+    view.jolt = Math.max(0, view.jolt - dt);
+    const k = Math.sin((view.jolt / JOLT_SECONDS) * Math.PI) * 0.14;
+    billboard.mesh.scale.set((rolling ? 1.12 : 1) + k, (rolling ? 0.88 : 1) - k, 1);
     billboard.faceYaw(yaw);
     billboard.mesh.visible = actor.alive;
     return [x, z, actor.alive];
@@ -100,6 +111,17 @@ export function createActorViews(scene, actors, appearances, { blobShadows, trai
       if (!trainer || !views[i].actor.alive) return false;
       trainer.sendOut();
       return true;
+    },
+    /** Actor i was hit: they jolt. */
+    hurt(i) {
+      if (views[i]) views[i].jolt = JOLT_SECONDS;
+    },
+    /** Actor i used their move toward (dirX, dirY): standing, they turn that way. */
+    aim(i, dirX, dirY) {
+      const view = views[i];
+      if (!view) return;
+      view.aimFor = AIM_SECONDS;
+      view.aimHeading = Math.atan2(-dirX, -dirY);
     },
     /**
      * @param {number} alpha - interpolation between the previous and current sim step

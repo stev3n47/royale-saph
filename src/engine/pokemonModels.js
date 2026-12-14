@@ -4,8 +4,8 @@
 // arms swing here, by bone name, and Pokémon without legs hop.
 //
 // Partners and wild Pokémon see only the species interface: { id, height (model pixels), update(dt),
-// dispose(), view({ scale, seed, yaw }) }, where a view is { root, height, cry(), faint(),
-// update(dt, { speed, heading, run }), dispose() }. engine/pokemon3dModels.js builds the same from glTF.
+// dispose(), view({ scale, seed, yaw }) }, where a view is { root, height, cry(), faint(), attack(melee),
+// hurt(), update(dt, { speed, heading, run }), dispose() }. engine/pokemon3dModels.js builds the same from glTF.
 import { DoubleSide, Group, MeshLambertMaterial, Texture } from 'three';
 import { canvasPixelTexture, configurePixelTexture } from '../assets/pixelTexture.js';
 import { createAnimator } from './bedrock/animator.js';
@@ -160,6 +160,8 @@ export function createPokemonView(species, { scale = MODEL_SCALE, seed = 1, yaw 
   let smoothed = 0;
   let fainted = false;
   let time = next() * 10;
+  let hopFor = 0; // seconds left of a hop, for a move without an animation
+  let flinchFor = 0; // seconds left of a flinch, for a hit without one
 
   return {
     root,
@@ -177,12 +179,24 @@ export function createPokemonView(species, { scale = MODEL_SCALE, seed = 1, yaw 
       animator.clearOverlays();
       if (meta.faint) animator.overlay(meta.faint, { hold: true });
     },
-    update(dt, { speed = 0, heading = current, run: running = false } = {}) {
+    /** Its move: Cobblemon's attack animation for close or ranged moves where the species has one, else a hop. */
+    attack(melee = false) {
+      if (fainted) return;
+      const name = (melee ? ATTACK_CLOSE : ATTACK_RANGED).find((n) => animator.has(n));
+      if (name) animator.overlay(name);
+      else hopFor = HOP_SECONDS;
+    },
+    /** A hit: Cobblemon's recoil where the species has one, else a flinch. */
+    hurt() {
+      if (fainted) return;
+      if (!animator.overlay('recoil')) flinchFor = HOP_SECONDS;
+    },
+    update(dt, { speed = 0, heading = current, run: running = false, turn = false } = {}) {
       time += dt;
       smoothed += (speed - smoothed) * Math.min(1, dt * 12);
-      if (smoothed > IDLE_SPEED) {
-        const turn = Math.atan2(Math.sin(heading - current), Math.cos(heading - current));
-        current += Math.sign(turn) * Math.min(Math.abs(turn), TURN_RATE * dt);
+      if (smoothed > IDLE_SPEED || turn) {
+        const delta = Math.atan2(Math.sin(heading - current), Math.cos(heading - current));
+        current += Math.sign(delta) * Math.min(Math.abs(delta), TURN_RATE * dt);
       }
       root.rotation.y = current;
       const moving = smoothed > IDLE_SPEED && !fainted;
@@ -204,13 +218,22 @@ export function createPokemonView(species, { scale = MODEL_SCALE, seed = 1, yaw 
       const amount = moving && !walk ? Math.min(1, smoothed / WALK_REFERENCE) : 0;
       for (const { index, sign, amplitude } of swing) instance.bones[index].rotation.x += Math.sin(phase) * sign * amplitude * 35 * DEG * amount;
       const hop = !swing.length && !walk && amount > 0 ? Math.abs(Math.sin(phase)) * 0.12 * amount : 0;
-      mesh.position.y = hover ? hover + Math.sin(time * 2.2) * 0.06 : hop;
+      hopFor = Math.max(0, hopFor - dt);
+      flinchFor = Math.max(0, flinchFor - dt);
+      const jump = Math.sin((hopFor / HOP_SECONDS) * Math.PI) * 0.18;
+      mesh.position.y = (hover ? hover + Math.sin(time * 2.2) * 0.06 : hop) + jump;
+      mesh.rotation.x = -Math.sin((flinchFor / HOP_SECONDS) * Math.PI) * 0.35;
     },
     dispose() {
       mesh.skeleton.dispose();
     },
   };
 }
+
+/** Cobblemon's animations for a move, best first: close moves are physical, the rest special. */
+const ATTACK_CLOSE = ['physical', 'special', 'status'];
+const ATTACK_RANGED = ['special', 'physical', 'status'];
+const HOP_SECONDS = 0.28;
 
 /** World units per model pixel for a species drawn at most `maxPixels` tall. */
 export function scaleFor(species, maxPixels) {

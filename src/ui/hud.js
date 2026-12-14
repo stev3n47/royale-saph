@@ -1,9 +1,12 @@
-// In-match HUD: the "24 ALIVE" counter, storm timer and elimination feed; the minimap with the storm's
-// circles on it; health, the bag and toasts; a purple edge to the screen while you stand in the storm; the
-// result screen at the end; the pause menu and the ?debug=1 overlay.
+// In-match HUD: the "24 ALIVE" and KO counters, storm timer and elimination feed; the minimap with the
+// storm's circles on it; health, your partner's move, the bag and toasts; damage numbers over whoever you
+// hit or who hits you; a purple edge to the screen while you stand in the storm and a red flash when you're
+// hit; the result screen at the end; the pause menu and the ?debug=1 overlay.
 import './hud.css';
 import { ITEMS, ITEM_IDS, POTIONS } from '../gameplay/items.js';
+import { MOVES } from '../gameplay/moves.js';
 import { inStorm, safeCircle } from '../gameplay/storm.js';
+import { TYPE_COLOURS } from '../gameplay/types.js';
 import { TILE } from '../world/tiles.js';
 
 const TILE_COLOURS = {
@@ -25,6 +28,20 @@ const HURT_SECONDS = 0.35;
 const ROOF_COLOURS = { red: '#c8463c', blue: '#3f6fc8' };
 const MINIMAP_HZ = 15;
 const DEBUG_HZ = 4;
+/** Seconds a damage number floats for, and the most on screen at once. */
+const NUMBER_SECONDS = 0.9;
+const MAX_NUMBERS = 24;
+/** How high over a trainer's feet a damage number starts, in world units. */
+const NUMBER_HEIGHT = 1.5;
+/**
+ * Hits on the same trainer within NUMBER_MERGE seconds add up in one number (Razor Leaf's pair, a crowd's
+ * volley); a new number near others younger than NUMBER_CROWD stacks NUMBER_STACK pixels above them.
+ */
+const NUMBER_MERGE = 0.35;
+const NUMBER_CROWD = 0.6;
+const NUMBER_STACK = 26;
+/** Seconds the screen's edge flashes red after a rival's hit. */
+const HIT_FLASH = 0.28;
 const DISCLAIMER = 'Unofficial fan game — not affiliated with Nintendo, Game Freak or The Pokémon Company';
 
 function renderBaseMinimap(map) {
@@ -77,15 +94,36 @@ export function noticeText(n) {
   if (n.kind === 'storm' && n.stage === 'shrink') return 'The storm is closing in!';
   if (n.kind === 'storm' && n.stage === 'wait') return 'A new safe zone is marked';
   if (n.kind === 'storm' && n.stage === 'closed') return 'The storm covers the island!';
+  if (n.kind === 'eliminated' && n.byYou) return `You knocked out ${n.name}!`;
   return '';
 }
 
 /** A line of the elimination feed, as HTML, or '' for notices it does not tell of. */
 export function feedLine(n) {
   const who = n.you ? '<b>You</b>' : `<b>${escape(n.name)}</b>`;
-  if (n.kind === 'eliminated') return `<span class="place">#${n.place}</span> ${who} ${n.you ? 'were' : 'was'} caught by the storm`;
+  const place = `<span class="place">#${n.place}</span>`;
+  if (n.kind === 'eliminated' && n.cause === 'battle' && n.byName) {
+    const by = n.byYou ? '<b class="you">You</b>' : `<b>${escape(n.byName)}</b>`;
+    return `${place} ${by} knocked out ${n.you ? '<b>you</b>' : `<b>${escape(n.name)}</b>`}`;
+  }
+  if (n.kind === 'eliminated') return `${place} ${who} ${n.you ? 'were' : 'was'} caught by the storm`;
   if (n.kind === 'winner') return `${who} ${n.you ? 'are' : 'is'} the last one standing!`;
   return '';
+}
+
+/** What a hit you dealt says under its number: '' for an ordinary one. */
+export function effectText(effect) {
+  if (effect === 'super') return 'Super effective!';
+  if (effect === 'weak') return 'Not very effective…';
+  return '';
+}
+
+/** The result screen's words for how your match ended ({ won, place, of, seconds, kos, cause, byName }). */
+export function resultText({ won, place, of, seconds, kos = 0, cause, byName }) {
+  const knocked = `${kos} KO${kos === 1 ? '' : 's'}`;
+  if (won) return { kicker: 'Last one standing', title: 'WINNER!', detail: `You outlasted ${of - 1} trainers in ${clockText(seconds)} · ${knocked}` };
+  const kicker = cause === 'battle' && byName ? `Knocked out by ${byName}` : 'Caught by the storm';
+  return { kicker, title: `#${place}`, detail: `of ${of} trainers · ${knocked} · survived ${clockText(seconds)}` };
 }
 
 /** The health bar's colour band: Pokémon green, yellow below half, red below a fifth. */
@@ -94,14 +132,24 @@ export function healthLevel(hp, max = 100) {
   return f > 0.5 ? 'high' : f > 0.2 ? 'mid' : 'low';
 }
 
-export function createHud(root, { debug = false, mobile = false, onPause, onResume, onQuit, onPlayAgain }) {
+/**
+ * @param {HTMLElement} root
+ * @param {object} options
+ * @param {HTMLElement | null} [options.attackButton] - the touch move button (input.js), labelled with your move
+ */
+export function createHud(root, { debug = false, mobile = false, attackButton = null, onPause, onResume, onQuit, onPlayAgain }) {
   const el = document.createElement('div');
   el.className = 'hud';
   el.hidden = true;
   el.innerHTML = `
     <div class="hud-vignette" aria-hidden="true"></div>
+    <div class="hud-flash" aria-hidden="true"></div>
+    <div class="hud-numbers" aria-hidden="true"></div>
     <div class="hud-corner">
-      <div class="hud-alive" data-testid="alive-counter"><span class="hud-alive-count">24</span> ALIVE</div>
+      <div class="hud-counts">
+        <div class="hud-alive" data-testid="alive-counter"><span class="hud-alive-count">24</span> ALIVE</div>
+        <div class="hud-kos" data-testid="kos"><span class="hud-kos-count">0</span> KO</div>
+      </div>
       <div class="hud-storm" data-testid="storm-timer" hidden><i aria-hidden="true"></i><span class="hud-storm-label"></span> <b class="hud-storm-time"></b></div>
       <ol class="hud-feed" aria-label="Eliminations" aria-live="polite"></ol>
     </div>
@@ -109,11 +157,20 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
     <div class="hud-toast" role="status" aria-live="polite" hidden></div>
     <div class="hud-dock">
       <div class="hud-bag" data-testid="bag" aria-label="Bag" hidden></div>
-      <div class="hud-health" data-testid="health" data-level="high">
-        <span class="hud-health-tag">HP</span>
-        <span class="hud-health-bar"><i></i></span>
-        <span class="hud-health-value">100</span>
-        <span class="hud-health-hint" hidden></span>
+      <div class="hud-dock-row">
+        <div class="hud-health" data-testid="health" data-level="high">
+          <span class="hud-health-tag">HP</span>
+          <span class="hud-health-bar"><i></i></span>
+          <span class="hud-health-value">100</span>
+          <span class="hud-health-hint" hidden></span>
+        </div>
+        <div class="hud-move" data-testid="move" ${mobile ? 'hidden' : ''}>
+          <img class="hud-move-portrait" alt="" hidden>
+          <span class="hud-move-type"></span>
+          <span class="hud-move-name"></span>
+          <span class="hud-move-keys"><kbd>J</kbd> or click</span>
+          <i class="hud-move-cooldown" aria-hidden="true"></i>
+        </div>
       </div>
     </div>
     <button class="hud-pause-button" type="button" aria-label="Pause" ${mobile ? '' : 'hidden'}>II</button>
@@ -124,6 +181,7 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
         <button class="btn primary" type="button" data-action="resume">Resume</button>
         <button class="btn" type="button" data-action="quit">Quit to menu</button>
         <p class="hint">${mobile ? '' : 'Press Esc to resume'}</p>
+        <p class="pause-credit" hidden></p>
         <p class="notice">${DISCLAIMER}</p>
       </div>
     </div>
@@ -158,6 +216,19 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
   const healthValue = $('.hud-health-value');
   const healthHint = $('.hud-health-hint');
   const vignette = $('.hud-vignette');
+  const flash = $('.hud-flash');
+  const numbersEl = $('.hud-numbers');
+  const kosCount = $('.hud-kos-count');
+  const kosEl = $('.hud-kos');
+  const moveEl = $('.hud-move');
+  const moveType = $('.hud-move-type');
+  const moveName = $('.hud-move-name');
+  const moveCooldown = $('.hud-move-cooldown');
+  const movePortrait = $('.hud-move-portrait');
+  const pauseCredit = $('.pause-credit');
+  movePortrait.addEventListener('error', () => (movePortrait.hidden = true));
+  const attackName = attackButton?.querySelector('.attack-name');
+  const attackCooldown = attackButton?.querySelector('.attack-cooldown');
   const resultEl = $('.hud-result');
   const pauseButton = $('.hud-pause-button');
   pauseButton.addEventListener('click', () => onPause?.());
@@ -180,6 +251,11 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
   let feed = []; // { li, time }
   let result = null; // { won, place, of, seconds } while it waits to show
   let resultDelay = 0;
+  let lastKos = -1;
+  let lastMove = '';
+  let lastCooldown = -1;
+  let flashTime = 0;
+  const numbers = []; // { el, x, y, time, live }
 
   function drawStorm(storm, player) {
     if (!storm?.enabled) return;
@@ -318,6 +394,86 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
     while (feed.length && feed[0].time <= 0) feed.shift().li.remove();
   }
 
+  /** Your partner's move, its type and how soon it can be used again, in the dock or on the touch button. */
+  function drawMove(player) {
+    const move = MOVES[player?.move];
+    if (!move) return;
+    if (player.move !== lastMove) {
+      lastMove = player.move;
+      const colour = TYPE_COLOURS[move.type];
+      moveType.textContent = move.type.toUpperCase();
+      moveName.textContent = move.name;
+      moveEl.style.setProperty('--type', colour);
+      if (attackButton) {
+        attackName.textContent = move.name;
+        attackButton.style.setProperty('--type', colour);
+        attackButton.setAttribute('aria-label', `Use ${move.name}`);
+      }
+    }
+    const left = Math.round((player.attackCooldown / move.cooldown) * 20) / 20;
+    if (left === lastCooldown) return;
+    lastCooldown = left;
+    moveCooldown.style.transform = `scaleX(${left})`;
+    moveEl.classList.toggle('ready', left === 0);
+    if (attackCooldown) attackCooldown.style.setProperty('--left', String(left));
+  }
+
+  function drawNumber(number, kind, text, label) {
+    number.el.className = `hud-number ${kind}`;
+    number.el.innerHTML = `${escape(text)}${label ? `<small>${escape(label)}</small>` : ''}`;
+    number.el.hidden = false;
+  }
+
+  /**
+   * A number over sim point (x, y) that floats up and fades: damage, or a word such as "Dodge!". Damage
+   * with a `key` (who was hit, and whether you dealt it) adds to a young number with the same key.
+   */
+  function addNumber(text, x, y, kind, label = '', key = null, value = 0) {
+    if (key !== null) {
+      const same = numbers.find((n) => n.live && n.key === key && n.time < NUMBER_MERGE);
+      if (same) {
+        same.value += value;
+        same.time = 0;
+        drawNumber(same, kind, String(same.value), label);
+        return;
+      }
+    }
+    let lift = 0;
+    for (const n of numbers) {
+      if (n.live && n.time < NUMBER_CROWD && Math.hypot(n.x - x, n.y - y) < 1.2) lift = Math.max(lift, n.lift + 1);
+    }
+    let number = numbers.find((n) => !n.live);
+    if (!number) {
+      if (numbers.length >= MAX_NUMBERS) number = numbers.reduce((a, b) => (a.time > b.time ? a : b));
+      else {
+        number = { el: document.createElement('span') };
+        numbersEl.append(number.el);
+        numbers.push(number);
+      }
+    }
+    Object.assign(number, { x, y, time: 0, live: true, key, value, lift: Math.min(lift, 3), drift: (Math.random() - 0.5) * 24 });
+    drawNumber(number, kind, text, label);
+  }
+
+  function moveNumbers(project, dt) {
+    for (const n of numbers) {
+      if (!n.live) continue;
+      n.time += dt;
+      const at = project?.(n.x, n.y, NUMBER_HEIGHT);
+      if (n.time >= NUMBER_SECONDS || !at) {
+        n.live = false;
+        n.el.hidden = true;
+        continue;
+      }
+      const t = n.time / NUMBER_SECONDS;
+      const rise = 46 * (1 - (1 - t) * (1 - t));
+      const pop = t < 0.12 ? 0.6 + (t / 0.12) * 0.55 : 1.15 - Math.min(1, (t - 0.12) / 0.2) * 0.15;
+      const y = at.y - rise - n.lift * NUMBER_STACK;
+      n.el.style.transform = `translate(${at.x + n.drift * t}px, ${y}px) translate(-50%, -50%) scale(${pop})`;
+      n.el.style.opacity = String(t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1);
+    }
+  }
+
   function toast(text) {
     toastEl.textContent = text;
     toastEl.hidden = false;
@@ -329,20 +485,32 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
   }
 
   function revealResult() {
-    const { won, place, of, seconds } = result;
+    const text = resultText(result);
+    resultEl.dataset.won = String(result.won);
     result = null;
-    resultEl.dataset.won = String(won);
-    $('.result-kicker').textContent = won ? 'Last one standing' : 'Caught by the storm';
-    $('.result-title').textContent = won ? 'WINNER!' : `#${place}`;
-    $('.result-detail').textContent = won ? `You outlasted ${of - 1} trainers in ${clockText(seconds)}` : `of ${of} trainers · survived ${clockText(seconds)}`;
+    $('.result-kicker').textContent = text.kicker;
+    $('.result-title').textContent = text.title;
+    $('.result-detail').textContent = text.detail;
     resultEl.hidden = false;
     pauseButton.hidden = true;
     $('[data-action="again"]').focus();
   }
 
   return {
-    /** Shows the HUD for a new match on `map`. */
-    start(map) {
+    /**
+     * Shows the HUD for a new match on `map`. `partner` ({ name, portraitUrl, credit }), where the look has
+     * portraits, puts your partner's face on the move card and who drew it on the pause screen.
+     */
+    start(map, partner = null) {
+      movePortrait.hidden = !partner?.portraitUrl;
+      if (partner?.portraitUrl) {
+        movePortrait.crossOrigin = 'anonymous';
+        movePortrait.src = partner.portraitUrl;
+        movePortrait.alt = partner.name ?? '';
+      }
+      moveEl.title = partner?.credit ? `${partner.name}: ${partner.credit}` : '';
+      pauseCredit.hidden = !partner?.credit;
+      pauseCredit.textContent = partner?.credit ? `Your ${partner.name}: ${partner.credit}.` : '';
       base = renderBaseMinimap(map);
       rooms = map.rooms ?? [];
       minimap.width = map.size;
@@ -361,6 +529,15 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
       resultEl.hidden = true;
       pauseButton.hidden = !mobile;
       vignette.classList.remove('on');
+      flash.classList.remove('on');
+      flashTime = 0;
+      lastKos = -1;
+      lastMove = '';
+      lastCooldown = -1;
+      for (const n of numbers) {
+        n.live = false;
+        n.el.hidden = true;
+      }
       drawBag(null);
       el.hidden = false;
     },
@@ -378,24 +555,42 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
       result = outcome;
       resultDelay = RESULT_DELAY;
     },
-    /** state: { actors, alive, storm, fps, drawCalls, seed, tier, tick, report, player, lootByRoom, notices } */
+    /**
+     * state: { actors, alive, storm, fps, drawCalls, seed, tier, tick, report, player, lootByRoom, notices,
+     * project }, where project(x, y, height) puts a sim point on screen (match.js).
+     */
     update(state, dt) {
       if (state.alive !== lastAlive) {
         lastAlive = state.alive;
         aliveCount.textContent = String(state.alive);
       }
-      drawBag(state.player);
-      drawHealth(state.player, dt);
-      drawStormTimer(state.storm);
       const p = state.player;
+      if (p && p.kos !== lastKos) {
+        lastKos = p.kos;
+        kosCount.textContent = String(p.kos);
+        kosEl.classList.toggle('some', p.kos > 0);
+      }
+      drawBag(p);
+      drawHealth(p, dt);
+      drawMove(p);
+      drawStormTimer(state.storm);
       vignette.classList.toggle('on', Boolean(p?.alive && inStorm(state.storm, p.x, p.y)));
       let text = '';
       for (const n of state.notices ?? []) {
         text = noticeText(n) || text;
         const line = feedLine(n);
         if (line) addFeed(line);
+        if (n.kind === 'hit') {
+          const kind = `${n.dealt ? 'dealt' : 'taken'} ${n.effect}`;
+          const key = `${n.dealt ? 'dealt' : 'taken'}:${n.target ?? -1}`;
+          addNumber(String(n.damage), n.x, n.y, kind, n.dealt ? effectText(n.effect) : '', key, n.damage);
+          if (!n.dealt) flashTime = HIT_FLASH;
+        } else if (n.kind === 'dodge') addNumber('Dodge!', n.x, n.y, 'dodge');
       }
       if (text) toast(text);
+      flashTime = Math.max(0, flashTime - dt);
+      flash.classList.toggle('on', flashTime > 0);
+      moveNumbers(state.project, dt);
       if (toastTime > 0) {
         toastTime -= dt;
         if (toastTime <= 0) toastEl.hidden = true;
@@ -418,7 +613,7 @@ export function createHud(root, { debug = false, mobile = false, onPause, onResu
         debugEl.textContent = [
           `FPS ${state.fps}  calls ${state.drawCalls}`,
           `seed ${state.seed}  tier ${state.tier}`,
-          `tick ${state.tick}  hp ${Math.ceil(p?.hp ?? 0)}`,
+          `tick ${state.tick}  hp ${Math.ceil(p?.hp ?? 0)}  kos ${p?.kos ?? 0}  move ${p?.move ?? '-'}`,
           s?.enabled ? `storm ${s.phase} ${s.stage} ${s.timeLeft.toFixed(1)} s  r ${s.radius.toFixed(1)}` : 'storm off',
           `assets ${r?.manifest ?? '-'}  loaded ${r?.loaded ?? 0}  fallbacks ${r?.fallbacks.length ?? 0}`,
         ].join('\n');

@@ -1,5 +1,6 @@
 // One entry point for effects: names from catalog.js go to pixelfx sprites or to Effekseer.
-import { EFFEKSEER_BASE, EFFEKSEER_EFFECTS, GALLERY, PIXEL_EFFECTS, PREBAKED } from './catalog.js';
+import { SHOT_HEIGHT, TYPE_LOOK } from '../battleViews.js';
+import { EFFEKSEER_BASE, EFFEKSEER_EFFECTS, GALLERY, PREBAKED, pixelEffect } from './catalog.js';
 import { EffekseerPass, createEffekseerLayer } from './effekseer.js';
 import { bakePixelFx } from './pixelBake.js';
 import { createSpriteFxLayer } from './spriteFx.js';
@@ -20,12 +21,14 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
   };
   let galleryIndex = 0;
 
+  const typeColours = Object.fromEntries(Object.entries(TYPE_LOOK).map(([type, look]) => [type, look.glow]));
+
   function bake(name) {
     if (sprites.has(name)) return true;
-    const def = PIXEL_EFFECTS[name];
+    const def = pixelEffect(name, typeColours);
     if (!def || report.pixelfx.failed.includes(name)) return false;
     try {
-      sprites.register(name, bakePixelFx(def.mod, def.options, { fps: def.fps }));
+      sprites.register(name, bakePixelFx(def.mod, def.options, { fps: def.fps, drop: def.drop }));
       report.pixelfx.baked++;
       return true;
     } catch (err) {
@@ -37,9 +40,8 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
 
   /** Plays `name` at sim (x, y). Returns whether anything started. */
   function play(name, x, y, options = {}) {
-    if (name in PIXEL_EFFECTS) return bake(name) && sprites.play(name, x, y, options);
     if (name in EFFEKSEER_EFFECTS) return !!efk?.play(name, x, options.height ?? 0, y, options);
-    return false;
+    return bake(name) && sprites.play(name, x, y, options);
   }
 
   for (const name of PREBAKED) bake(name);
@@ -55,8 +57,11 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
       for (const event of events) {
         if (event.type === 'roll') play('rollDust', event.x, event.y, { flip: event.dirX < 0 });
         else if (event.type === 'heal') play('heal', event.x, event.y);
-        else if (event.type === 'eliminated') play('zap', event.x, event.y);
-        else if (event.type === 'winner') {
+        else if (event.type === 'eliminated') {
+          play('zap', event.x, event.y);
+          // A knockout in battle lands with the full HD impact.
+          if (event.cause === 'battle') play('impact', event.x, event.y, { height: SHOT_HEIGHT });
+        } else if (event.type === 'winner') {
           play('lootBeam', event.x, event.y);
           play('aura', event.x, event.y);
         }

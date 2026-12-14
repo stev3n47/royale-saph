@@ -1,0 +1,238 @@
+import { describe, expect, it } from 'vitest';
+import { STEP } from '../../src/core/loop.js';
+import { AIM_SLACK, blocksShot, clearShot, findTarget } from '../../src/gameplay/battle.js';
+import { MAX_RANGE, MOVES, moveFor, partnerFor } from '../../src/gameplay/moves.js';
+import { tryStartRoll } from '../../src/gameplay/player.js';
+import { MAX_HP, createSim, drainEvents } from '../../src/gameplay/sim.js';
+import { LAST_DEX, typesOf } from '../../src/gameplay/speciesTypes.js';
+import { DAMAGE_FACTOR, TYPES, TYPE_COLOURS, effectLabel, effectiveness } from '../../src/gameplay/types.js';
+import { generateMap, tileAt } from '../../src/world/mapGen.js';
+import { TILE, isOutdoorTile } from '../../src/world/tiles.js';
+
+const map = generateMap(1234);
+
+/** The first row of `length` open tiles outside, with open rows above and below: room for a duel. */
+function openStrip(length) {
+  for (let y = 10; y < map.size - 10; y++) {
+    for (let x = 10; x < map.size - length - 10; x++) {
+      let ok = true;
+      for (let dx = 0; dx < length && ok; dx++) {
+        for (let dy = -1; dy <= 1 && ok; dy++) ok = isOutdoorTile(tileAt(map, x + dx, y + dy));
+      }
+      if (ok) return { x: x + 0.5, y: y + 0.5 };
+    }
+  }
+  throw new Error('no open strip');
+}
+
+/** A sim with `count` trainers in a row `gap` apart, partners as given, and no storm. */
+function duel(partners, gap = 4) {
+  const sim = createSim({ map, seed: 1234, actorCount: partners.length, storm: { enabled: false }, partners });
+  const start = openStrip(Math.ceil(gap * (partners.length - 1)) + 2);
+  sim.actors.forEach((a, i) => {
+    a.x = a.px = start.x + i * gap;
+    a.y = a.py = start.y;
+    a.facing = 'right';
+    sim.grid.updateDynamic(a.id, a.x, a.y, 0.3);
+  });
+  return sim;
+}
+
+const fire = partnerFor(4); // Charmander
+const water = partnerFor(7); // Squirtle
+const grass = partnerFor(1); // Bulbasaur
+const electric = partnerFor(25); // Pikachu
+
+/** Steps until `done(events)` or `seconds` pass; returns every event. */
+function run(sim, seconds, done = () => false) {
+  const all = [];
+  for (let t = 0; t < seconds / STEP; t++) {
+    sim.step(STEP);
+    all.push(...drainEvents(sim));
+    if (done(all)) break;
+  }
+  return all;
+}
+
+describe('types', () => {
+  it('follows the series chart', () => {
+    expect(effectiveness('fire', ['grass'])).toBe(2);
+    expect(effectiveness('water', ['fire'])).toBe(2);
+    expect(effectiveness('electric', ['ground'])).toBe(0);
+    expect(effectiveness('ghost', ['normal'])).toBe(0);
+    expect(effectiveness('fire', ['water', 'rock'])).toBe(0.25);
+    expect(effectiveness('grass', ['water', 'ground'])).toBe(4);
+    expect(effectiveness('fighting', ['normal', 'flying'])).toBe(1);
+    expect(effectiveness('dragon', ['fairy'])).toBe(0);
+    expect(effectiveness('poison', ['steel'])).toBe(0);
+    expect(effectiveness('nothing', ['fire'])).toBe(1);
+  });
+
+  it('softens every multiplier so no matchup is hopeless', () => {
+    const seen = new Set();
+    for (const a of TYPES) for (const d of TYPES) for (const e of TYPES) seen.add(effectiveness(a, d === e ? [d] : [d, e]));
+    for (const m of seen) expect(DAMAGE_FACTOR[m]).toBeGreaterThan(0);
+    expect(DAMAGE_FACTOR[0]).toBeLessThan(DAMAGE_FACTOR[0.5]);
+    expect(DAMAGE_FACTOR[4]).toBeGreaterThan(DAMAGE_FACTOR[2]);
+    expect([effectLabel(1.5), effectLabel(0.7), effectLabel(1)]).toEqual(['super', 'weak', 'normal']);
+    for (const type of TYPES) expect(TYPE_COLOURS[type]).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it('knows every species up to the newest', () => {
+    expect(LAST_DEX).toBeGreaterThanOrEqual(1025);
+    expect(typesOf(1)).toEqual(['grass', 'poison']);
+    expect(typesOf(6)).toEqual(['fire', 'flying']);
+    expect(typesOf(35)).toEqual(['fairy']);
+    expect(typesOf(94)).toEqual(['ghost', 'poison']);
+    expect(typesOf(1025)).toEqual(['poison', 'ghost']);
+    expect(typesOf(0)).toEqual(['normal']);
+    expect(typesOf(LAST_DEX + 1)).toEqual(['normal']);
+    for (let dex = 1; dex <= LAST_DEX; dex++) for (const type of typesOf(dex)) expect(TYPES).toContain(type);
+  });
+});
+
+describe('moves', () => {
+  it('gives every type a move after the partner’s first type', () => {
+    for (const type of TYPES) {
+      expect(MOVES[type].type).toBe(type);
+      expect(MOVES[type].damage * MOVES[type].shots).toBeGreaterThanOrEqual(9);
+      expect(MOVES[type].range).toBeLessThanOrEqual(MAX_RANGE);
+    }
+    expect(fire).toEqual({ types: ['fire'], move: 'fire' });
+    expect(MOVES[grass.move].name).toBe('Razor Leaf');
+    expect(MOVES[electric.move].name).toBe('Thunder Shock');
+    expect(moveFor(['unknown'])).toBe('normal');
+  });
+});
+
+describe('battles', () => {
+  it('lets shots pass over water but not through buildings or trees', () => {
+    const find = (tile) => {
+      for (let i = 0; i < map.tiles.length; i++) if (map.tiles[i] === tile) return { x: (i % map.size) + 0.5, y: Math.floor(i / map.size) + 0.5 };
+      return null;
+    };
+    for (const [tile, blocked] of [[TILE.WATER, false], [TILE.BUILDING, true], [TILE.TREE, true], [TILE.GRASS, false]]) {
+      const at = find(tile);
+      expect(blocksShot(map, at.x, at.y)).toBe(blocked);
+    }
+    const start = openStrip(6);
+    expect(clearShot(map, start.x, start.y, start.x + 5, start.y)).toBe(true);
+  });
+
+  it('aims at the nearest rival in reach and hurts them by type', () => {
+    const sim = duel([water, fire, fire], 3);
+    const [squirtle, near, far] = sim.actors;
+    expect(findTarget(sim, squirtle, MOVES.water.range * AIM_SLACK)).toBe(near);
+    squirtle.intent.attack = true;
+    const events = run(sim, 1, (all) => all.some((e) => e.type === 'hit'));
+    const attack = events.find((e) => e.type === 'attack');
+    expect(attack).toMatchObject({ id: squirtle.id, move: 'water', target: near.id });
+    expect(attack.dirX).toBeCloseTo(1, 6);
+    const hit = events.find((e) => e.type === 'hit');
+    // Water Gun on a Fire type: super effective.
+    expect(hit).toMatchObject({ id: near.id, by: squirtle.id, move: 'water', damage: Math.round(MOVES.water.damage * 1.5), effect: 'super' });
+    expect(near.hp).toBe(MAX_HP - hit.damage);
+    expect(far.hp).toBe(MAX_HP);
+    expect(near.x).toBeGreaterThan(squirtle.x + 3); // knocked back
+    expect(near.hurtTime).toBeGreaterThan(0);
+  });
+
+  it('waits out a move’s cooldown between uses', () => {
+    const sim = duel([fire, grass], 3);
+    const [charmander] = sim.actors;
+    let attacks = 0;
+    for (let t = 0; t < 2 / STEP; t++) {
+      charmander.intent.attack = true; // held down
+      sim.step(STEP);
+      attacks += drainEvents(sim).filter((e) => e.type === 'attack').length;
+    }
+    expect(attacks).toBe(Math.floor(2 / MOVES.fire.cooldown) + 1);
+  });
+
+  it('sends out every shot of a move that has several', () => {
+    const sim = duel([grass, water], 3);
+    sim.player.intent.attack = true;
+    const events = run(sim, 1, (all) => all.filter((e) => e.type === 'hit' || e.type === 'shotEnd').length >= 2);
+    const hits = events.filter((e) => e.type === 'hit');
+    expect(hits.length).toBe(2);
+    // Razor Leaf on a Water type: super effective, two leaves.
+    expect(hits.every((h) => h.damage === Math.round(MOVES.grass.damage * 1.5) && h.effect === 'super')).toBe(true);
+  });
+
+  it('lets a rolling trainer slip through a shot', () => {
+    const sim = duel([electric, water], 3.5);
+    const [pikachu, target] = sim.actors;
+    pikachu.intent.attack = true;
+    sim.step(STEP);
+    // Rolling straight at the shot, so it would hit them if the roll didn't carry them through.
+    target.intent.mx = -1;
+    target.intent.my = 0;
+    expect(tryStartRoll(target)).toBe(true);
+    const events = run(sim, 0.5, (all) => all.some((e) => e.type === 'shotEnd' || e.type === 'hit'));
+    expect(events.some((e) => e.type === 'dodge' && e.id === target.id)).toBe(true);
+    expect(events.some((e) => e.type === 'hit')).toBe(false);
+    expect(target.hp).toBe(MAX_HP);
+  });
+
+  it('fires the way you face with nobody in reach, and the shot fades at its range', () => {
+    const sim = duel([fire, fire], 12);
+    sim.player.intent.attack = true;
+    const events = run(sim, 2, (all) => all.some((e) => e.type === 'shotEnd'));
+    expect(events.find((e) => e.type === 'attack')).toMatchObject({ target: -1, dirX: 1, dirY: 0 });
+    const end = events.find((e) => e.type === 'shotEnd');
+    expect(end.reason).toBe('range');
+    expect(end.x - sim.player.x).toBeCloseTo(MOVES.fire.range, 1);
+  });
+
+  it('stops a shot at a wall', () => {
+    const sim = duel([fire], 1);
+    // Stand just south of a building and fire north into it.
+    let spot = null;
+    for (let i = 0; i < map.tiles.length && !spot; i++) {
+      const x = i % map.size;
+      const y = Math.floor(i / map.size);
+      if (map.tiles[i] === TILE.BUILDING && isOutdoorTile(tileAt(map, x, y + 1)) && isOutdoorTile(tileAt(map, x, y + 2))) spot = { x: x + 0.5, y: y + 2.2 };
+    }
+    Object.assign(sim.player, { x: spot.x, y: spot.y, px: spot.x, py: spot.y, facing: 'up' });
+    sim.player.intent.attack = true;
+    const events = run(sim, 1, (all) => all.some((e) => e.type === 'shotEnd'));
+    const end = events.find((e) => e.type === 'shotEnd');
+    expect(end.reason).toBe('wall');
+    expect(end.y).toBeLessThan(spot.y - 1);
+    expect(end.y).toBeGreaterThan(spot.y - 2.5);
+  });
+
+  it('knocks a trainer out, credits the one who did it and crowns the last one standing', () => {
+    const sim = duel([fire, grass], 3);
+    const [charmander, bulbasaur] = sim.actors;
+    bulbasaur.hp = 5;
+    charmander.intent.attack = true;
+    const events = run(sim, 1, (all) => all.some((e) => e.type === 'winner'));
+    expect(events.find((e) => e.type === 'eliminated')).toMatchObject({ id: bulbasaur.id, cause: 'battle', by: charmander.id, place: 2 });
+    expect(events.find((e) => e.type === 'winner')).toMatchObject({ id: charmander.id });
+    expect(bulbasaur).toMatchObject({ alive: false, hp: 0, by: charmander.id, place: 2 });
+    expect(charmander).toMatchObject({ kos: 1, place: 1 });
+    expect(sim.winner).toBe(charmander.id);
+    expect(sim.shots.length).toBe(0);
+    // Nobody fights once the match is won.
+    charmander.intent.attack = true;
+    sim.step(STEP);
+    expect(drainEvents(sim).some((e) => e.type === 'attack')).toBe(false);
+  });
+
+  it('plays out the same for the same inputs', () => {
+    const log = () => {
+      const sim = duel([fire, water, grass, electric], 2.5);
+      const out = [];
+      for (let t = 0; t < 6 / STEP; t++) {
+        for (const a of sim.actors) a.intent.attack = (t + a.id * 7) % 20 === 0;
+        sim.step(STEP);
+        out.push(...drainEvents(sim).map((e) => `${e.tick}:${e.type}:${e.id}:${e.damage ?? ''}`));
+      }
+      return out;
+    };
+    const first = log();
+    expect(first.some((e) => e.includes(':hit:'))).toBe(true);
+    expect(log()).toEqual(first);
+  });
+});

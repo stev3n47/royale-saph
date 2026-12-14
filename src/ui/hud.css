@@ -2,7 +2,9 @@
 
 /* ---------------------------------------------------------------- HUD */
 
-.hud {
+/* #ui gives its children pointer events (style.css); the HUD covers the game, so clicks must pass through it
+   to the canvas, where the mouse aims your partner's move. Its panels take them back below. */
+#ui > .hud {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -38,6 +40,37 @@
 
 .hud-alive-count {
   color: var(--accent);
+}
+
+/* Beside "ALIVE": how many rivals you have knocked out. */
+.hud-counts {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.hud-kos {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.7rem;
+  font-weight: 900;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: var(--line);
+  background: #3b3550;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.hud-kos-count {
+  font-size: 1.3rem;
+  color: #c9c3dc;
+}
+
+.hud-kos.some .hud-kos-count {
+  color: var(--gold);
 }
 
 .hud-storm {
@@ -116,6 +149,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hud-feed b.you {
+  color: var(--gold);
+}
+
 .hud-feed b {
   color: var(--gold);
 }
@@ -146,6 +183,73 @@
   from {
     opacity: 0.7;
   }
+}
+
+/* A rival's hit: the edge of the screen flashes red for a moment. */
+.hud-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(230, 40, 40, 0.3) 82%, rgba(190, 10, 20, 0.62) 100%);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+
+.hud-flash.on {
+  opacity: 1;
+  transition: none;
+}
+
+/* Damage numbers float up from whoever was hit; match.js projects them onto the screen. */
+.hud-numbers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hud-number {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 900;
+  font-size: 1.55rem;
+  line-height: 1;
+  color: #ffffff;
+  white-space: nowrap;
+  -webkit-text-stroke: 1.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink);
+  will-change: transform, opacity;
+}
+
+.hud-number small {
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  -webkit-text-stroke: 1px var(--ink);
+}
+
+.hud-number.dealt.super {
+  font-size: 1.85rem;
+  color: #ffb02e;
+}
+
+.hud-number.dealt.weak {
+  font-size: 1.3rem;
+  color: #c8c4d4;
+}
+
+.hud-number.taken {
+  color: #ff5a4f;
+}
+
+.hud-number.dodge {
+  font-size: 1.1rem;
+  color: #8fe3ff;
 }
 
 .hud-minimap {
@@ -214,6 +318,7 @@
 }
 
 .pause-panel .hint,
+.pause-panel .pause-credit,
 .pause-panel .notice {
   margin: 0;
   font-size: 0.8rem;
@@ -250,12 +355,51 @@
   border: 3px solid var(--ink);
 }
 
-.roll-button {
+/* The thumb's main button: your partner's move, in its type's colour, and how soon it is ready again. */
+.attack-button {
   position: absolute;
   right: max(1.5rem, env(safe-area-inset-right));
-  bottom: 2rem;
-  width: 5.5rem;
-  height: 5.5rem;
+  bottom: 1.6rem;
+  display: grid;
+  place-items: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  padding: 0.4rem;
+  overflow: hidden;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #ffffff;
+  text-shadow: 0 2px 0 var(--ink);
+  background: var(--type, #a8a77a);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink), inset 0 -0.6rem 0 rgba(0, 0, 0, 0.16);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.attack-name {
+  position: relative;
+  z-index: 1;
+}
+
+.attack-cooldown {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 24, 43, 0.55);
+  transform: scaleY(var(--left, 0));
+  transform-origin: bottom;
+}
+
+/* Left of the move button: the dodge roll. */
+.roll-button {
+  position: absolute;
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 7.3rem);
+  bottom: 1.4rem;
+  width: 4.4rem;
+  height: 4.4rem;
   font: inherit;
   font-weight: 900;
   color: var(--ink);
@@ -267,11 +411,11 @@
   touch-action: none;
 }
 
-/* Above the roll button: drink a potion. */
+/* Above the move button: drink a potion. */
 .heal-button {
   position: absolute;
-  right: calc(max(1.5rem, env(safe-area-inset-right)) + 0.75rem);
-  bottom: 8.6rem;
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 1.25rem);
+  bottom: 8.9rem;
   width: 4rem;
   height: 4rem;
   font: inherit;
@@ -286,6 +430,7 @@
   touch-action: none;
 }
 
+.attack-button:active,
 .roll-button:active,
 .heal-button:active {
   transform: translateY(3px);
@@ -307,6 +452,81 @@
   width: max-content;
   max-width: min(92vw, 40rem);
   pointer-events: none;
+}
+
+/* Health beside your partner's move. */
+.hud-dock-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.hud-move {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.7rem 0.35rem 0.4rem;
+  overflow: hidden;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--line);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  white-space: nowrap;
+}
+
+/* Your partner's face (SpriteCollab's portraits, 40 x 40 pixels), drawn pixel for pixel. */
+.hud-move-portrait {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -0.15rem 0;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.hud-move-type {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  background: var(--type, #a8a77a);
+  border-radius: 5px;
+}
+
+.hud-move-keys {
+  padding-left: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-left: 2px solid rgba(20, 24, 43, 0.25);
+}
+
+.hud-move-keys kbd {
+  display: inline-block;
+  min-width: 1.2rem;
+  padding: 0 0.25rem;
+  font: inherit;
+  font-weight: 900;
+  text-align: center;
+  color: var(--line);
+  background: var(--ink);
+  border-radius: 4px;
+}
+
+/* How long until the move is ready: a bar along the bottom that empties. */
+.hud-move-cooldown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--type, #a8a77a);
+  transform-origin: left;
+  transform: scaleX(0);
 }
 
 .hud-bag {
@@ -469,11 +689,18 @@
 /* On touch screens the bag and health stay low, between the joystick and the buttons, clear of the player. */
 @media (pointer: coarse) {
   .hud-dock {
-    max-width: calc(100vw - 22rem);
+    max-width: calc(100vw - 2 * 13.5rem);
   }
 
   .hud-health-bar {
     width: clamp(5.5rem, 17vw, 12rem);
+  }
+}
+
+/* Small phones: the bag above already counts the potions, and the move buttons leave no room for it twice. */
+@media (pointer: coarse) and (max-width: 700px) {
+  .hud-health-hint {
+    display: none;
   }
 }
 

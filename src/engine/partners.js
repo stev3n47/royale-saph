@@ -2,6 +2,8 @@
 // models, lit and shadowed like the rest of the scene. View only: the simulation knows nothing of them.
 // Each follows its trainer's trail and faces where it walks. When its model arrives, its trainer throws a
 // Poké Ball and it comes out a moment later; when its trainer is beaten, it faints and leaves with them.
+// In battle it steps out in front of its trainer, toward the rival, turns to face them and lunges with each
+// move; a while after the last one it falls back in behind.
 import { Group } from 'three';
 import { facingVector } from '../gameplay/player.js';
 import { LOSE_SECONDS } from './actorViews.js';
@@ -13,6 +15,12 @@ export const FOLLOW_DISTANCE = 0.95;
 /** Partners taller than this many model pixels are drawn smaller, so they don't hide their trainers. */
 export const PARTNER_MAX_PIXELS = 36;
 const RUN_SPEED = 6; // units per second; faster than walking, as when the trainer rolls
+/** Seconds a partner stays out in front after its trainer's last move. */
+export const STANCE_SECONDS = 1.4;
+/** How far in front of its trainer a partner stands in battle, and how far it lunges with a move. */
+const STANCE_DISTANCE = 0.8;
+const LUNGE = 0.32;
+const LUNGE_SECONDS = 0.26;
 
 /**
  * @param {import('three').Scene} scene
@@ -49,7 +57,7 @@ export function createPartners(scene, { actors, choices, species = createSpecies
     pokemon.root.name = `partner-${actors[i].id}`;
     pokemon.root.position.set(point[0], 0, point[1]);
     group.add(pokemon.root);
-    views[i] = { pokemon, x: point[0], y: point[1], speed: 0, heading: pokemon.root.rotation.y, downFor: null };
+    views[i] = { pokemon, x: point[0], y: point[1], speed: 0, heading: pokemon.root.rotation.y, downFor: null, stance: 0, out: 0, lunge: 0, aimX: 0, aimY: 1 };
     report.active++;
     pokemon.cry();
     onAppear?.(point[0], point[1]);
@@ -66,6 +74,26 @@ export function createPartners(scene, { actors, choices, species = createSpecies
         if (id !== model.id || views[i] || pending.has(i) || !actors[i].alive) return;
         pending.set(i, onSendOut?.(i) ?? 0);
       });
+    },
+    /** Actor i used its move toward (dirX, dirY): its partner steps out, faces the rival and lunges. */
+    attack(i, dirX, dirY, melee = false) {
+      const view = views[i];
+      if (!view || view.downFor !== null) return;
+      view.stance = STANCE_SECONDS;
+      view.lunge = LUNGE_SECONDS;
+      view.aimX = dirX;
+      view.aimY = dirY;
+      view.pokemon.attack?.(melee);
+    },
+    /** Actor i was hit: its partner reacts. */
+    hurt(i) {
+      const view = views[i];
+      if (view && view.downFor === null) view.pokemon.hurt?.();
+    },
+    /** Where actor i's partner stands, as [x, y], or null if it isn't out. */
+    positionOf(i) {
+      const view = views[i];
+      return view && view.pokemon.root.visible ? [view.x, view.y] : null;
     },
     update(alpha, dt) {
       for (const [i, left] of pending) {
@@ -89,15 +117,28 @@ export function createPartners(scene, { actors, choices, species = createSpecies
         view.pokemon.root.visible = view.downFor === null || view.downFor < LOSE_SECONDS;
         if (!view.pokemon.root.visible) return;
         trail.behind(FOLLOW_DISTANCE, point);
-        const dx = point[0] - view.x;
-        const dy = point[1] - view.y;
+        // In battle: out in front of the trainer toward the rival, eased there and back.
+        view.stance = Math.max(0, view.stance - dt);
+        view.lunge = Math.max(0, view.lunge - dt);
+        const fighting = view.stance > 0 && actor.alive;
+        view.out += ((fighting ? 1 : 0) - view.out) * Math.min(1, dt * (fighting ? 10 : 4));
+        const tx = actor.px + (actor.x - actor.px) * alpha;
+        const ty = actor.py + (actor.y - actor.py) * alpha;
+        const reach = STANCE_DISTANCE + Math.sin((view.lunge / LUNGE_SECONDS) * Math.PI) * LUNGE;
+        const x = point[0] + (tx + view.aimX * reach - point[0]) * view.out;
+        const y = point[1] + (ty + view.aimY * reach - point[1]) * view.out;
+        const dx = x - view.x;
+        const dy = y - view.y;
         const moved = Math.hypot(dx, dy);
         if (dt > 0) view.speed = moved / dt;
-        if (moved > 1e-4) view.heading = Math.atan2(-dx, -dy); // model fronts face -z
-        view.x = point[0];
-        view.y = point[1];
+        if (fighting) view.heading = Math.atan2(-view.aimX, -view.aimY);
+        else if (moved > 1e-4) view.heading = Math.atan2(-dx, -dy); // model fronts face -z
+        view.x = x;
+        view.y = y;
         view.pokemon.root.position.set(view.x, 0, view.y);
-        view.pokemon.update(dt, { speed: view.speed, heading: view.heading, run: view.speed > RUN_SPEED });
+        // Lunging isn't walking: the feet stay still for it.
+        const walking = fighting && view.lunge > 0 ? 0 : view.speed;
+        view.pokemon.update(dt, { speed: walking, heading: view.heading, run: view.speed > RUN_SPEED, turn: fighting });
       });
     },
     dispose() {

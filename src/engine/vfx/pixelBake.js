@@ -11,6 +11,9 @@ import { clearFrame, createFrame, createFx } from 'pixelfx';
 /** Largest atlas side in texels; WebGL2 guarantees at least 4096. */
 export const MAX_ATLAS = 4096;
 
+/** How far, per channel, a shade may be from a dropped colour and still be left out. */
+export const DROP_NEAR = 28;
+
 /** Columns that keep the atlas roughly square and inside MAX_ATLAS. */
 export function atlasLayout(frames, width, height) {
   let cols = Math.max(1, Math.min(frames, Math.round(Math.sqrt((frames * height) / width))));
@@ -25,9 +28,11 @@ export function atlasLayout(frames, width, height) {
 /**
  * @param {{ meta: object, create?: Function }} mod - a pixelfx effect module (import * as mod from 'pixelfx/fx/...')
  * @param {object} [options] - the effect's own options: seed, palette, ...
- * @param {{ fps?: number }} [settings]
+ * @param {{ fps?: number, drop?: string[] }} [settings] - `drop`: '#rrggbb' colours to leave out, and shades
+ *   within DROP_NEAR of them (pixelfx fades and mixes its colours), such as the soot-black dent and cracks an
+ *   effect paints into the floor, which would float on an upright quad
  */
-export function bakePixelFx(mod, options = {}, { fps } = {}) {
+export function bakePixelFx(mod, options = {}, { fps, drop = [] } = {}) {
   const meta = mod.meta ?? {};
   if (!Array.isArray(meta.size)) throw new Error('pixelfx effect has no meta.size');
   const [width, height] = meta.size;
@@ -40,6 +45,16 @@ export function bakePixelFx(mod, options = {}, { fps } = {}) {
   const atlasWidth = cols * width;
   const atlasHeight = rows * height;
   const data = new Uint8Array(atlasWidth * atlasHeight * 4);
+  const dropped = drop.map((hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  });
+  // pixelfx packs colours as 0xAABBGGRR.
+  const isDropped = (c) =>
+    dropped.some(
+      ([r, g, b]) =>
+        Math.abs((c & 255) - r) <= DROP_NEAR && Math.abs(((c >>> 8) & 255) - g) <= DROP_NEAR && Math.abs(((c >>> 16) & 255) - b) <= DROP_NEAR,
+    );
 
   const frame = createFrame(width, height);
   const fx = createFx(mod, { ...options, x: originX, y: originY });
@@ -54,8 +69,9 @@ export function bakePixelFx(mod, options = {}, { fps } = {}) {
       let dst = ((atlasHeight - 1 - (cellY + y)) * atlasWidth + cellX) * 4;
       let src = y * width;
       for (let x = 0; x < width; x++, src++, dst += 4) {
-        const c = frame.color[src];
+        let c = frame.color[src];
         const l = frame.light[src];
+        if (dropped.length && c >>> 24 && isDropped(c)) c = 0;
         const a = c >>> 24;
         const k = a / 255;
         data[dst] = Math.min(255, (c & 255) * k + (l & 255));

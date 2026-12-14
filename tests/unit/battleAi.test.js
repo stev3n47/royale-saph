@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { STEP } from '../../src/core/loop.js';
+import { createRng } from '../../src/core/rng.js';
+import { createBots, updateBots } from '../../src/gameplay/ai.js';
+import { partnerFor } from '../../src/gameplay/moves.js';
+import { createSim, drainEvents } from '../../src/gameplay/sim.js';
+import { generateMap, tileAt } from '../../src/world/mapGen.js';
+import { isOutdoorTile } from '../../src/world/tiles.js';
+
+const map = generateMap(77);
+
+function openSpot(length) {
+  for (let y = 12; y < map.size - 12; y++) {
+    for (let x = 12; x < map.size - length - 12; x++) {
+      let ok = true;
+      for (let dx = -2; dx < length + 2 && ok; dx++) for (let dy = -3; dy <= 3 && ok; dy++) ok = isOutdoorTile(tileAt(map, x + dx, y + dy));
+      if (ok) return { x: x + 0.5, y: y + 0.5 };
+    }
+  }
+  throw new Error('no open ground');
+}
+
+/** Two bots `gap` apart on open ground, with the storm at `phase` and far away. */
+function pair(gap, phase) {
+  const partners = [partnerFor(25), partnerFor(4), partnerFor(7)];
+  const sim = createSim({ map, seed: 77, actorCount: 3, partners });
+  const at = openSpot(Math.ceil(gap) + 1);
+  sim.actors.forEach((a, i) => {
+    a.kind = 'bot';
+    a.x = a.px = at.x + i * gap;
+    a.y = a.py = at.y;
+  });
+  // The third is out of the way, far from both.
+  Object.assign(sim.actors[2], { x: 5.5, y: 5.5, px: 5.5, py: 5.5, alive: false });
+  // A storm frozen at `phase`, whose next circle holds everyone.
+  Object.assign(sim.storm, { phase, stage: 'wait', timeLeft: 1e9, x: at.x, y: at.y, radius: 1000, next: { x: at.x, y: at.y, radius: 900 } });
+  const bots = createBots(sim);
+  for (const brain of bots.brains.values()) Object.assign(brain, { timid: false, sight: 11, reaction: 1e9 });
+  return { sim, bots };
+}
+
+function play(sim, bots, seconds) {
+  const events = [];
+  for (let t = 0; t < seconds / STEP; t++) {
+    updateBots(sim, bots, STEP);
+    sim.step(STEP);
+    events.push(...drainEvents(sim));
+  }
+  return events;
+}
+
+describe('bots in battle', () => {
+  it('leave each other be at a distance before the first circle closes, and battle later on', () => {
+    const early = pair(6, 0);
+    expect(play(early.sim, early.bots, 3).some((e) => e.type === 'attack')).toBe(false);
+    const later = pair(6, 3);
+    const events = play(later.sim, later.bots, 3);
+    expect(events.some((e) => e.type === 'attack' && e.id === 0)).toBe(true);
+    expect(events.some((e) => e.type === 'attack' && e.id === 1)).toBe(true);
+  });
+
+  it('battle a rival who comes close, even early on', () => {
+    const { sim, bots } = pair(2, 0);
+    expect(play(sim, bots, 2).some((e) => e.type === 'attack')).toBe(true);
+  });
+
+  it('go after whoever hits them', () => {
+    const { sim, bots } = pair(6, 0);
+    // A hit from afar, which the sim records.
+    sim.actors[0].lastHitBy = 1;
+    sim.actors[0].lastHitTick = sim.tick;
+    play(sim, bots, 0.5);
+    expect(bots.brains.get(0).foe).toBe(1);
+  });
+
+  it('knock each other out over a whole match, the same way each time', () => {
+    const run = () => {
+      const m = generateMap(5);
+      const rng = createRng(5).fork('partners');
+      const sim = createSim({ map: m, seed: 5, partners: Array.from({ length: 24 }, () => partnerFor(rng.int(1, 1025))) });
+      sim.player.kind = 'bot';
+      const bots = createBots(sim);
+      const log = [];
+      for (let t = 0; t < 60 * 60 * 8 && sim.winner < 0; t++) {
+        updateBots(sim, bots, STEP);
+        sim.step(STEP);
+        for (const e of drainEvents(sim)) if (e.type === 'eliminated') log.push(`${e.tick}:${e.id}:${e.cause}:${e.by}`);
+      }
+      return { sim, log };
+    };
+    const { sim, log } = run();
+    expect(sim.winner).toBeGreaterThanOrEqual(0);
+    const battles = log.filter((l) => l.includes(':battle:'));
+    expect(battles.length).toBeGreaterThan(8);
+    // Nobody is out of a battle in the first quarter minute.
+    expect(Math.min(...battles.map((l) => Number(l.split(':')[0])))).toBeGreaterThan(15 * 60);
+    expect(sim.actors.reduce((n, a) => n + a.kos, 0)).toBe(battles.length);
+    expect(run().log).toEqual(log);
+  });
+});

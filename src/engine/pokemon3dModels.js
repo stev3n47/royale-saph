@@ -16,6 +16,7 @@ const WALK_REFERENCE = 2.6; // speed at which walk clips play at their own pace
 const TURN_RATE = 10; // radians per second
 const HOVER = 0.55; // world units above the ground for Pokémon that only fly
 const FAINT_SECONDS = 0.35;
+const FLINCH_SECONDS = 0.28;
 const STRIDE = 1.6; // distance covered in one walk cycle (two steps), in body heights
 const MAX_CYCLES = 2.5; // walk cycles per second, at most
 const DEG = Math.PI / 180;
@@ -165,6 +166,7 @@ function createGltfView(species, template, clips, roles, fit, { scale, seed = 1,
   let smoothed = 0;
   let fainted = null; // seconds since faint(), or null
   let hopFor = 0; // seconds left of a cry's hop
+  let flinchFor = 0; // seconds left of rocking back from a hit
   let gait = 0; // how far into its walk, eased: 0 standing, 1 walking
   const hover = species.meta?.mode === 'air' ? HOVER : 0;
   const height = scale * species.height;
@@ -178,6 +180,14 @@ function createGltfView(species, template, clips, roles, fit, { scale, seed = 1,
     cry() {
       hopFor = 0.3;
     },
+    /** Its move: a hop toward the rival (partners.js lunges it there). */
+    attack() {
+      if (fainted === null) hopFor = 0.3;
+    },
+    /** A hit: it rocks back. */
+    hurt() {
+      if (fainted === null) flinchFor = FLINCH_SECONDS;
+    },
     faint() {
       if (fainted !== null) return;
       fainted = 0;
@@ -187,11 +197,11 @@ function createGltfView(species, template, clips, roles, fit, { scale, seed = 1,
         play(down);
       }
     },
-    update(dt, { speed = 0, heading = current, run = false } = {}) {
+    update(dt, { speed = 0, heading = current, run = false, turn = false } = {}) {
       time += dt;
       smoothed += (speed - smoothed) * Math.min(1, dt * 12);
       const moving = smoothed > IDLE_SPEED && fainted === null;
-      if (moving) {
+      if (moving || (turn && fainted === null)) {
         const delta = Math.atan2(Math.sin(heading - current), Math.cos(heading - current));
         current += Math.sign(delta) * Math.min(Math.abs(delta), TURN_RATE * dt);
       }
@@ -224,9 +234,11 @@ function createGltfView(species, template, clips, roles, fit, { scale, seed = 1,
       // A whole body squashes as it lands and stretches mid-step, and breathes while it stands.
       const stretch = whole ? (step - 0.5) * 0.08 * gait + Math.sin(time * 2.4) * 0.02 * (1 - gait) : 0;
       body.scale.set(size * (1 - stretch / 2), size * (1 + stretch), size * (1 - stretch / 2));
+      flinchFor = Math.max(0, flinchFor - dt);
       if (fainted === null) {
         body.rotation.z = Math.sin(phase) * waddle * gait;
-        body.rotation.x = whole ? -5 * DEG * gait : 0; // leans into its steps
+        // Leans into its steps (a whole body), and rocks back when hit.
+        body.rotation.x = (whole ? -5 * DEG * gait : 0) + Math.sin((flinchFor / FLINCH_SECONDS) * Math.PI) * 18 * DEG;
         body.rotation.y = whole ? wander(time, seed % 97) * 12 * DEG * (1 - gait) : 0; // looks around
       } else {
         fainted += dt;

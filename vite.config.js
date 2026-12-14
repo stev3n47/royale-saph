@@ -70,6 +70,10 @@ export default defineConfig({
     // Keep bundles out of dist/assets/, which public/assets/ (the asset pack) owns.
     assetsDir: 'bundle',
     chunkSizeWarningLimit: 1200,
+    // three.js in a chunk of its own: it changes far less often than the game, so it stays cached between deploys.
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } },
+    },
   },
   test: {
     include: ['tests/unit/**/*.test.js'],

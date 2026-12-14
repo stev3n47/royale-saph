@@ -16,14 +16,17 @@ import * as splash from 'pixelfx/fx/water/splash';
 
 // Pale grey-white so the puff reads on both the sandy paths and the grass.
 const DUST = ['#6b6670', '#9a96a0', '#c4c1c8', '#e6e4ea', '#ffffff'];
+/** pixelfx's soot and outline colours: the dent and cracks a landing paints into the floor, and edging. */
+const SOOT = ['#0d0a12', '#1a1422'];
 
 /**
  * Pixel effects. `options` go to the effect; a fixed seed keeps every bake identical. `fps` lowers the
- * bake rate for long or big effects to keep their atlas small. Effects drawn on pixelfx's stand-in character
+ * bake rate for long or big effects to keep their atlas small; `drop` leaves colours out (pixelBake.js). Effects drawn on pixelfx's stand-in character
  * (meta.onBody: outlines, recolours, shut eyes) are left out: they would not line up with our trainers.
  */
 export const PIXEL_EFFECTS = {
-  rollDust: { mod: heavyLanding, options: { seed: 5, palette: DUST, stone: '#6e6252' } },
+  // A roll kicks up dust: the landing's dent and cracks would float as a black streak on an upright quad.
+  rollDust: { mod: heavyLanding, options: { seed: 5, palette: DUST, stone: '#6e6252' }, drop: SOOT },
   dropIn: { mod: collectBurst, options: { seed: 3 } },
   pickup: { mod: collectBurst, options: { seed: 11 } },
   hitSpark: { mod: hitSpark, options: { seed: 9 } },
@@ -39,6 +42,25 @@ export const PIXEL_EFFECTS = {
 
 /** Baked when a match starts, so the first roll or pickup doesn't stall a frame. */
 export const PREBAKED = ['rollDust', 'dropIn', 'pickup'];
+
+/** Seven shades of `hex`, from near black to white, as pixelfx's hit spark wants its palette. */
+export function shades(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const mix = (to, k) => `#${rgb.map((c) => Math.round(c + (to - c) * k).toString(16).padStart(2, '0')).join('')}`;
+  return [mix(0, 0.72), mix(0, 0.4), mix(0, 0), mix(255, 0.28), mix(255, 0.52), mix(255, 0.76), '#ffffff'];
+}
+
+/**
+ * The pixel effect called `name`: one of PIXEL_EFFECTS, or 'hit:<type>', a hit spark in a type's colour
+ * (`colours` maps each type to its colour), baked the first time a move of that type lands. Null if unknown.
+ */
+export function pixelEffect(name, colours = {}) {
+  if (name in PIXEL_EFFECTS) return PIXEL_EFFECTS[name];
+  const type = name.startsWith('hit:') ? name.slice(4) : null;
+  if (!type || !colours[type]) return null;
+  return { mod: hitSpark, options: { seed: 9, palette: shades(colours[type]), height: 16 }, fps: 20 };
+}
 
 /** EffekseerForWebGL's sample effects (MIT), at a pinned commit so they can't change under us. */
 export const EFFEKSEER_BASE =

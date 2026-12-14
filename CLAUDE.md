@@ -2,7 +2,7 @@
 
 Rules for every contributor and agent working in this repo. `AGENTS.md` and `CLAUDE.md` are identical copies: change both together, in the same commit.
 
-The project is a non-commercial Pokémon battle-royale fan remake in two looks: a smooth game-style 3D look (the default) and an HD-2D (2.5D) look, with pixel-art sprites and tiles in a lit 3D scene. It is built with three.js and Vite and served from GitHub Pages at `/royale-saph/`.
+The project is a non-commercial Pokémon battle-royale fan remake in two looks: an HD-2D (2.5D) sprite look (the default), with pixel-art sprites and tiles in a lit 3D scene, and a smooth game-style 3D look. It is built with three.js and Vite and served from GitHub Pages at `/royale-saph/`.
 
 ## Contract
 
