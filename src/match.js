@@ -2,6 +2,7 @@
 import { Plane, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { STARTERS, assignAppearances } from './assets/library.js';
 import { choosePokemon, loadPartnerModels } from './assets/roster.js';
+import { matchSounds } from './audio/soundMap.js';
 import { STEP, createFixedLoop } from './core/loop.js';
 import { createActorViews } from './engine/actorViews.js';
 import { createBallViews } from './engine/ballViews.js';
@@ -55,8 +56,9 @@ export function dexBySpecies(roster) {
  * @param {{ width: number, height: number, pixelRatio: number }} options.viewport
  * @param {string} [options.starterId] - the player's partner; bots get theirs from the seed
  * @param {object} [options.pokemon] - where partner and wild Pokémon come from: openSpritePokemon()
+ * @param {object} [options.audio] - what plays the match's sounds: createAudio()
  */
-export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, storm: stormOn = true, input, viewport, starterId, pokemon: source }) {
+export function createMatch({ renderer, library, seed, playerTrainerIndex, tier, storm: stormOn = true, input, viewport, starterId, pokemon: source, audio = null }) {
   let disposed = false;
   const map = generateMap(seed);
   // Pokémon first: the player's starter, a partner for every bot and wild ones, from whatever the source
@@ -96,19 +98,36 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     onVanish: (x, y) => vfx.play('poof', x, y),
   });
 
+  /** The sounds of these events, heard from where the player is. */
+  function sounds(events) {
+    if (!audio) return;
+    audio.listen(sim.player.id, sim.player.x, sim.player.y);
+    audio.handle(events);
+  }
+  // The sounds this match's trainers will need, before they need them.
+  audio?.preload(matchSounds(sim.actors));
+
   const species = createSpeciesCache({ build: source?.build });
   const partners = createPartners(scene, {
     actors: sim.actors,
     choices: partnerChoices,
     species,
-    // The trainer throws its Poké Ball; the partner comes out as the ball opens.
-    onSendOut: (i) => (actors.sendOut(i) ? SEND_OUT_SECONDS : 0),
+    // The trainer throws its Poké Ball; the partner comes out as the ball opens, with its cry.
+    onSendOut: (i) => {
+      const delay = actors.sendOut(i) ? SEND_OUT_SECONDS : 0;
+      const a = sim.actors[i];
+      sounds([{ type: 'sendOut', id: i, dex: a.dex, x: a.x, y: a.y, delay }]);
+      return delay;
+    },
     onAppear: (x, y) => vfx.play('poof', x, y),
     // The new form shows in a burst of light: it gathers first, and flashes as the new form appears.
     onEvolved: (i, x, y, changed, mega) => vfx.play(mega ? 'mega' : 'evolve', x, y),
     revealLead: EVOLVE_FLASH_LEAD,
     // A partner let go for a new catch goes back in a puff.
-    onRecall: (i, x, y) => vfx.play('poof', x, y),
+    onRecall: (i, x, y) => {
+      vfx.play('poof', x, y);
+      sounds([{ type: 'recall', id: i, x, y }]);
+    },
   });
   const wild = createWildPokemon(scene, { wild: sim.wild, speciesOf: (i) => wildSpecies[i] ?? null, seed, species });
   const battle = createBattleViews(scene, sim, { camera: cam.camera, partners, actors, vfx, seed });
@@ -358,6 +377,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       const result = loop.advance(dt);
       if (sim.events.length) {
         const events = drainEvents(sim);
+        sounds(events);
         vfx.handle(events);
         battle.handle(events);
         balls.handle(events);

@@ -191,8 +191,9 @@ export function healthLevel(hp, max = 100) {
  * @param {HTMLElement | null} [options.megaButton] - the touch Mega button (input.js), shown while Mega is ready
  * @param {HTMLElement | null} [options.specialButton] - the touch special button (input.js), filled as it charges
  * @param {HTMLElement | null} [options.ballButton] - the touch ball button (input.js), shown while you hold a ball
+ * @param {HTMLElement | null} [options.soundPanel] - the volume sliders (soundPanel.js), shown in the pause menu
  */
-export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, specialButton = null, ballButton = null, onPause, onResume, onQuit, onPlayAgain }) {
+export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, specialButton = null, ballButton = null, soundPanel = null, onPause, onResume, onQuit, onPlayAgain }) {
   const el = document.createElement('div');
   el.className = 'hud';
   el.hidden = true;
@@ -304,6 +305,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   const moveCooldown = $('.hud-move-cooldown');
   const movePortrait = $('.hud-move-portrait');
   const pauseCredit = $('.pause-credit');
+  if (soundPanel) $('.pause-panel .hint').before(soundPanel);
   const evoBar = $('.hud-evo-bar');
   const evoTag = $('.hud-evo-tag');
   const megaPrompt = $('.hud-mega');
@@ -844,6 +846,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     },
     showPause(on) {
       pauseMenu.hidden = !on;
+      if (on) soundPanel?.dispatchEvent(new Event('refresh'));
       if (on) pauseMenu.querySelector('[data-action="resume"]').focus();
     },
     /** Shows the result screen ({ won, place, of, seconds }) once the end has had a moment to play out. */

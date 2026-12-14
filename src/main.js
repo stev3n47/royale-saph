@@ -5,7 +5,8 @@ import { buildLibrary, buildSpriteLibrary } from './assets/library.js';
 import { SPRITE_CAST } from './assets/arenaAssets.js';
 import { loadAssets } from './assets/manifest.js';
 import { loadImage } from './assets/remote.js';
-import { playCry } from './audio/cries.js';
+import { createAudio } from './audio/audio.js';
+import { DECISIVE_AT, FINAL_AT, trackFor } from './audio/soundMap.js';
 import { parseSeed } from './core/rng.js';
 import { createQualityController, createRenderer, initialTier, isCoarsePointer, pixelRatioFor } from './engine/renderer.js';
 import { openSpritePokemon } from './engine/spritePokemon.js';
@@ -14,6 +15,7 @@ import { createInput } from './input/input.js';
 import { createMatch } from './match.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
+import { createMuteButton, createSoundPanel } from './ui/soundPanel.js';
 import { loadHgssEnv } from './assets/hgssEnv.js';
 import { loadHgssHouses } from './world/hgssHouses.js';
 
@@ -47,11 +49,18 @@ const game = {
   hp: 0, // per match: the player's health, 0-100
   storm: null, // per match: { enabled, phase, stage, timeLeft, x, y, radius }
   result: null, // per match, once it is over for the player: { won, place, of, seconds }
+  audio: null, // { state, music, loaded, failed, played, voices }: the sound, once a tap or key has turned it on
 };
 window.__GAME__ = game;
 
 const renderer = createRenderer(canvas);
 const input = createInput({ mobile });
+// Music, effects and cries: silent until the first tap or key, as browsers require.
+const audio = createAudio();
+game.audio = audio.report;
+// On the menus: sound on or off.
+const muteButton = createMuteButton(audio);
+ui.append(muteButton);
 let match = null;
 let quality = null;
 let lastAlpha = 1;
@@ -95,7 +104,26 @@ const assetsReady = Promise.all([
 function setState(state) {
   game.state = state;
   document.body.dataset.state = state;
+  updateMusic();
+  // The volume may have changed in the pause menu.
+  if (state === 'menu') muteButton.dispatchEvent(new Event('refresh'));
 }
+
+/** The music for the moment: the town theme on the menus, a battle theme that grows as trainers fall, a jingle at the end. */
+function updateMusic() {
+  audio.music(trackFor({ screen: game.state, alive: match?.sim.alive ?? 0, won: Boolean(match?.result?.won), seed: game.seed }));
+}
+
+/** Downloads the music a match will turn to next, as it nears: the decisive and final themes. */
+function preloadMusic(alive) {
+  const next = [];
+  if (alive <= DECISIVE_AT + 4) next.push(trackFor({ screen: 'match', alive: DECISIVE_AT, seed: game.seed }));
+  if (alive <= FINAL_AT + 3) next.push('final');
+  audio.preload(next);
+}
+/** The victory and defeat jingles download 8 seconds into a match, so the end never waits for them. */
+const JINGLES_AFTER = 8 * 60;
+let jinglesFetched = false;
 
 function viewport() {
   const tier = match ? match.tier : startTier.tier;
@@ -117,6 +145,7 @@ const hud = createHud(ui, {
   megaButton: input.megaButton,
   specialButton: input.specialButton,
   ballButton: input.ballButton,
+  soundPanel: createSoundPanel(audio),
   onPause: () => pause(),
   onResume: () => resume(),
   onQuit: () => quitToMenu(),
@@ -157,7 +186,7 @@ const menu = createMenu(ui, {
     setState('menu');
     menu.showMain();
   },
-  onStarterPicked: (starter) => playCry(starter.cry),
+  onStarterPicked: (starter) => audio.cry(starter.dex),
   onStart: ({ trainerIndex, starterId }) => startMatch(trainerIndex, starterId),
 });
 
@@ -189,6 +218,7 @@ async function startMatch(trainerIndex, starterId) {
     viewport: viewport(),
     starterId,
     pokemon: sprites,
+    audio,
   });
   quality = createQualityController({
     tier: startTier.tier,
@@ -219,6 +249,7 @@ function pause() {
   if (game.state !== 'match') return;
   setState('pause');
   input.setActive(false);
+  audio.setPaused(true);
   hud.showPause(true);
 }
 
@@ -226,6 +257,7 @@ function resume() {
   if (game.state !== 'pause') return;
   hud.showPause(false);
   input.setActive(true);
+  audio.setPaused(false);
   setState('match');
 }
 
@@ -239,6 +271,7 @@ function finish() {
 
 function endMatch() {
   hud.hide();
+  audio.setPaused(false);
   input.setActive(false);
   canvas.classList.remove('active');
   match?.dispose();
@@ -268,6 +301,14 @@ function playAgain() {
 }
 
 input.on('pause', () => (game.state === 'match' ? pause() : resume()));
+
+// A click for each button in the menus and the HUD (not the touch controls, which play the game's own sounds).
+ui.addEventListener('click', (event) => {
+  const button = event.target.closest?.('button');
+  if (!button || button.disabled || button.closest('.touch-controls')) return;
+  const back = ['back', 'quit', 'menu'].includes(button.dataset.action);
+  audio.ui(button.classList.contains('card') ? 'select' : back ? 'cancel' : 'confirm');
+});
 
 if (debug) {
   // ?debug=1: V plays the next effect from the gallery at the player.
@@ -300,7 +341,15 @@ renderer.setAnimationLoop((time) => {
     quality.sample(dt);
   }
   match.render(running ? dt : 0, lastAlpha);
-  game.alive = match.sim.alive;
+  if (match.sim.alive !== game.alive) {
+    game.alive = match.sim.alive;
+    updateMusic();
+    preloadMusic(game.alive);
+  }
+  if (!jinglesFetched && match.sim.tick >= JINGLES_AFTER) {
+    jinglesFetched = true;
+    audio.preload(['victory', 'defeat']);
+  }
   game.tick = match.sim.tick;
   game.tier = match.tier;
   game.drawCalls = renderer.info.render.calls;
