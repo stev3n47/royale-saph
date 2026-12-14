@@ -1,17 +1,14 @@
-// Sun with a tight shadow frustum that follows the player, hemisphere fill, light fog. Each look has its own
-// light: the HD-2D diorama a warmer, lower-key sun with more contrast, the game-style look a clear midday.
+// Sun with a tight shadow frustum that follows the player, hemisphere fill, light fog: the HD-2D diorama's warm,
+// low-key sun, with contrast.
 import { Color, DirectionalLight, Fog, HemisphereLight, Matrix4, Vector3 } from 'three';
 
 const FRUSTUM = 22; // half-size of the shadow box, in units
 const SUN_OFFSET = new Vector3(-26, 52, 34); // from the focus point towards the sun
 
-const LIGHT = {
-  game: { sky: 0xbcd8f0, fog: [42, 110], hemi: [0xd8ecff, 0x5d6b40, 1.1], sun: [0xfff2dc, 2.4] },
-  hd2d: { sky: 0xc4d8ee, fog: [40, 105], hemi: [0xcfe2ff, 0x6b5a3c, 0.95], sun: [0xffe7c2, 2.65] },
-};
+const LIGHT = { sky: 0xc4d8ee, fog: [40, 105], hemi: [0xcfe2ff, 0x6b5a3c, 0.95], sun: [0xffe7c2, 2.65] };
 
-export function createLighting(scene, { shadowMapSize, style = 'hd2d' }) {
-  const light = LIGHT[style] ?? LIGHT.hd2d;
+export function createLighting(scene, { shadowMapSize }) {
+  const light = LIGHT;
   scene.background = new Color(light.sky);
   scene.fog = new Fog(light.sky, ...light.fog);
 

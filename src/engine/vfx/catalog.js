@@ -4,6 +4,8 @@
 // Effekseer: HD glow effects from the Effekseer project's MIT sample set, loaded from a pinned commit.
 import * as heavyLanding from 'pixelfx/fx/impacts/heavy-landing';
 import * as hitSpark from 'pixelfx/fx/impacts/hit-spark';
+import * as parry from 'pixelfx/fx/impacts/parry';
+import * as manaBurst from 'pixelfx/fx/arcane/mana-burst';
 import * as fireball from 'pixelfx/fx/fire/fireball';
 import * as zapHit from 'pixelfx/fx/lightning/zap-hit';
 import * as healingBloom from 'pixelfx/fx/nature/healing-bloom';
@@ -16,6 +18,8 @@ import * as splash from 'pixelfx/fx/water/splash';
 
 // Pale grey-white so the puff reads on both the sandy paths and the grass.
 const DUST = ['#6b6670', '#9a96a0', '#c4c1c8', '#e6e4ea', '#ffffff'];
+/** An evolution's light: white, with the blue of the games' evolution screen. */
+const EVOLUTION_LIGHT = ['#0c1a33', '#16386a', '#2462a8', '#3f91d8', '#74c2f2', '#ade3ff', '#e2f6ff', '#ffffff'];
 /** pixelfx's soot and outline colours: the dent and cracks a landing paints into the floor, and edging. */
 const SOOT = ['#0d0a12', '#1a1422'];
 
@@ -30,7 +34,11 @@ export const PIXEL_EFFECTS = {
   dropIn: { mod: collectBurst, options: { seed: 3 } },
   pickup: { mod: collectBurst, options: { seed: 11 } },
   hitSpark: { mod: hitSpark, options: { seed: 9 } },
+  // A strike cutting down a shot, or two strikes meeting: edges flashing in an X, a star and a fan of sparks.
+  cut: { mod: parry, options: { seed: 11, height: 18 }, fps: 20 },
   poof: { mod: poof, options: { seed: 21 } },
+  // A partner's new form showing: light rushes in and blows out in a white flash, rings and sparks.
+  evolve: { mod: manaBurst, options: { seed: 9, palette: EVOLUTION_LIGHT }, fps: 15 },
   fireball: { mod: fireball, options: { seed: 4 } },
   splash: { mod: splash, options: { seed: 6 }, fps: 20 },
   zap: { mod: zapHit, options: { seed: 8 } },
@@ -40,8 +48,8 @@ export const PIXEL_EFFECTS = {
   lootBeam: { mod: lootBeam, options: { seed: 1 } },
 };
 
-/** Baked when a match starts, so the first roll or pickup doesn't stall a frame. */
-export const PREBAKED = ['rollDust', 'dropIn', 'pickup'];
+/** Baked when a match starts, so the first roll, pickup, cut or evolution doesn't stall a frame. */
+export const PREBAKED = ['rollDust', 'dropIn', 'pickup', 'cut', 'evolve'];
 
 /** Seven shades of `hex`, from near black to white, as pixelfx's hit spark wants its palette. */
 export function shades(hex) {

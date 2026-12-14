@@ -24,6 +24,15 @@ import { PPU } from './spriteAnim.js';
 
 /** How much taller a card is than its texels, so a 45-degree camera sees them square. */
 export const CARD_STRETCH = 1 / Math.cos((DEFAULT_PITCH * Math.PI) / 180);
+/** Seconds a hit flashes a card white: two blinks, as the games do. */
+export const FLASH_SECONDS = 0.2;
+/**
+ * How bright the flash's white is. The sprite's own colour is turned down while it shows, so the card is a flat
+ * silhouette just under the bloom's threshold: a crisp white shape, not a glowing blob.
+ */
+const FLASH_WHITE = 0.6;
+/** An evolution's white: brighter than a hit's, as it holds for a second while the shapes swap. */
+const GLOW_WHITE = 0.85;
 /** A hair inside each frame, so nearest filtering never picks up a neighbour's edge. */
 const INSET = 0.02;
 
@@ -71,12 +80,36 @@ export function cardFrame(sheet, column, row, { scale = 1, foot = 0, stretch = C
   };
 }
 
-/** One card. `show(texture, sheet, column, row, { scale, foot })` sets its frame; `mesh` goes in the scene. */
+/**
+ * How white a card is `t` seconds into a hit-flash of `seconds`: full, off, full, off, in whole steps, so the
+ * sprite reads as a solid silhouette and never as a washed-out tint.
+ */
+export function flashLevel(t, seconds = FLASH_SECONDS) {
+  if (t < 0 || t >= seconds) return 0;
+  return Math.floor((t / seconds) * 4) % 2 === 0 ? 1 : 0;
+}
+
+/**
+ * One card. `show(texture, sheet, column, row, { scale, foot })` sets its frame; `flash()` blinks it white and
+ * `tick(dt)` runs the blink; `glow(level)` holds it white, 0 to 1, as an evolution does; `mesh` goes in the scene.
+ */
 export function createSpriteCard({ tint = null } = {}) {
   const geometry = cardGeometry();
   const material = new MeshLambertMaterial({ alphaTest: 0.5, side: FrontSide });
   material.shadowSide = DoubleSide; // a front-facing card turned from the light would cast nothing
   if (tint) material.color = new Color(tint);
+  // The flash is emissive white over the sprite's own pixels: the cut-out keeps its outline.
+  material.emissive = new Color(0xffffff);
+  material.emissiveIntensity = 0;
+  const base = material.color.clone();
+  let blink = 0; // the hit-flash's level this frame
+  let held = 0; // white held by glow()
+  const setFlash = (level) => {
+    blink = level;
+    const white = Math.max(blink, held);
+    material.emissiveIntensity = Math.max(blink * FLASH_WHITE, held * GLOW_WHITE);
+    material.color.copy(base).multiplyScalar(1 - white * 0.96);
+  };
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, alphaTest: 0.5, side: DoubleSide });
   const mesh = new Mesh(geometry, material);
   mesh.customDepthMaterial = depth;
@@ -86,6 +119,8 @@ export function createSpriteCard({ tint = null } = {}) {
   mesh.visible = false; // until it has a frame
   let shown = null;
   let shownKey = '';
+  let flashAt = -1; // seconds into the current flash, or -1
+  let fresh = false; // flashed since the last tick: the next frame is white, however long it is
 
   return {
     mesh,
@@ -113,6 +148,32 @@ export function createSpriteCard({ tint = null } = {}) {
       shown = sheet;
       shownKey = key;
       mesh.visible = true;
+    },
+    /** Starts a hit-flash, from the top if one is running. */
+    flash() {
+      flashAt = 0;
+      fresh = true;
+      setFlash(1);
+    },
+    /** Whether the card is flashing white this frame, from a hit or a glow. */
+    get flashing() {
+      return material.emissiveIntensity > 0;
+    },
+    /** Holds the card white at `level`, 0 (its own colours) to 1 (a white silhouette), over any hit-flash. */
+    glow(level) {
+      held = Math.min(1, Math.max(0, level));
+      setFlash(blink);
+    },
+    tick(dt) {
+      if (flashAt < 0) return;
+      // On a slow device a frame can outlast the whole flash: the first frame after a hit always shows it.
+      if (fresh) {
+        fresh = false;
+        return;
+      }
+      flashAt += dt;
+      setFlash(flashLevel(flashAt));
+      if (flashAt >= FLASH_SECONDS) flashAt = -1;
     },
     dispose() {
       geometry.dispose();

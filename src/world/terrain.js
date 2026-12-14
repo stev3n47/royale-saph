@@ -4,11 +4,11 @@
 // as a sandy beach or a rock face as a slow noise ('rockiness') says. The ground carries, at each vertex of a
 // half-tile grid, how much path and sand are around it; a field of distances to the outline shades the water.
 import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DataTexture, LinearFilter, RedFormat, RGBAFormat, UnsignedByteType } from 'three';
-import { tileFbm, tileNoise } from '../assets/gameTextures.js';
+import { tileFbm, tileNoise } from '../assets/noise.js';
 import { WATER_LEVEL } from './dimensions.js';
 import { TILE } from './tiles.js';
 
-/** World units one repeat of the ground's uv spans (the game-style look's ground textures). */
+/** World units one repeat of the ground's uv spans. */
 export const GROUND_REPEAT = 3;
 /** Shore field samples per tile, and the distance (world units) at which it stops counting. */
 export const SHORE_RES = 4;

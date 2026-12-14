@@ -170,8 +170,7 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
 }
 
 .trainer-grid,
-.starter-row,
-.model-row {
+.starter-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -213,17 +212,7 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   font-weight: 700;
 }
 
-.model-row .card {
-  width: 10rem;
-  flex-direction: column-reverse;
-}
-
-.model-note {
-  font-size: 0.7rem;
-  opacity: 0.75;
-}
-
-/* Who drew the picked partner, where the look says. */
+/* Who drew the picked partner. */
 .starter-credit {
   margin: -0.4rem 0 0;
   font-size: 0.72rem;
@@ -254,12 +243,7 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   box-sizing: border-box;
 }
 
-.portrait.smooth,
-.starter-sprite.smooth {
-  image-rendering: auto;
-}
-
-/* The placeholder, while the look's own model is drawn. */
+/* The placeholder, while the portrait loads. */
 .starter-sprite.waiting {
   opacity: 0.35;
   animation: portrait-wait 1.1s ease-in-out infinite alternate;
@@ -314,14 +298,8 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
     font-size: 0.9rem;
   }
 
-  /* The look cards name themselves. */
-  .menu-select .model-heading {
-    display: none;
-  }
-
   .trainer-grid,
-  .starter-row,
-  .model-row {
+  .starter-row {
     gap: 0.45rem;
   }
 
@@ -339,10 +317,6 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
 
   .card-name {
     font-size: 0.7rem;
-  }
-
-  .model-row .card {
-    width: 9rem;
   }
 
   .select-actions {

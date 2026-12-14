@@ -1,15 +1,15 @@
-// Wild Pokémon wandering the island: Cobblemon's models, view only, like the partners. Each strolls to a spot
+// Wild Pokémon wandering the island: SpriteCollab's sprites, view only, like the partners. Each strolls to a spot
 // nearby, waits, and strolls again; when a trainer comes close it runs away. They stay on open ground: a stroll
 // is only taken if the straight line to it crosses no water, tree or house, and they never go indoors.
 import { Group } from 'three';
 import { createRng } from '../core/rng.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { tileAt } from '../world/mapGen.js';
-import { createSpeciesCache, scaleFor } from './pokemonModels.js';
+import { createSpeciesCache, scaleFor } from './species.js';
 
 /** Wild Pokémon per match, by quality tier. */
 export const WILD_COUNT = { high: 36, med: 28, low: 18 };
-/** Wild Pokémon taller than this many model pixels are drawn smaller. */
+/** Wild Pokémon taller than this many pixels are drawn smaller. */
 export const WILD_MAX_PIXELS = 64;
 const WANDER_RADIUS = 4;
 const WALK_SPEED = 1.1; // units per second
@@ -132,7 +132,7 @@ export function createWildPokemon(scene, { map, actors, choices, seed, species =
     group,
     report,
     species,
-    /** The wild Pokémon of the species in `model` (from openCobblemon().species()) appear. */
+    /** The wild Pokémon of the species in `model` (from openSpritePokemon().species()) appear. */
     add(model) {
       if (!species.add(model)) return;
       wild.forEach((w, i) => {

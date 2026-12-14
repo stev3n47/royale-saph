@@ -6,7 +6,9 @@ import { tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { HURT_SECONDS, KNOCKBACK, stepShots, tryAttack } from './battle.js';
 import { moveCircle, overlapsSolid, resolveCircle } from './collision.js';
+import { EVOLVE_HEAL, EVOLVE_SECONDS, EXP_DEALT, EXP_KO, EXP_TAKEN, expToEvolve, gainExp, nextSpecies, powerOf } from './evolution.js';
 import { ITEMS, X_SPEED_BOOST, choosePotion, rollItem } from './items.js';
+import { partnerFor } from './moves.js';
 import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './player.js';
 import { createStorm, inStorm, stepStorm } from './storm.js';
 
@@ -42,13 +44,19 @@ function makeActor(id, kind, x, y, partner) {
     hp: MAX_HP,
     healCooldown: 0,
     place: 0, // where they finished, 1 for the winner, once known
+    dex: partner?.dex ?? 0, // their partner's National Dex number, 0 if unknown
     types: partner?.types ?? ['normal'], // their partner's, which decide how hard moves hit them
     move: partner?.move ?? 'normal', // their partner's move, a key of MOVES
+    exp: 0, // EXP toward their partner's next evolution (evolution.js)
+    stage: 0, // how many times their partner has evolved or powered up
+    power: 1, // how hard their partner's moves hit, from its stage
+    evolveTime: 0, // seconds of evolving left: shots pass through them and their move waits
     attackCooldown: 0,
     aimX: 0, // which way they last used their move
     aimY: 1,
     hurtTime: 0, // seconds of flinch left after a hit
     kos: 0, // rivals they knocked out
+    cuts: 0, // rivals' shots they cut down with a strike
     by: -1, // who knocked them out, if a rival did
     lastHitBy: -1, // who hit them last, and on which tick
     lastHitTick: -1,
@@ -100,10 +108,12 @@ export function findSpawns(map, count, rng) {
  * @param {number} options.seed
  * @param {number} [options.actorCount]
  * @param {object} [options.storm] - createStorm() options: { enabled, phases }
- * @param {{ types: string[], move: string }[]} [options.partners] - each actor's partner (moves.js partnerFor());
- *   a Normal type using Tackle for any not given
+ * @param {{ dex?: number, types: string[], move: string }[]} [options.partners] - each actor's partner (moves.js
+ *   partnerFor()); a Normal type using Tackle for any not given
+ * @param {(dex: number) => boolean} [options.canEvolveTo] - which species partners may evolve into, such as those
+ *   the view can draw; any, without it
  */
-export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [] }) {
+export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [], canEvolveTo = null }) {
   const rng = createRng(seed).fork('sim');
   const grid = new SpatialGrid(map.size, map.size, 4);
   for (const b of map.buildings) {
@@ -126,8 +136,9 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     }),
   );
 
-  // The storm's circles, from a stream of their own.
+  // The storm's circles, and which way a branching line evolves, from streams of their own.
   const stormRng = createRng(seed).fork('storm');
+  const evolveRng = createRng(seed).fork('evolve');
   const sim = {
     map,
     grid,
@@ -137,6 +148,8 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     player: actors[0],
     storm: createStorm(map, stormRng, stormOptions),
     stormRng,
+    evolveRng,
+    canEvolveTo,
     /** The id of the last one standing, once there is one; -1 until then. */
     winner: -1,
     /** Moves in flight: { id, owner, move, x, y, px, py, dx, dy, left, dodged }. */
@@ -246,6 +259,7 @@ export function stepSim(sim, dt) {
 
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS);
   battle(sim, dt);
+  evolve(sim);
   pickUpLoot(sim);
   usePotions(sim, dt);
   const change = stepStorm(sim.storm, map, sim.stormRng, dt);
@@ -262,6 +276,7 @@ function battle(sim, dt) {
   for (const a of actors) {
     a.attackCooldown = Math.max(0, a.attackCooldown - dt);
     a.hurtTime = Math.max(0, a.hurtTime - dt);
+    a.evolveTime = Math.max(0, a.evolveTime - dt);
     if (!a.intent.attack) continue;
     a.intent.attack = false;
     const event = tryAttack(sim, a);
@@ -274,7 +289,11 @@ function battle(sim, dt) {
   for (const o of stepShots(sim, dt, outcomes)) {
     const { shot } = o;
     if (o.type === 'shotEnd') {
-      emit(sim, { type: 'shotEnd', shot: shot.id, id: shot.owner, move: shot.move, reason: o.reason, x: shot.x, y: shot.y });
+      const event = { type: 'shotEnd', shot: shot.id, id: shot.owner, move: shot.move, reason: o.reason, x: shot.x, y: shot.y };
+      // Cut by a strike, or clashed with one: who struck, with what.
+      if (o.by) Object.assign(event, { by: o.by.owner, byMove: o.by.move });
+      if (o.reason === 'cut' && actors[o.by.owner]) actors[o.by.owner].cuts++;
+      emit(sim, event);
       continue;
     }
     if (o.type === 'dodge') {
@@ -284,6 +303,8 @@ function battle(sim, dt) {
     const target = o.target;
     // A shot already in flight when the match was won lands harmlessly.
     if (!target.alive || sim.winner >= 0) continue;
+    const owner = actors[shot.owner];
+    const lost = Math.min(target.hp, o.damage);
     target.hp = Math.max(0, target.hp - o.damage);
     target.hurtTime = HURT_SECONDS;
     target.lastHitBy = shot.owner;
@@ -304,11 +325,37 @@ function battle(sim, dt) {
       dirX: shot.dx,
       dirY: shot.dy,
     });
-    if (target.hp <= 0) {
-      const owner = actors[shot.owner];
+    // EXP for the damage done, to both sides: half as much for taking it.
+    gainExp(owner, lost * EXP_DEALT);
+    if (target.hp > 0) gainExp(target, lost * EXP_TAKEN);
+    else {
       if (owner) owner.kos++;
+      gainExp(owner, EXP_KO);
       eliminate(sim, target, 'battle', shot.owner);
     }
+  }
+}
+
+/**
+ * Partners whose EXP is full evolve, lowest id first: into the next species of their line if the match allows
+ * one, or else they power up. Either way the trainer heals and their moves hit harder.
+ */
+function evolve(sim) {
+  if (sim.winner >= 0) return;
+  for (const a of sim.actors) {
+    if (!a.alive || a.exp < expToEvolve(a.stage)) continue;
+    a.exp -= expToEvolve(a.stage);
+    a.stage++;
+    a.power = powerOf(a.stage);
+    const from = a.dex;
+    const to = from ? nextSpecies(from, sim.evolveRng, sim.canEvolveTo) : 0;
+    if (to) Object.assign(a, partnerFor(to));
+    const before = a.hp;
+    a.hp = Math.min(MAX_HP, a.hp + MAX_HP * EVOLVE_HEAL);
+    a.evolveTime = EVOLVE_SECONDS;
+    // A full EXP bar stays full once there's nothing left to evolve into.
+    if (!Number.isFinite(expToEvolve(a.stage))) a.exp = 0;
+    emit(sim, { type: 'evolve', id: a.id, from, to, stage: a.stage, heal: a.hp - before, move: a.move, x: a.x, y: a.y });
   }
 }
 

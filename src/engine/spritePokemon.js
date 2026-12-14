@@ -1,5 +1,5 @@
 // SpriteCollab Pokémon in the scene (assets/spriteCollab.js), with the species and view interface of
-// engine/pokemonModels.js, so partners and wild Pokémon use them as they do 3D models. Each is a lit card
+// engine/species.js, which partners and wild Pokémon use. Each is a lit card
 // (spriteCard.js) showing its sheets' frames: standing, walking, attacking, hurt and fainting, each in eight
 // facings. Cards always face the camera; where a Pokémon faces is which row of its sheet shows.
 import { Group } from 'three';
@@ -56,7 +56,7 @@ export function createSpriteSpecies(model) {
 }
 
 /**
- * One Pokémon. `scale` is world units per pixel, as for 3D models (MODEL_SCALE is one texel); `yaw` its first
+ * One Pokémon. `scale` is world units per pixel (MODEL_SCALE is one texel); `yaw` its first
  * heading. update(dt, { speed, heading, run, turn }) picks its sheet and frame.
  */
 export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, yaw = 0 } = {}) {
@@ -114,9 +114,19 @@ export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, ya
       if (fainted !== null) return;
       if (!(melee ? play('melee') || play('ranged') : play('ranged') || play('melee'))) hopFor = HOP_SECONDS;
     },
+    /** Hit: it flinches and flashes white. */
     hurt() {
       if (fainted !== null) return;
+      card.flash();
       if (!play('hurt')) flinchFor = HOP_SECONDS;
+    },
+    /** Whether it is flashing white from a hit, this frame. */
+    get flashing() {
+      return card.flashing;
+    },
+    /** Holds it white, 0 to 1, as it evolves. */
+    glow(level) {
+      card.glow(level);
     },
     update(dt, { speed = 0, heading = lastHeading, run = false, turn = false } = {}) {
       smoothed += (speed - smoothed) * Math.min(1, dt * 12);
@@ -146,6 +156,7 @@ export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, ya
         if (s) draw('idle', pmdColumn(s.durations, ticks));
       }
       if (fainted !== null) fainted += dt;
+      card.tick(dt);
       hopFor = Math.max(0, hopFor - dt);
       flinchFor = Math.max(0, flinchFor - dt);
       const hop = Math.sin((hopFor / HOP_SECONDS) * Math.PI) * 0.2;

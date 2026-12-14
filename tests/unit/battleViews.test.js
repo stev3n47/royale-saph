@@ -2,10 +2,12 @@ import { PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/core/loop.js';
 import { SHAPES, TYPE_LOOK, createBattleViews } from '../../src/engine/battleViews.js';
+import { MARK_KINDS } from '../../src/engine/floorMarks.js';
 import { MOVES, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents, stepSim } from '../../src/gameplay/sim.js';
 import { TYPES } from '../../src/gameplay/types.js';
-import { effectText, feedLine, noticeText, resultText } from '../../src/ui/hud.js';
+import { EVOLVE_EXP, MAX_STAGE } from '../../src/gameplay/evolution.js';
+import { evoLevel, evolveText, effectText, feedLine, noticeText, resultText } from '../../src/ui/hud.js';
 import { generateMap, tileAt } from '../../src/world/mapGen.js';
 import { isOutdoorTile } from '../../src/world/tiles.js';
 
@@ -31,7 +33,7 @@ function duel() {
 }
 
 /** A battle view with recording stand-ins for the partners, trainers and effects it drives. */
-function views(sim, pixel = false) {
+function views(sim) {
   const calls = [];
   const record = (what) => (...args) => calls.push([what, ...args]);
   const camera = new PerspectiveCamera(40, 16 / 9, 0.1, 200);
@@ -39,7 +41,6 @@ function views(sim, pixel = false) {
   camera.lookAt(sim.player.x, 0, sim.player.y);
   const scene = new Scene();
   const view = createBattleViews(scene, sim, {
-    pixel,
     camera,
     partners: { positionOf: () => null, attack: record('partner.attack'), hurt: record('partner.hurt') },
     actors: { hurt: record('actor.hurt'), aim: record('actor.aim') },
@@ -82,6 +83,10 @@ describe('battle views', () => {
     expect(calls).toContainEqual(['vfx', 'impact']); // super effective
     expect(calls).toContainEqual(['actor.hurt', rival.id]);
     expect(calls).toContainEqual(['partner.hurt', rival.id]);
+    // Ember leaves a scorch at the rival's feet.
+    expect(view.marks.marks).toHaveLength(1);
+    expect(view.marks.marks[0]).toMatchObject({ kind: MARK_KINDS.scorch, strength: 1.5 });
+    expect(Math.hypot(view.marks.marks[0].x - hit.x, view.marks.marks[0].y - hit.y)).toBeLessThan(0.05);
     view.dispose();
     expect(scene.children).toHaveLength(0);
   });
@@ -98,14 +103,11 @@ describe('battle views', () => {
     expect(lock.visible).toBe(false);
   });
 
-  it('draws in whole texels in the HD-2D look', () => {
-    const sim = duel();
-    const pixel = views(sim, true).view;
-    const smooth = views(sim, false).view;
-    const material = (v) => v.group.children.find((c) => c.isMesh && c.material.isShaderMaterial).material;
-    expect('PIXEL' in material(pixel).defines).toBe(true);
-    expect('PIXEL' in material(smooth).defines).toBe(false);
-    expect(material(pixel).fragmentShader).toContain('#include <colorspace_fragment>');
+  it('draws in whole texels', () => {
+    const { view } = views(duel());
+    const { material } = view.group.children.find((c) => c.isMesh && c.material.isShaderMaterial);
+    expect(material.fragmentShader).toContain('#include <colorspace_fragment>');
+    expect(material.fragmentShader).not.toContain('PIXEL');
   });
 });
 
@@ -133,5 +135,17 @@ describe('battle HUD text', () => {
     });
     expect(resultText({ won: false, place: 3, of: 24, seconds: 61, kos: 0, cause: 'storm' }).kicker).toBe('Caught by the storm');
     expect(resultText({ won: true, place: 1, of: 24, seconds: 400, kos: 5 }).detail).toBe('You outlasted 23 trainers in 6:40 · 5 KOs');
+  });
+
+  it('tells of your partner evolving or powering up, and fills the EVO meter', () => {
+    expect(evolveText({ you: true, fromName: 'Bulbasaur', toName: 'Ivysaur' })).toEqual({
+      during: 'What? Bulbasaur is evolving!',
+      after: 'Bulbasaur evolved into Ivysaur!',
+    });
+    expect(evolveText({ you: true, fromName: 'Charizard', toName: null }).after).toBe('Charizard powered up!');
+    expect(evolveText({ you: false, fromName: 'Eevee', toName: 'Umbreon' })).toBeNull();
+    expect(evoLevel({ exp: EVOLVE_EXP[0] / 2, stage: 0 })).toEqual({ fill: 0.5, stage: 0, max: false });
+    expect(evoLevel({ exp: EVOLVE_EXP[1] * 2, stage: 1 }).fill).toBe(1);
+    expect(evoLevel({ exp: 0, stage: MAX_STAGE })).toEqual({ fill: 1, stage: MAX_STAGE, max: true });
   });
 });

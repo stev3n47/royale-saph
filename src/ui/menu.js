@@ -26,8 +26,8 @@ function trainerFallbackPortrait(trainer) {
 
 function trainerPortrait(trainer) {
   if (trainer.portrait) {
-    // A 3D trainer, drawn whole: Cobblemon's flattened texel by texel, the game-style ones rendered smooth.
-    trainer.portrait.className = trainer.portraitStyle === 'smooth' ? 'portrait full smooth' : 'portrait full';
+    // A Gen 4 trainer's standing frame, drawn whole.
+    trainer.portrait.className = 'portrait full';
     return trainer.portrait;
   }
   if (!trainer.portraitUrl) return trainerFallbackPortrait(trainer);
@@ -56,15 +56,12 @@ function choiceButton(label, media, selected) {
 
 /**
  * @param {object} options
- * @param {{ id: string, name: string, note: string }[]} [options.modelSets] - looks to choose from: each a
- *   Pokémon model set with its own island and trainers
- * @param {string} [options.modelSet] - the one chosen to begin with
- * @param {(modelSet: string, starter: object) => Promise<HTMLCanvasElement|null>} [options.starterPortrait] - a
- *   starter drawn from a look's own models; its card shows the placeholder until then, or if it is null
- * @param {(modelSet: string, starter: object) => string|null} [options.starterCredit] - who drew a starter in a
- *   look, shown under the partners for the one picked
+ * @param {(starter: object) => Promise<HTMLElement|null>} [options.starterPortrait] - a starter's SpriteCollab
+ *   portrait; its card shows the placeholder until then, or if it is null
+ * @param {(starter: object) => string|null} [options.starterCredit] - who drew a starter, shown under the partners
+ *   for the one picked
  */
-export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicked, starterPortrait, starterCredit, modelSets = [], modelSet = modelSets[0]?.id }) {
+export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicked, starterPortrait, starterCredit }) {
   const el = document.createElement('div');
   el.className = 'menu';
   el.innerHTML = `
@@ -87,8 +84,6 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
       <h2>Choose your partner</h2>
       <div class="starter-row" role="radiogroup" aria-label="Partner Pokémon"></div>
       <p class="starter-credit" hidden></p>
-      <h2 class="model-heading">Look</h2>
-      <div class="model-row" role="radiogroup" aria-label="Look"></div>
       <div class="select-actions">
         <button class="btn" type="button" data-action="back">Back</button>
         <button id="btn-start" class="btn primary" type="button">Start</button>
@@ -100,26 +95,9 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
   const screens = [...el.querySelectorAll('.menu-screen')];
   const trainerGrid = el.querySelector('.trainer-grid');
   const starterRow = el.querySelector('.starter-row');
-  const modelRow = el.querySelector('.model-row');
   const creditEl = el.querySelector('.starter-credit');
-  let selection = { trainerIndex: 0, starterId: null, modelSet };
-  let libraries = {};
-  for (const set of modelSets) {
-    const note = document.createElement('span');
-    note.className = 'model-note';
-    note.textContent = set.note;
-    const button = choiceButton(set.name, note, set.id === selection.modelSet);
-    button.dataset.models = set.id;
-    button.addEventListener('click', () => {
-      selection.modelSet = set.id;
-      select(modelRow, button);
-      showTrainers();
-      showStarters();
-    });
-    modelRow.append(button);
-  }
-  el.querySelector('.model-heading').hidden = modelSets.length < 2;
-  modelRow.hidden = modelSets.length < 2;
+  let selection = { trainerIndex: 0, starterId: null };
+  let library = null;
 
   const show = (name) => {
     el.hidden = false;
@@ -134,13 +112,8 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
     for (const other of container.children) other.setAttribute('aria-checked', String(other === button));
   }
 
-  /** The library of the chosen look, or the first there is. */
-  const currentLibrary = () => libraries[selection.modelSet] ?? Object.values(libraries)[0];
-
-  /** The chosen look's cast; the same place in the grid stays picked across looks. */
+  /** The cast. */
   function showTrainers() {
-    const library = currentLibrary();
-    if (!library) return;
     trainerGrid.replaceChildren();
     selection.trainerIndex = Math.min(selection.trainerIndex, library.trainers.length - 1);
     library.trainers.forEach((trainer, index) => {
@@ -154,19 +127,16 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
     });
   }
 
-  /** Who drew the picked starter in the chosen look, where the look says. */
+  /** Who drew the picked starter. */
   function showCredit() {
-    const starter = currentLibrary()?.starters.find((s) => s.id === selection.starterId);
-    const text = starter ? starterCredit?.(selection.modelSet, starter) : null;
+    const starter = library?.starters.find((s) => s.id === selection.starterId);
+    const text = starter ? starterCredit?.(starter) : null;
     creditEl.hidden = !text;
     creditEl.textContent = text ?? '';
   }
 
-  /** The starters, each in the chosen look's models once they are drawn. */
+  /** The starters, each as its portrait once it arrives. */
   function showStarters() {
-    const library = currentLibrary();
-    if (!library) return;
-    const look = selection.modelSet;
     showCredit();
     starterRow.replaceChildren();
     for (const starter of library.starters) {
@@ -181,10 +151,10 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
         onStarterPicked?.(starter);
       });
       starterRow.append(button);
-      starterPortrait?.(look, starter).then((portrait) => {
+      starterPortrait?.(starter).then((portrait) => {
         sprite.classList.remove('waiting');
-        // Too late if the look changed or the screen was rebuilt meanwhile.
-        if (portrait && sprite.isConnected && selection.modelSet === look) sprite.replaceWith(portrait);
+        // Too late if the screen was rebuilt meanwhile.
+        if (portrait && sprite.isConnected) sprite.replaceWith(portrait);
       });
     }
   }
@@ -197,10 +167,9 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
     showLoading() {
       show('loading');
     },
-    /** @param {Record<string, object>} looks - a library (buildLibrary(), buildGameLibrary()) per model set id */
-    showSelect(looks) {
-      libraries = looks;
-      const library = currentLibrary();
+    /** @param {object} chosen - the library from buildSpriteLibrary() */
+    showSelect(chosen) {
+      library = chosen;
       selection = { ...selection, starterId: selection.starterId ?? library.starters[0].id };
       showTrainers();
       showStarters();

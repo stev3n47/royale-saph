@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/core/loop.js';
-import { AIM_SLACK, blocksShot, clearShot, findTarget } from '../../src/gameplay/battle.js';
+import { AIM_SLACK, blocksShot, clearShot, findCuts, findTarget, firstTouch } from '../../src/gameplay/battle.js';
 import { MAX_RANGE, MOVES, moveFor, partnerFor } from '../../src/gameplay/moves.js';
+import { EVOLVE_EXP, EVOLVE_SECONDS, EXP_TAKEN, MAX_STAGE, gainExp, nextSpecies, powerOf } from '../../src/gameplay/evolution.js';
+import { EVOLUTION_COUNT, evolutionsOf } from '../../src/gameplay/evolutions.js';
 import { tryStartRoll } from '../../src/gameplay/player.js';
 import { MAX_HP, createSim, drainEvents } from '../../src/gameplay/sim.js';
+import { createRng } from '../../src/core/rng.js';
 import { LAST_DEX, typesOf } from '../../src/gameplay/speciesTypes.js';
 import { DAMAGE_FACTOR, TYPES, TYPE_COLOURS, effectLabel, effectiveness } from '../../src/gameplay/types.js';
 import { generateMap, tileAt } from '../../src/world/mapGen.js';
@@ -26,8 +29,8 @@ function openStrip(length) {
 }
 
 /** A sim with `count` trainers in a row `gap` apart, partners as given, and no storm. */
-function duel(partners, gap = 4) {
-  const sim = createSim({ map, seed: 1234, actorCount: partners.length, storm: { enabled: false }, partners });
+function duel(partners, gap = 4, options = {}) {
+  const sim = createSim({ map, seed: 1234, actorCount: partners.length, storm: { enabled: false }, partners, ...options });
   const start = openStrip(Math.ceil(gap * (partners.length - 1)) + 2);
   sim.actors.forEach((a, i) => {
     a.x = a.px = start.x + i * gap;
@@ -98,7 +101,7 @@ describe('moves', () => {
       expect(MOVES[type].damage * MOVES[type].shots).toBeGreaterThanOrEqual(9);
       expect(MOVES[type].range).toBeLessThanOrEqual(MAX_RANGE);
     }
-    expect(fire).toEqual({ types: ['fire'], move: 'fire' });
+    expect(fire).toEqual({ dex: 4, types: ['fire'], move: 'fire' });
     expect(MOVES[grass.move].name).toBe('Razor Leaf');
     expect(MOVES[electric.move].name).toBe('Thunder Shock');
     expect(moveFor(['unknown'])).toBe('normal');
@@ -234,5 +237,160 @@ describe('battles', () => {
     const first = log();
     expect(first.some((e) => e.includes(':hit:'))).toBe(true);
     expect(log()).toEqual(first);
+  });
+});
+
+const rattata = partnerFor(19); // Tackle: a close-range strike
+const machop = partnerFor(66); // Karate Chop
+
+describe('strikes and shots', () => {
+  it('finds when two things moving straight first touch', () => {
+    expect(firstTouch(0.5, 0, 1, 0, 1)).toBe(0); // already touching
+    expect(firstTouch(3, 0, -4, 0, 1)).toBeCloseTo(0.5);
+    expect(firstTouch(3, 0, -1, 0, 1)).toBeNull(); // not there by the end of the step
+    expect(firstTouch(3, 0, 4, 0, 1)).toBeNull(); // moving apart
+    expect(firstTouch(3, 2, -6, 0, 1)).toBeNull(); // passing wide
+  });
+
+  it('lets a strike cut through a rival’s shot and only a rival’s', () => {
+    const at = (owner, move, x, dx) => ({ id: owner * 10, owner, move, x, y: 0, dx, dy: 0, left: MOVES[move].range });
+    const strike = at(1, 'normal', 0, 1);
+    const ember = at(2, 'fire', 1.0, -1); // they touch about halfway through the step
+    const own = at(1, 'fire', 0.6, 1);
+    const cuts = findCuts([strike, ember, own], STEP);
+    expect(cuts.get(ember)).toMatchObject({ by: strike, reason: 'cut' });
+    expect(cuts.has(strike)).toBe(false); // a strike carries on through
+    expect(cuts.has(own)).toBe(false);
+    // Shots don't cut shots.
+    expect(findCuts([at(1, 'fire', 0, 1), at(2, 'water', 0.5, -1)], STEP).size).toBe(0);
+  });
+
+  it('cuts down a shot coming in, and the strike carries on', () => {
+    const sim = duel([fire, rattata], 4);
+    const [charmander, striker] = sim.actors;
+    charmander.intent.attack = true;
+    sim.step(STEP);
+    charmander.intent.attack = false;
+    Object.assign(striker.intent, { attack: true, aimX: -1, aimY: 0 });
+    const events = run(sim, 1, (all) => all.filter((e) => e.type === 'shotEnd').length >= 2);
+    const cut = events.find((e) => e.type === 'shotEnd' && e.reason === 'cut');
+    expect(cut).toMatchObject({ id: charmander.id, move: 'fire', by: striker.id, byMove: 'normal' });
+    expect(cut.x).toBeGreaterThan(charmander.x + 0.5);
+    expect(cut.x).toBeLessThan(striker.x - 0.5);
+    expect(events.some((e) => e.type === 'hit')).toBe(false);
+    expect(striker.hp).toBe(MAX_HP);
+    expect(striker.cuts).toBe(1);
+    // The strike went on to the end of its reach.
+    expect(events.find((e) => e.type === 'shotEnd' && e.id === striker.id).reason).toBe('range');
+  });
+
+  it('stops two strikes that meet', () => {
+    const sim = duel([rattata, machop], 2.2);
+    const [a, b] = sim.actors;
+    Object.assign(a.intent, { attack: true, aimX: 1, aimY: 0 });
+    Object.assign(b.intent, { attack: true, aimX: -1, aimY: 0 });
+    const events = run(sim, 0.5, (all) => all.filter((e) => e.type === 'shotEnd').length >= 2);
+    const ends = events.filter((e) => e.type === 'shotEnd');
+    expect(ends.map((e) => [e.id, e.reason, e.by])).toEqual([
+      [a.id, 'clash', b.id],
+      [b.id, 'clash', a.id],
+    ]);
+    expect(events.some((e) => e.type === 'hit')).toBe(false);
+    expect(a.cuts + b.cuts).toBe(0);
+  });
+});
+
+describe('evolving', () => {
+  /** Actor 0 uses its move at actor 1 once; returns every event over the next `seconds`. */
+  function strike(sim, seconds = 1) {
+    const [a, b] = sim.actors;
+    Object.assign(a.intent, { attack: true, aimX: b.x - a.x, aimY: b.y - a.y });
+    return run(sim, seconds);
+  }
+
+  it('knows every species’ evolutions', () => {
+    expect(EVOLUTION_COUNT).toBeGreaterThan(450);
+    expect(evolutionsOf(1)).toEqual([2]);
+    expect(evolutionsOf(2)).toEqual([3]);
+    expect(evolutionsOf(3)).toEqual([]);
+    expect(evolutionsOf(172)).toEqual([25]); // Pichu, then Pikachu
+    expect(evolutionsOf(133)).toEqual([134, 135, 136, 196, 197, 470, 471, 700]);
+    expect(evolutionsOf(0)).toEqual([]);
+  });
+
+  it('picks an evolution the match allows, and powers up without one', () => {
+    expect(nextSpecies(4, createRng(1))).toBe(5);
+    expect(nextSpecies(6, createRng(1))).toBe(0);
+    expect(nextSpecies(133, createRng(1), (dex) => dex === 197)).toBe(197);
+    expect(nextSpecies(4, createRng(1), () => false)).toBe(0);
+    const picks = new Set(Array.from({ length: 40 }, (_, i) => nextSpecies(133, createRng(i))));
+    expect(picks.size).toBeGreaterThan(4);
+    for (const dex of picks) expect(evolutionsOf(133)).toContain(dex);
+  });
+
+  it('gains EXP only while in the match and not fully evolved', () => {
+    const a = { alive: true, exp: 0, stage: 0 };
+    expect(gainExp(a, EVOLVE_EXP[0] - 1)).toBe(false);
+    expect(gainExp(a, 1)).toBe(true);
+    expect(gainExp({ alive: false, exp: 0, stage: 0 }, 500)).toBe(false);
+    const done = { alive: true, exp: 0, stage: MAX_STAGE };
+    expect(gainExp(done, 500)).toBe(false);
+    expect(done.exp).toBe(0);
+    expect([powerOf(0), powerOf(1), powerOf(2), powerOf(9)]).toEqual([1, 1.15, 1.3, 1.3]);
+  });
+
+  it('evolves a partner whose EXP fills: the next species, 30% health back and harder moves', () => {
+    const sim = duel([fire, grass]);
+    const [charmander, bulbasaur] = sim.actors;
+    charmander.exp = EVOLVE_EXP[0] - 1;
+    charmander.hp = 50;
+    const events = strike(sim);
+    const hit = events.find((e) => e.type === 'hit');
+    expect(hit.damage).toBe(15); // Ember on grass: super effective
+    expect(bulbasaur.exp).toBe(hit.damage * EXP_TAKEN);
+    const evolve = events.find((e) => e.type === 'evolve');
+    expect(evolve).toMatchObject({ id: 0, from: 4, to: 5, stage: 1, heal: 30, move: 'fire' });
+    expect(evolve.tick).toBe(hit.tick);
+    expect(charmander).toMatchObject({ dex: 5, types: ['fire'], move: 'fire', stage: 1, power: 1.15, hp: 80 });
+    expect(charmander.exp).toBe(EVOLVE_EXP[0] - 1 + hit.damage - EVOLVE_EXP[0]);
+    // The next Ember hits 15% harder: 10 x 1.5 x 1.15.
+    run(sim, 1.5);
+    expect(strike(sim).find((e) => e.type === 'hit').damage).toBe(17);
+  });
+
+  it('keeps shots off an evolving partner, and its move waits', () => {
+    const sim = duel([fire, grass]);
+    const [, bulbasaur] = sim.actors;
+    bulbasaur.evolveTime = EVOLVE_SECONDS;
+    bulbasaur.intent.attack = true;
+    const events = strike(sim, 0.8);
+    expect(events.filter((e) => e.type === 'attack').map((e) => e.id)).toEqual([0]);
+    expect(events.some((e) => e.type === 'hit' || e.type === 'dodge')).toBe(false);
+    expect(bulbasaur.hp).toBe(MAX_HP);
+  });
+
+  it('powers up a partner with nothing to evolve into, and stops after two', () => {
+    const charizard = partnerFor(6);
+    const sim = duel([charizard, partnerFor(19)]);
+    const [a] = sim.actors;
+    a.exp = EVOLVE_EXP[0] - 1;
+    expect(strike(sim).find((e) => e.type === 'evolve')).toMatchObject({ from: 6, to: 0, stage: 1 });
+    expect(a).toMatchObject({ dex: 6, types: ['fire', 'flying'], stage: 1, power: 1.15 });
+    run(sim, 1.5);
+    a.exp = EVOLVE_EXP[1] - 1;
+    expect(strike(sim).find((e) => e.type === 'evolve')).toMatchObject({ to: 0, stage: 2 });
+    expect(a).toMatchObject({ stage: MAX_STAGE, power: 1.3, exp: 0 });
+    run(sim, 1.5);
+    expect(strike(sim).some((e) => e.type === 'evolve')).toBe(false);
+    expect(a.exp).toBe(0);
+  });
+
+  it('takes a branch the match allows, with the move of its new type', () => {
+    const sim = duel([partnerFor(133), partnerFor(19)], 2, { canEvolveTo: (dex) => dex === 134 });
+    const [eevee] = sim.actors;
+    expect(eevee.move).toBe('normal');
+    eevee.exp = EVOLVE_EXP[0] - 1;
+    expect(strike(sim).find((e) => e.type === 'evolve')).toMatchObject({ from: 133, to: 134, move: 'water' });
+    expect(eevee).toMatchObject({ dex: 134, types: ['water'], move: 'water' });
   });
 });

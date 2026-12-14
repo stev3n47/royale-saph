@@ -1,7 +1,6 @@
 // Motes drifting in the light around the player: specks of dust and pollen in a box that follows the camera's
 // focus and wraps round as it moves, so some are always in view. They glow faintly (bloom picks them up),
-// fade in and out, and sway on the breeze: crisp squares in the HD-2D look, soft round specks in the
-// game-style look. One draw call.
+// fade in and out, and sway on the breeze, as crisp squares. One draw call.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector3 } from 'three';
 import { createRng } from '../core/rng.js';
 
@@ -32,16 +31,11 @@ uniform vec3 colour;
 uniform float strength;
 varying float vAlpha;
 void main() {
-#ifdef PIXEL_MOTES
-  float a = 1.0;
-#else
-  float a = 1.0 - smoothstep(0.15, 0.5, length(gl_PointCoord - 0.5));
-#endif
-  gl_FragColor = vec4(colour * strength * a * vAlpha, 1.0);
+  gl_FragColor = vec4(colour * strength * vAlpha, 1.0);
 }`;
 
 /** Adds the motes to `scene`. Returns { points, update(elapsed, x, z, pixelRatio), dispose() }. */
-export function createMotes(scene, { pixel = false, count = 150, seed = 7 } = {}) {
+export function createMotes(scene, { count = 150, seed = 7 } = {}) {
   const rng = createRng(seed).fork('motes');
   const position = new Float32Array(count * 3);
   const phase = new Float32Array(count);
@@ -59,14 +53,13 @@ export function createMotes(scene, { pixel = false, count = 150, seed = 7 } = {}
     focus: { value: new Vector3() },
     box: { value: new Vector3(...MOTE_BOX) },
     size: { value: 1 },
-    colour: { value: new Color(pixel ? '#fff1c8' : '#fff6dc') },
-    strength: { value: pixel ? 1.2 : 0.9 },
+    colour: { value: new Color('#fff1c8') },
+    strength: { value: 1.2 },
   };
   const material = new ShaderMaterial({
     uniforms,
     vertexShader,
     fragmentShader,
-    defines: pixel ? { PIXEL_MOTES: '' } : {},
     blending: AdditiveBlending,
     depthWrite: false,
     transparent: true,
@@ -83,7 +76,7 @@ export function createMotes(scene, { pixel = false, count = 150, seed = 7 } = {}
       uniforms.time.value = elapsed % 3600;
       uniforms.focus.value.set(x, 0, z);
       // A speck a few pixels across at the player's distance (about 14 units): crisp 3 x 3 texels in HD-2D.
-      uniforms.size.value = (pixel ? 60 : 70) * pixelRatio;
+      uniforms.size.value = 60 * pixelRatio;
     },
     dispose() {
       scene.remove(points);

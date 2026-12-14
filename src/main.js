@@ -1,29 +1,21 @@
 // Bootstrap and state machine: menu -> select -> match <-> pause, then over (the result screen) -> match or menu.
 import './style.css';
 import { Timer } from 'three';
-import { makeGameEnv } from './assets/gameTextures.js';
-import { buildGameLibrary, buildLibrary, buildSpriteLibrary } from './assets/library.js';
+import { buildLibrary, buildSpriteLibrary } from './assets/library.js';
 import { SPRITE_CAST } from './assets/arenaAssets.js';
-import { TRAINER_MODELS, openCobblemon } from './assets/cobblemon.js';
 import { loadAssets } from './assets/manifest.js';
+import { loadImage } from './assets/remote.js';
 import { playCry } from './audio/cries.js';
 import { parseSeed } from './core/rng.js';
 import { createQualityController, createRenderer, initialTier, isCoarsePointer, pixelRatioFor } from './engine/renderer.js';
-import { createGameTrainerKinds } from './engine/gameTrainers.js';
-import { openPokemon3d } from './engine/pokemon3dModels.js';
-import { releasePortraitRenderer, renderPokemonPortrait } from './engine/pokemonPortraits.js';
 import { openSpritePokemon } from './engine/spritePokemon.js';
 import { loadSpriteTrainers } from './engine/spriteTrainers.js';
-import { renderGamePortraits } from './engine/trainerPortraits.js';
-import { createTrainerKinds } from './engine/trainerModels.js';
 import { createInput } from './input/input.js';
 import { createMatch } from './match.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
-import { loadHouseModels } from './world/polyforkHouses.js';
 import { loadHgssEnv } from './assets/hgssEnv.js';
 import { loadHgssHouses } from './world/hgssHouses.js';
-import { loadPropModels } from './world/props.js';
 
 const params = new URLSearchParams(location.search);
 const fixedSeed = params.has('seed');
@@ -46,14 +38,10 @@ const game = {
   tier: startTier.tier,
   drawCalls: 0,
   selection: null,
-  props: null, // { status: 'ok'|'partial'|'failed', loaded, failed }
-  houses: null, // the game-style look's Polyfork houses, as `props`
-  hgss: null, // the sprite look's island: { island: 'ok'|'failed', buildings: { status, loaded, failed } }
+  hgss: null, // the island's art: { island: 'ok'|'failed', buildings: { status: 'ok'|'partial'|'failed', loaded, failed } }
   vfx: null, // { pixelfx: { baked, active, failed }, effekseer: { status, runtime, loaded, failed } }
-  cobblemon: null, // { source: 'loading'|'bundle'|'gitlab', pokemon, trainers }: what Cobblemon models can load
-  trainers: null, // the sprite look's: { style: 'sprites'|'fallback', kinds: [...] }
-  pokemonModels: null, // per match: 'sprites', 'pokemon3d' or 'cobblemon', the look's Pokémon model set
-  look: null, // per match: 'sprites' (the default), 'game' (smooth island and trainers) or 'hd2d' (Cobblemon's)
+  pokemon: null, // { source: 'spritecollab', pokemon }: how many species SpriteCollab offers
+  trainers: null, // { style: 'sprites'|'fallback', kinds: [...] }: the Gen 4 trainer classes that loaded
   partners: null, // per match: { status: 'loading'|'ok'|'partial'|'failed', loaded, failed, skipped, active, wild }
   loot: null, // per match: { rooms, items, left, open, bag, boost }: houses you can enter, their loot, the player's bag
   hp: 0, // per match: the player's health, 0-100
@@ -64,71 +52,18 @@ window.__GAME__ = game;
 
 const renderer = createRenderer(canvas);
 const input = createInput({ mobile });
-let libraries = null; // a library per look, keyed by model set
 let match = null;
 let quality = null;
 let lastAlpha = 1;
 
-// Cobblemon's models: the site's bundle, or GitLab. Trainers are part of the boot; Pokémon load per match.
-const cobblemon = openCobblemon();
-game.cobblemon = cobblemon.info;
-// Looks, each a Pokémon model set with an island and trainers to match: SpriteCollab's Pokémon with Gen 4
-// trainers on the pixel-art island (the default), or the Pokémon 3D API's game models on a smooth island with
-// smooth trainers. Chosen on the select screen or with ?pokemon=, and remembered. Cobblemon's blocky models on the
-// HD-2D island are kept for comparison, with ?pokemon=cobblemon only.
-const MODEL_SETS = [
-  { id: 'sprites', name: 'Sprites', note: 'PMD Pokémon, Gen 4 trainers' },
-  { id: 'pokemon3d', name: 'Pokémon 3D API', note: 'game models, smooth island' },
-];
-const HIDDEN_SETS = [{ id: 'cobblemon', name: 'Cobblemon', note: 'blocky models, HD-2D island' }];
-// A new key with the sprite look: earlier choices do not carry over, so everyone starts on it.
-const MODEL_SET_KEY = 'royale-saph.look.v2';
-const sources = { cobblemon };
-function pokemonSource(id) {
-  if (id === 'pokemon3d') sources.pokemon3d ??= openPokemon3d({ cobblemon });
-  if (id === 'sprites') sources.sprites ??= openSpritePokemon();
-  return sources[id] ?? cobblemon;
-}
-const urlSet = params.get('pokemon');
-const hiddenSet = HIDDEN_SETS.find((set) => set.id === urlSet) ?? null;
-function initialModelSet() {
-  if (hiddenSet) return hiddenSet.id;
-  const wanted = urlSet ?? (() => {
-    try {
-      return localStorage.getItem(MODEL_SET_KEY);
-    } catch {
-      return null;
-    }
-  })();
-  return MODEL_SETS.some((set) => set.id === wanted) ? wanted : MODEL_SETS[0].id;
-}
+// SpriteCollab's Pokémon: the roster is built in, and each species' sprites load when a match needs them.
+const sprites = openSpritePokemon();
+game.pokemon = sprites.info;
 
-/** How long the select screen waits for trainer models before falling back to sprites. */
+/** How long the select screen waits for the trainers' sprites before falling back to ones drawn in code. */
 const TRAINER_BUDGET_MS = 8000;
 
-async function loadTrainerKinds() {
-  const models = {};
-  const all = cobblemon.ready.then(() =>
-    Promise.allSettled(
-      Object.keys(TRAINER_MODELS).map((id) =>
-        cobblemon.trainer(id).then(
-          (model) => (models[id] = model),
-          (err) => console.warn(`[cobblemon] Trainer ${id} unavailable: ${err.message}`),
-        ),
-      ),
-    ),
-  );
-  await Promise.race([all, new Promise((resolve) => setTimeout(resolve, TRAINER_BUDGET_MS))]);
-  try {
-    // In TRAINER_MODELS order, whichever arrived first.
-    return createTrainerKinds(Object.fromEntries(Object.keys(TRAINER_MODELS).flatMap((id) => (models[id] ? [[id, models[id]]] : []))));
-  } catch (err) {
-    console.warn('[cobblemon] Trainer models could not be built; using sprites.', err);
-    return {};
-  }
-}
-
-/** The sprite look's trainers: the cast first, then every other class for the bots, within the same budget. */
+/** The Gen 4 trainers: the cast first, then every other class for the bots, within TRAINER_BUDGET_MS. */
 async function loadSpriteTrainerKinds() {
   const kinds = {};
   const cast = SPRITE_CAST.map(([, id]) => id);
@@ -139,35 +74,22 @@ async function loadSpriteTrainerKinds() {
 }
 
 const EMPTY_LOAD = { report: { manifest: 'missing', loaded: 0, fallbacks: [] }, manifest: null, rootUrl: '', trainers: [], env: {}, pokemon: [] };
-// The manifest, the 3D props, the houses and the trainers load side by side, each inside its own budget.
-// Cobblemon's trainers load only for its look.
+// The manifest, the trainers and the island's art and buildings load side by side, each inside its own budget.
+let library = null;
 const assetsReady = Promise.all([
   loadAssets().catch((err) => {
     console.warn('[assets] Loader failed; using procedural art.', err);
     return EMPTY_LOAD;
   }),
-  loadPropModels(),
-  loadHouseModels(),
-  hiddenSet?.id === 'cobblemon' ? loadTrainerKinds() : {},
   loadSpriteTrainerKinds(),
   loadHgssEnv(),
   loadHgssHouses(),
-]).then(([loaded, props, houses, trainerKinds, spriteKinds, hgss, hgssHouses]) => {
-  const hd2d = buildLibrary(loaded, { trainerKinds });
-  hd2d.props = props;
-  // The game-style look's trainers, textures and plants are made in code; its houses are Polyfork's.
-  const gameLook = buildGameLibrary(hd2d, { trainerKinds: createGameTrainerKinds(), env: makeGameEnv(), houses });
-  renderGamePortraits(gameLook.trainers);
-  const sprites = buildSpriteLibrary(hd2d, { trainerKinds: spriteKinds, hgss, hgssHouses });
-  libraries = { sprites, pokemon3d: gameLook, cobblemon: hd2d };
-  game.assetReport = hd2d.report;
-  game.props = props.report;
-  game.houses = houses.report;
+]).then(([loaded, trainerKinds, hgss, hgssHouses]) => {
+  library = buildSpriteLibrary(buildLibrary(loaded), { trainerKinds, hgss, hgssHouses });
+  game.assetReport = library.report;
   game.hgss = { island: hgss ? 'ok' : 'failed', buildings: hgssHouses.report };
-  game.trainers = { style: sprites.spriteTrainers ? 'sprites' : 'fallback', kinds: Object.keys(spriteKinds) };
-  // Cobblemon's 3D trainers, loaded only for its look.
-  if (hiddenSet?.id === 'cobblemon') game.trainers.cobblemon = Object.keys(trainerKinds);
-  return libraries;
+  game.trainers = { style: library.spriteTrainers ? 'sprites' : 'fallback', kinds: Object.keys(trainerKinds) };
+  return library;
 });
 
 function setState(state) {
@@ -200,48 +122,32 @@ const hud = createHud(ui, {
 
 /** A SpriteCollab portrait (40 x 40 pixels) for a card. */
 async function spritePortrait(url) {
-  if (!url) return null;
-  const image = new Image();
-  image.crossOrigin = 'anonymous';
-  image.src = url;
-  await image.decode();
+  const image = await loadImage(url);
   image.className = 'starter-sprite pmd';
   image.alt = '';
   return image;
 }
 
-/** Starter portraits per look, each drawn once from that look's models while the select screen shows. */
+/** Starter portraits, each loaded once; one that fails is tried again the next time the select screen shows. */
 const starterPortraits = new Map();
-function starterPortrait(modelSet, starter) {
-  const key = `${modelSet}/${starter.id}`;
-  if (!starterPortraits.has(key)) {
-    const source = pokemonSource(modelSet);
-    // SpriteCollab draws its own portraits.
-    const portrait = source.portraitUrl ? spritePortrait(source.portraitUrl(starter.id)) : source.species(starter.id).then((model) =>
-      // A model that arrives after Start waits for the next visit to the select screen.
-      game.state === 'select' ? renderPokemonPortrait(model, { build: source.build, pixel: modelSet === 'cobblemon' }) : null,
-    );
-    starterPortraits.set(key, portrait);
-    // Missing or failed portraits are tried again the next time the select screen shows.
-    portrait.then(
-      (canvas) => canvas || starterPortraits.delete(key),
-      (err) => {
-        starterPortraits.delete(key);
-        console.warn(`[menu] No ${modelSet} portrait of ${starter.id}: ${err.message}`);
-      },
-    );
+function starterPortrait(starter) {
+  if (!starterPortraits.has(starter.id)) {
+    const portrait = spritePortrait(sprites.portraitUrl(starter.id));
+    starterPortraits.set(starter.id, portrait);
+    portrait.catch((err) => {
+      starterPortraits.delete(starter.id);
+      console.warn(`[menu] No portrait of ${starter.id}: ${err.message}`);
+    });
   }
-  return starterPortraits.get(key).catch(() => null);
+  return starterPortraits.get(starter.id).catch(() => null);
 }
 
 const menu = createMenu(ui, {
-  modelSets: hiddenSet ? [...MODEL_SETS, hiddenSet] : MODEL_SETS,
   starterPortrait,
-  starterCredit: (modelSet, starter) => pokemonSource(modelSet).credit?.(starter.id) ?? null,
-  modelSet: initialModelSet(),
+  starterCredit: (starter) => sprites.credit(starter.id),
   async onQuickMatch() {
     setState('select');
-    if (!libraries) menu.showLoading();
+    if (!library) menu.showLoading();
     menu.showSelect(await assetsReady);
   },
   onBack() {
@@ -249,7 +155,7 @@ const menu = createMenu(ui, {
     menu.showMain();
   },
   onStarterPicked: (starter) => playCry(starter.cry),
-  onStart: ({ trainerIndex, starterId, modelSet }) => startMatch(trainerIndex, starterId, modelSet),
+  onStart: ({ trainerIndex, starterId }) => startMatch(trainerIndex, starterId),
 });
 
 let matchesStarted = 0;
@@ -258,25 +164,17 @@ let starting = false;
 /** The last match's choices, for Play again. */
 let lastStart = null;
 
-async function startMatch(trainerIndex, starterId, modelSet = MODEL_SETS[0].id) {
+async function startMatch(trainerIndex, starterId) {
   if (match || starting) return; // a second click on Start
   starting = true;
-  lastStart = [trainerIndex, starterId, modelSet];
-  try {
-    localStorage.setItem(MODEL_SET_KEY, modelSet);
-  } catch {
-    // Private browsing: the choice lasts until the page closes.
-  }
-  const pokemon = pokemonSource(modelSet);
-  await pokemon.ready; // the roster, which Cobblemon's own already has by now
+  lastStart = [trainerIndex, starterId];
+  await sprites.ready;
   starting = false;
   // Without ?seed=, every match after the first gets a fresh island.
   if (!fixedSeed && matchesStarted > 0) game.seed = Date.now() >>> 0;
   matchesStarted++;
-  const library = libraries[modelSet] ?? libraries[MODEL_SETS[0].id];
-  game.selection = { trainerId: library.trainers[trainerIndex]?.id ?? null, starterId, modelSet };
+  game.selection = { trainerId: library.trainers[trainerIndex]?.id ?? null, starterId };
   menu.hide();
-  releasePortraitRenderer();
   match = createMatch({
     renderer,
     library,
@@ -287,10 +185,8 @@ async function startMatch(trainerIndex, starterId, modelSet = MODEL_SETS[0].id) 
     input,
     viewport: viewport(),
     starterId,
-    pokemon,
+    pokemon: sprites,
   });
-  game.pokemonModels = modelSet;
-  game.look = library.style;
   quality = createQualityController({
     tier: startTier.tier,
     locked: startTier.locked,
@@ -304,9 +200,12 @@ async function startMatch(trainerIndex, starterId, modelSet = MODEL_SETS[0].id) 
   game.vfx = match.vfx.report;
   game.partners = match.pokemon;
   if (debug) game.match = match; // ?debug=1 only: live access for inspection in the console
-  // SpriteCollab's portraits and credits, for the looks that have them.
-  const entry = pokemon.entry?.(starterId);
-  hud.start(match.map, entry ? { name: entry.name, portraitUrl: pokemon.portraitUrl(starterId), credit: pokemon.credit(starterId) } : null);
+  // Your partner's SpriteCollab portrait and credit, and those of what it may evolve into.
+  const about = (id) => {
+    const entry = id && sprites.entry(id);
+    return entry ? { name: entry.name, portraitUrl: sprites.portraitUrl(id), credit: sprites.credit(id) } : null;
+  };
+  hud.start(match.map, about(starterId), about);
   canvas.classList.add('active');
   input.setActive(true);
   applyViewport();
@@ -357,7 +256,7 @@ function quitToMenu() {
   menu.showMain();
 }
 
-/** Another match with the same trainer, partner and look. */
+/** Another match with the same trainer and partner. */
 function playAgain() {
   if (!lastStart) return quitToMenu();
   endMatch();
@@ -406,7 +305,21 @@ renderer.setAnimationLoop((time) => {
   const { player, storm } = match.sim;
   game.hp = Math.ceil(player.hp);
   game.storm = { enabled: storm.enabled, phase: storm.phase, stage: storm.stage, timeLeft: storm.timeLeft, x: storm.x, y: storm.y, radius: storm.radius };
-  game.battle = { move: player.move, types: player.types, kos: player.kos, cooldown: player.attackCooldown, shots: match.sim.shots.length };
+  game.battle = {
+    move: player.move,
+    types: player.types,
+    kos: player.kos,
+    cuts: player.cuts,
+    cooldown: player.attackCooldown,
+    shots: match.sim.shots.length,
+    marks: match.battle.marks.marks.length,
+    // Your partner: its National Dex number, the species shown, its EXP and how many times it has evolved.
+    dex: player.dex,
+    partner: match.partners.shownAs(0),
+    exp: player.exp,
+    stage: player.stage,
+    power: player.power,
+  };
   hud.update(
     {
       actors: match.sim.actors,

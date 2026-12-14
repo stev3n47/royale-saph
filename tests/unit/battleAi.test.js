@@ -21,8 +21,7 @@ function openSpot(length) {
 }
 
 /** Two bots `gap` apart on open ground, with the storm at `phase` and far away. */
-function pair(gap, phase) {
-  const partners = [partnerFor(25), partnerFor(4), partnerFor(7)];
+function pair(gap, phase, partners = [partnerFor(25), partnerFor(4), partnerFor(7)]) {
   const sim = createSim({ map, seed: 77, actorCount: 3, partners });
   const at = openSpot(Math.ceil(gap) + 1);
   sim.actors.forEach((a, i) => {
@@ -71,6 +70,17 @@ describe('bots in battle', () => {
     sim.actors[0].lastHitTick = sim.tick;
     play(sim, bots, 0.5);
     expect(bots.brains.get(0).foe).toBe(1);
+  });
+
+  it('with a close-range strike, cut down shots coming at them', () => {
+    // Rattata (Tackle) against Charmander (Ember), five tiles apart: Charmander keeps its distance and shoots.
+    const { sim, bots } = pair(5, 3, [partnerFor(19), partnerFor(4), partnerFor(7)]);
+    bots.brains.get(0).skill = 1;
+    const events = play(sim, bots, 12);
+    const cuts = events.filter((e) => e.type === 'shotEnd' && e.reason === 'cut');
+    expect(cuts.length).toBeGreaterThan(0);
+    expect(cuts.every((e) => e.by === 0 && e.id === 1)).toBe(true);
+    expect(sim.actors[0].cuts).toBe(cuts.length);
   });
 
   it('knock each other out over a whole match, the same way each time', () => {

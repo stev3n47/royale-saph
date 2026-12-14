@@ -2,17 +2,13 @@ import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 // 404s for assets that are missing on purpose are expected: the whole pack in the default run when the
-// branch has none, one fixture file in the fixture run, and the Cobblemon bundle's index when
-// `npm run cobblemon` has not been run. The remote extras (Polyfork models, Effekseer's sample effects, the
-// sprites, art and models from GitHub and Cobblemon models from GitLab, which throttle shared addresses such as
-// CI runners) have fallbacks, so an outage there must not fail CI; their reports are still checked below.
-// Every other console error fails.
+// branch has none, and one fixture file in the fixture run. The remote extras (Effekseer's sample effects and
+// the sprites, art and models from GitHub, which throttle shared addresses such as CI runners) have fallbacks,
+// so an outage there must not fail CI; their reports are still checked below. Every other console error fails.
 // The default build serves public/assets/ as it is on this branch: absent until the asset pack lands.
 const HAS_PACK = existsSync(new URL('../../public/assets/manifest.json', import.meta.url));
-// Builds carry the Cobblemon bundle when it has been fetched: then every model must load from it.
-const HAS_BUNDLE = existsSync(new URL('../../.cache/cobblemon/site/index.json', import.meta.url));
-const EXPECTED_MISSING = HAS_BUNDLE ? /\/royale-saph\/(assets|__fixtures__)\// : /\/royale-saph\/(assets\/|__fixtures__\/|cobblemon\/index\.json)/;
-const REMOTE_EXTRAS = /^https:\/\/(polyfork\.dev|raw\.githubusercontent\.com|gitlab\.com)\//;
+const EXPECTED_MISSING = /\/royale-saph\/(assets|__fixtures__)\//;
+const REMOTE_EXTRAS = /^https:\/\/raw\.githubusercontent\.com\//;
 
 /** Number of distinct colours in a square around the centre of a PNG screenshot. */
 async function centreColours(page, png, size = 64) {
@@ -56,9 +52,8 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
 
   await page.goto('./?seed=1234');
   await page.click('#btn-quick-match');
-  await expect(page.locator('[data-models="sprites"]')).toHaveAttribute('aria-checked', 'true');
-  // Cobblemon's look is only offered with ?pokemon=cobblemon.
-  await expect(page.locator('[data-models="cobblemon"]')).toHaveCount(0);
+  // One look: no choice of models on the select screen.
+  await expect(page.locator('[data-models]')).toHaveCount(0);
   await page.locator('.trainer-grid .card').first().click();
   await page.click('#btn-start');
   await page.waitForTimeout(3000);
@@ -74,8 +69,7 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   expect(game.result).toBeNull();
   await expect(page.getByTestId('health')).toBeVisible();
   await expect(page.getByTestId('storm-timer')).toContainText('Storm closes in');
-  expect(game.pokemonModels).toBe('sprites');
-  expect(game.look).toBe('sprites');
+  expect(game.pokemon.source).toBe('spritecollab');
   if (fixture) {
     expect(game.assetReport.manifest).toBe('ok');
     expect(game.assetReport.loaded).toBeGreaterThanOrEqual(1);
@@ -95,9 +89,6 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   // SpriteCollab's portrait of your partner beside its move, with its artists' credit.
   await expect(page.locator('.hud-move-portrait')).toHaveAttribute('src', /raw\.githubusercontent\.com\/PMDCollab\/SpriteCollab\//);
   await expect(page.getByTestId('move')).toHaveAttribute('title', /SpriteCollab/);
-  // Props and the game-style look's houses load at boot too, for that look.
-  expect(['ok', 'partial', 'failed']).toContain(game.props.status);
-  expect(['ok', 'partial', 'failed']).toContain(game.houses.status);
   // Houses you can enter, with loot in them.
   expect(game.loot.rooms).toBeGreaterThan(0);
   expect(game.loot.items).toBeGreaterThanOrEqual(game.loot.rooms * 2);
@@ -135,60 +126,5 @@ test('Quick Match starts a 24-trainer match', async ({ page }, testInfo) => {
   testInfo.annotations.push({ type: 'partners', description: JSON.stringify(partners) });
   const png = await page.screenshot({ path: `test-results/phase1${fixture ? '-fixture' : ''}.png` });
   expect(await centreColours(page, png)).toBeGreaterThan(8);
-  expect(errors).toEqual([]);
-});
-
-// The game-style look, chosen on the select screen: the Pokémon 3D API's models on the smooth island, with
-// the smooth trainers. The choice is remembered.
-test('the game-style look can be chosen instead', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'fixture', 'the default build covers it');
-  const errors = collectErrors(page);
-  await page.goto('./?seed=1234');
-  await page.click('#btn-quick-match');
-  await page.click('[data-models="pokemon3d"]');
-  await expect(page.locator('.trainer-grid .card').first()).toHaveAttribute('data-trainer-id', 'game-kai');
-  await page.locator('.trainer-grid .card').first().click();
-  await page.click('#btn-start');
-  await expect.poll(() => page.evaluate(() => window.__GAME__.state), { timeout: 20_000 }).toBe('match');
-  expect(await page.evaluate(() => [window.__GAME__.pokemonModels, window.__GAME__.look, localStorage.getItem('royale-saph.look.v2')])).toEqual([
-    'pokemon3d',
-    'game',
-    'pokemon3d',
-  ]);
-  // The Pokémon 3D API's models are large: as long as the default look used to get.
-  await expect.poll(() => page.evaluate(() => window.__GAME__.partners.status), { timeout: 60_000 }).not.toBe('loading');
-  testInfo.annotations.push({ type: 'partners', description: JSON.stringify(await page.evaluate(() => window.__GAME__.partners)) });
-  expect(errors).toEqual([]);
-});
-
-// The Cobblemon look, kept for comparison behind ?pokemon=cobblemon: Cobblemon's models on the HD-2D island, with
-// Cobblemon's trainers. From the bundle, every model must load.
-test('the Cobblemon look is still there with ?pokemon=cobblemon', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'fixture', 'the default build covers it');
-  const errors = collectErrors(page);
-  await page.goto('./?seed=1234&pokemon=cobblemon');
-  await page.click('#btn-quick-match');
-  await expect(page.locator('[data-models="cobblemon"]')).toHaveAttribute('aria-checked', 'true');
-  await page.locator('.trainer-grid .card').first().click();
-  await page.click('#btn-start');
-  await expect.poll(() => page.evaluate(() => window.__GAME__.state), { timeout: 20_000 }).toBe('match');
-  expect(await page.evaluate(() => [window.__GAME__.pokemonModels, window.__GAME__.look])).toEqual(['cobblemon', 'hd2d']);
-  const game = await page.evaluate(() => JSON.parse(JSON.stringify(window.__GAME__)));
-  expect(game.cobblemon.source).toBe(HAS_BUNDLE ? 'bundle' : 'gitlab');
-  if (HAS_BUNDLE) {
-    expect(game.trainers.cobblemon).toEqual(['trainer', 'trainertall', 'trainershort', 'trainertiny', 'red']);
-  }
-
-  await expect.poll(() => page.evaluate(() => window.__GAME__.partners.status), { timeout: 30_000 }).not.toBe('loading');
-  const partners = await page.evaluate(() => window.__GAME__.partners);
-  testInfo.annotations.push({ type: 'partners', description: JSON.stringify(partners) });
-  if (partners.loaded > 0) {
-    await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(0);
-  }
-  if (HAS_BUNDLE) {
-    expect(partners.status).toBe('ok');
-    await expect.poll(() => page.evaluate(() => window.__GAME__.partners.active), { timeout: 5_000 }).toBeGreaterThan(20);
-    expect(await page.evaluate(() => window.__GAME__.partners.wild)).toBeGreaterThan(10);
-  }
   expect(errors).toEqual([]);
 });

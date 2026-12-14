@@ -40,8 +40,8 @@ export function moveFor(types) {
 /** The longest any move reaches. */
 export const MAX_RANGE = Math.max(...Object.values(MOVES).map((m) => m.range));
 
-/** What a trainer brings to battle with the partner of National Dex number `dex`: { types, move }. */
+/** What a trainer brings to battle with the partner of National Dex number `dex`: { dex, types, move }. */
 export function partnerFor(dex) {
   const types = typesOf(dex);
-  return { types, move: moveFor(types) };
+  return { dex, types, move: moveFor(types) };
 }

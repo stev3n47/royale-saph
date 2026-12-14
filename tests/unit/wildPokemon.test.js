@@ -1,8 +1,7 @@
 import { Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../src/core/rng.js';
-import { parseAnimations } from '../../src/engine/bedrock/animation.js';
-import { createSpeciesCache } from '../../src/engine/pokemonModels.js';
+import { createSpeciesCache } from '../../src/engine/species.js';
 import { clearPath, createWildPokemon, wildSpots } from '../../src/engine/wildPokemon.js';
 import { TILE } from '../../src/world/tiles.js';
 
@@ -17,11 +16,17 @@ function meadow() {
   return { size, tiles };
 }
 
-const GEO = {
-  'minecraft:geometry': [{ description: { texture_width: 16, texture_height: 16 }, bones: [{ name: 'body', pivot: [0, 0, 0], cubes: [{ origin: [-2, 0, -2], size: [4, 6, 4], uv: [0, 0] }] }] }],
-};
-const ANIMS = { animations: { 'animation.mon.ground_idle': { loop: true, animation_length: 1, bones: { body: { rotation: [0, 0, 0] } } } } };
-const model = (id) => ({ id, meta: { mode: 'ground', idle: 'ground_idle' }, geo: GEO, animations: parseAnimations(ANIMS), image: { width: 16, height: 16 }, layers: [], hide: [] });
+/** A loaded model as openSpriteCollab().species() gives it, over fake images. */
+const sheet = (name, w, h, durations) => ({ name, file: name, frameWidth: w, frameHeight: h, durations, rows: 8, hitFrame: null, image: { width: w * durations.length, height: h * 8 } });
+const model = (id) => ({
+  id,
+  dex: 43,
+  name: id,
+  credit: { sprite: 'CHUNSOFT', portrait: 'CHUNSOFT' },
+  sheets: { idle: sheet('Idle', 24, 32, [40, 2]), walk: sheet('Walk', 24, 32, [6, 6, 6, 6]), melee: null, ranged: null, hurt: null, faint: null },
+  body: { foot: 4, height: 20 },
+  skipped: [],
+});
 
 describe('wild Pokémon', () => {
   it('stroll only where the ground is open', () => {

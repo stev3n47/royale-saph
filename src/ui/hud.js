@@ -1,8 +1,10 @@
 // In-match HUD: the "24 ALIVE" and KO counters, storm timer and elimination feed; the minimap with the
 // storm's circles on it; health, your partner's move, the bag and toasts; damage numbers over whoever you
 // hit or who hits you; a purple edge to the screen while you stand in the storm and a red flash when you're
-// hit; the result screen at the end; the pause menu and the ?debug=1 overlay.
+// hit; your partner's EXP toward its next evolution, and a banner when it evolves; the result screen at the
+// end; the pause menu and the ?debug=1 overlay.
 import './hud.css';
+import { EVOLVE_SECONDS, MAX_STAGE, expToEvolve } from '../gameplay/evolution.js';
 import { ITEMS, ITEM_IDS, POTIONS } from '../gameplay/items.js';
 import { MOVES } from '../gameplay/moves.js';
 import { inStorm, safeCircle } from '../gameplay/storm.js';
@@ -42,6 +44,8 @@ const NUMBER_CROWD = 0.6;
 const NUMBER_STACK = 26;
 /** Seconds the screen's edge flashes red after a rival's hit. */
 const HIT_FLASH = 0.28;
+/** Seconds the evolution banner stays: while the partner evolves, then a while to read who it became. */
+const BANNER_SECONDS = EVOLVE_SECONDS + 1.8;
 const DISCLAIMER = 'Unofficial fan game — not affiliated with Nintendo, Game Freak or The Pokémon Company';
 
 function renderBaseMinimap(map) {
@@ -111,6 +115,26 @@ export function feedLine(n) {
   return '';
 }
 
+/** Words that rise over a strike that cuts down a shot, one cut down, or two strikes that meet. */
+const WORDS = { cut: 'Cut!', blocked: 'Blocked', clash: 'Clash!' };
+
+/**
+ * The evolution banner's words ({ you, name, fromName, toName }), while it evolves and once it has: null for a
+ * rival's.
+ */
+export function evolveText({ you, fromName, toName }) {
+  if (!you) return null;
+  const from = fromName ?? 'Your partner';
+  if (!toName) return { during: `${from} is powering up!`, after: `${from} powered up!` };
+  return { during: `What? ${from} is evolving!`, after: `${from} evolved into ${toName}!` };
+}
+
+/** The EVO meter: how full, 0 to 1, and the stage, from a trainer's { exp, stage }. */
+export function evoLevel({ exp = 0, stage = 0 } = {}) {
+  if (stage >= MAX_STAGE) return { fill: 1, stage: MAX_STAGE, max: true };
+  return { fill: Math.min(1, exp / expToEvolve(stage)), stage, max: false };
+}
+
 /** What a hit you dealt says under its number: '' for an ordinary one. */
 export function effectText(effect) {
   if (effect === 'super') return 'Super effective!';
@@ -155,6 +179,12 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     </div>
     <canvas class="hud-minimap" aria-label="Minimap"></canvas>
     <div class="hud-toast" role="status" aria-live="polite" hidden></div>
+    <div class="hud-evolve" data-testid="evolve-banner" role="status" aria-live="polite" hidden>
+      <img class="hud-evolve-from" alt="">
+      <span class="hud-evolve-arrow" aria-hidden="true"></span>
+      <span class="hud-evolve-to"><img alt=""></span>
+      <p class="hud-evolve-text"></p>
+    </div>
     <div class="hud-dock">
       <div class="hud-bag" data-testid="bag" aria-label="Bag" hidden></div>
       <div class="hud-dock-row">
@@ -163,6 +193,9 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
           <span class="hud-health-bar"><i></i></span>
           <span class="hud-health-value">100</span>
           <span class="hud-health-hint" hidden></span>
+          <span class="hud-evo-tag">EVO</span>
+          <span class="hud-evo-bar" data-testid="evo"><i></i></span>
+          <span class="hud-evo-pips" aria-hidden="true"><b></b><b></b></span>
         </div>
         <div class="hud-move" data-testid="move" ${mobile ? 'hidden' : ''}>
           <img class="hud-move-portrait" alt="" hidden>
@@ -226,6 +259,18 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   const moveCooldown = $('.hud-move-cooldown');
   const movePortrait = $('.hud-move-portrait');
   const pauseCredit = $('.pause-credit');
+  const evoBar = $('.hud-evo-bar');
+  const evoFill = $('.hud-evo-bar i');
+  const evoPips = [...el.querySelectorAll('.hud-evo-pips b')];
+  const banner = $('.hud-evolve');
+  const bannerFrom = $('.hud-evolve-from');
+  const bannerTo = $('.hud-evolve-to img');
+  const bannerText = $('.hud-evolve-text');
+  for (const img of [bannerFrom, bannerTo]) {
+    img.crossOrigin = 'anonymous';
+    img.addEventListener('error', () => img.classList.add('missing'));
+    img.addEventListener('load', () => img.classList.remove('missing'));
+  }
   movePortrait.addEventListener('error', () => (movePortrait.hidden = true));
   const attackName = attackButton?.querySelector('.attack-name');
   const attackCooldown = attackButton?.querySelector('.attack-cooldown');
@@ -255,6 +300,11 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   let lastMove = '';
   let lastCooldown = -1;
   let flashTime = 0;
+  let lastEvo = '';
+  /** The evolution banner while it shows: { time, text, to, revealed }. */
+  let evolving = null;
+  /** What the HUD knows of a species by id: { name, portraitUrl, credit }, or null. */
+  let about = () => null;
   const numbers = []; // { el, x, y, time, live }
 
   function drawStorm(storm, player) {
@@ -418,6 +468,69 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     if (attackCooldown) attackCooldown.style.setProperty('--left', String(left));
   }
 
+  /** Your partner's face on the move card and who drew it on the pause screen: { name, portraitUrl, credit }. */
+  function setPartner(partner) {
+    movePortrait.hidden = !partner?.portraitUrl;
+    if (partner?.portraitUrl) {
+      movePortrait.crossOrigin = 'anonymous';
+      movePortrait.src = partner.portraitUrl;
+      movePortrait.alt = partner.name ?? '';
+    }
+    moveEl.title = partner?.credit ? `${partner.name}: ${partner.credit}` : '';
+    pauseCredit.hidden = !partner?.credit;
+    pauseCredit.textContent = partner?.credit ? `Your ${partner.name}: ${partner.credit}.` : '';
+  }
+
+  /** The EVO meter under your health: EXP toward the next evolution, and a pip for each one so far. */
+  function drawEvo(player) {
+    if (!player) return;
+    const { fill, stage, max } = evoLevel(player);
+    const key = `${Math.round(fill * 100)}|${stage}|${player.evolveTime > 0}`;
+    if (key === lastEvo) return;
+    lastEvo = key;
+    evoFill.style.width = `${fill * 100}%`;
+    evoBar.classList.toggle('max', max);
+    evoBar.classList.toggle('ready', !max && fill >= 1);
+    healthEl.classList.toggle('evolving', player.evolveTime > 0);
+    evoPips.forEach((pip, i) => pip.classList.toggle('on', i < stage));
+  }
+
+  /** Your partner evolves: the banner comes in, and turns to its new form once that shows. */
+  function showEvolution(n) {
+    const text = evolveText(n);
+    if (!text) return;
+    const from = about(n.from);
+    const to = n.to ? about(n.to) : null;
+    bannerFrom.src = from?.portraitUrl ?? '';
+    bannerFrom.alt = n.fromName ?? '';
+    bannerTo.src = to?.portraitUrl ?? '';
+    bannerTo.alt = n.toName ?? '';
+    banner.dataset.kind = n.to ? 'evolve' : 'power';
+    banner.dataset.phase = 'during';
+    bannerText.textContent = text.during;
+    banner.hidden = false;
+    banner.classList.remove('show', 'leaving');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    evolving = { time: 0, text, to, revealed: false };
+  }
+
+  function ageBanner(dt) {
+    if (!evolving) return;
+    evolving.time += dt;
+    if (!evolving.revealed && evolving.time >= EVOLVE_SECONDS) {
+      evolving.revealed = true;
+      banner.dataset.phase = 'after';
+      bannerText.textContent = evolving.text.after;
+      if (evolving.to) setPartner(evolving.to);
+    }
+    banner.classList.toggle('leaving', evolving.time >= BANNER_SECONDS - 0.3);
+    if (evolving.time >= BANNER_SECONDS) {
+      evolving = null;
+      banner.hidden = true;
+    }
+  }
+
   function drawNumber(number, kind, text, label) {
     number.el.className = `hud-number ${kind}`;
     number.el.innerHTML = `${escape(text)}${label ? `<small>${escape(label)}</small>` : ''}`;
@@ -499,18 +612,12 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   return {
     /**
      * Shows the HUD for a new match on `map`. `partner` ({ name, portraitUrl, credit }), where the look has
-     * portraits, puts your partner's face on the move card and who drew it on the pause screen.
+     * portraits, puts your partner's face on the move card and who drew it on the pause screen;
+     * `aboutSpecies(id)` gives the same for the species it may evolve into.
      */
-    start(map, partner = null) {
-      movePortrait.hidden = !partner?.portraitUrl;
-      if (partner?.portraitUrl) {
-        movePortrait.crossOrigin = 'anonymous';
-        movePortrait.src = partner.portraitUrl;
-        movePortrait.alt = partner.name ?? '';
-      }
-      moveEl.title = partner?.credit ? `${partner.name}: ${partner.credit}` : '';
-      pauseCredit.hidden = !partner?.credit;
-      pauseCredit.textContent = partner?.credit ? `Your ${partner.name}: ${partner.credit}.` : '';
+    start(map, partner = null, aboutSpecies = null) {
+      about = aboutSpecies ?? (() => null);
+      setPartner(partner);
       base = renderBaseMinimap(map);
       rooms = map.rooms ?? [];
       minimap.width = map.size;
@@ -534,6 +641,9 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       lastKos = -1;
       lastMove = '';
       lastCooldown = -1;
+      lastEvo = '';
+      evolving = null;
+      banner.hidden = true;
       for (const n of numbers) {
         n.live = false;
         n.el.hidden = true;
@@ -572,6 +682,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       }
       drawBag(p);
       drawHealth(p, dt);
+      drawEvo(p);
       drawMove(p);
       drawStormTimer(state.storm);
       vignette.classList.toggle('on', Boolean(p?.alive && inStorm(state.storm, p.x, p.y)));
@@ -586,7 +697,14 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
           addNumber(String(n.damage), n.x, n.y, kind, n.dealt ? effectText(n.effect) : '', key, n.damage);
           if (!n.dealt) flashTime = HIT_FLASH;
         } else if (n.kind === 'dodge') addNumber('Dodge!', n.x, n.y, 'dodge');
+        else if (n.kind in WORDS) addNumber(WORDS[n.kind], n.x, n.y, n.kind);
+        else if (n.kind === 'evolve') {
+          // Yours gets the banner; a rival's nearby, words over them.
+          if (n.you) showEvolution(n);
+          else addNumber(n.to ? 'Evolved!' : 'Powered up!', n.x, n.y, 'evolve', n.heal > 0 ? `+${Math.round(n.heal)} HP` : '');
+        }
       }
+      ageBanner(dt);
       if (text) toast(text);
       flashTime = Math.max(0, flashTime - dt);
       flash.classList.toggle('on', flashTime > 0);
@@ -613,7 +731,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         debugEl.textContent = [
           `FPS ${state.fps}  calls ${state.drawCalls}`,
           `seed ${state.seed}  tier ${state.tier}`,
-          `tick ${state.tick}  hp ${Math.ceil(p?.hp ?? 0)}  kos ${p?.kos ?? 0}  move ${p?.move ?? '-'}`,
+          `tick ${state.tick}  hp ${Math.ceil(p?.hp ?? 0)}  kos ${p?.kos ?? 0}  move ${p?.move ?? '-'}  evo ${p?.stage ?? 0}:${Math.floor(p?.exp ?? 0)}`,
           s?.enabled ? `storm ${s.phase} ${s.stage} ${s.timeLeft.toFixed(1)} s  r ${s.radius.toFixed(1)}` : 'storm off',
           `assets ${r?.manifest ?? '-'}  loaded ${r?.loaded ?? 0}  fallbacks ${r?.fallbacks.length ?? 0}`,
         ].join('\n');

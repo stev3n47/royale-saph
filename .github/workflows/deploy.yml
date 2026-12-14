@@ -27,18 +27,6 @@ jobs:
 
       - run: npm ci
 
-      # Cobblemon's models, fetched at the commit pinned in src/assets/cobblemon.js and served with the site.
-      # The cache key changes whenever the pin or the code that builds the bundle does.
-      - name: Cache the Cobblemon bundle
-        uses: actions/cache@v6
-        with:
-          path: .cache/cobblemon/site
-          key: cobblemon-${{ hashFiles('scripts/fetch-cobblemon.mjs', 'src/assets/cobblemon.js', 'src/assets/cobblemonCatalog.js', 'src/engine/bedrock/*.js') }}
-
-      - name: Fetch the Cobblemon bundle
-        # Without it the game still runs, loading a few models from GitLab instead.
-        run: npm run cobblemon || echo "::warning::Cobblemon bundle unavailable; the site will load a few models from GitLab."
-
       - name: Build
         run: npm run build
         env:

@@ -2,6 +2,7 @@
 // the Gen 4 trainers cut into the same layout in the pokemon-arena project. THREE-free; the browser's Image and
 // canvas are used only through the loaders, which tests replace.
 import { firstAnim, parseAnimData } from './animData.js';
+import { loadImage } from './remote.js';
 
 /** Alpha above which a pixel counts as part of the body when measuring it. */
 const SOLID = 40;
@@ -10,14 +11,6 @@ async function fetchText(url) {
   const response = await fetch(url);
   if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { missing: response.status === 404 });
   return response.text();
-}
-
-async function loadImage(url) {
-  const image = new Image();
-  image.crossOrigin = 'anonymous';
-  image.src = url;
-  await image.decode();
-  return image;
 }
 
 /**

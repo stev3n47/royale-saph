@@ -1,8 +1,9 @@
 // Battles in the scene: every move in flight, drawn by its look (gameplay/moves.js) in its type's colours,
-// with a trail of sparks, mud or glitter behind it; a burst where it lands; partners stepping out and
+// with a trail of sparks, mud or glitter behind it; a burst where it lands, and a mark left on the ground there
+// (floorMarks.js); partners stepping out and
 // lunging as their trainers use moves (engine/partners.js); trainers jolting when hit; and, under the rival
-// your move would aim at, a ring in your move's colour. The HD-2D look's moves are drawn in whole texels, their
-// edges dithered and their glow in steps. View only: the simulation (gameplay/battle.js) decides everything.
+// your move would aim at, a ring in your move's colour. Moves are drawn in whole texels, their edges dithered and
+// their glow in steps. View only: the simulation (gameplay/battle.js) decides everything.
 import {
   BufferGeometry,
   CustomBlending,
@@ -22,6 +23,7 @@ import {
 import { AIM_SLACK, findTarget } from '../gameplay/battle.js';
 import { MOVES } from '../gameplay/moves.js';
 import { NOISE_GLSL } from '../world/shaderNoise.js';
+import { createFloorMarks } from './floorMarks.js';
 import { snapToTexel } from './spriteAnim.js';
 
 /** How high moves fly, in world units: about a partner's chest. */
@@ -121,10 +123,8 @@ float inside(float d, float w) { return 1.0 - smoothstep(-w, w, d); }
 
 void main() {
   vec2 p = vUv;
-#ifdef PIXEL
   vec2 texels = max(vec2(3.0), floor(vSize * 32.0));
   p = (floor((p + 0.5) * texels) + 0.5) / texels - 0.5;
-#endif
   vec2 q = p * vSize; // world units: x along the flight, y across it
   float L = vSize.x * 0.5;
   float H = vSize.y * 0.5;
@@ -241,12 +241,10 @@ void main() {
 
   heat = clamp(heat, 0.0, 1.0);
   halo = clamp(halo * glowStrength, 0.0, 1.5);
-#ifdef PIXEL
   float dither = bayer4(gl_FragCoord.xy);
   body = step(0.5, body + (dither - 0.5) * 0.4);
   heat = floor(heat * 3.0 + dither) / 3.0;
   halo = floor(halo * 3.0 + dither) / 3.0;
-#endif
   if (body <= 0.003 && halo <= 0.003) discard;
   vec3 colour = mix(vGlow, vCore, heat);
   // Premultiplied: the body covers what is behind it, its halo adds light.
@@ -261,14 +259,13 @@ const lookOf = (type) => TYPE_LOOK[type] ?? TYPE_LOOK.normal;
  * @param {import('three').Scene} scene
  * @param {object} sim - from createSim()
  * @param {object} options
- * @param {boolean} options.pixel - the HD-2D look
  * @param {import('three').Camera} options.camera
  * @param {{ positionOf(i: number): number[] | null, attack(i, dirX, dirY, melee): void, hurt(i): void }} [options.partners]
  * @param {{ hurt(i): void, aim(i, dirX, dirY): void }} [options.actors]
  * @param {{ play(name: string, x: number, y: number, options?: object): boolean }} [options.vfx]
  * @param {number} [options.seed]
  */
-export function createBattleViews(scene, sim, { pixel, camera, partners, actors, vfx, seed = 1 }) {
+export function createBattleViews(scene, sim, { camera, partners, actors, vfx, seed = 1 }) {
   const group = new Group();
   group.name = 'battle';
   scene.add(group);
@@ -296,8 +293,7 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
   const material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { time: { value: 0 }, glowStrength: { value: pixel ? 0.85 : 1 } },
-    defines: pixel ? { PIXEL: '' } : {},
+    uniforms: { time: { value: 0 }, glowStrength: { value: 0.85 } },
     transparent: true,
     depthWrite: false,
     blending: CustomBlending,
@@ -342,6 +338,8 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
   group.add(lock);
   let lockColour = '';
 
+  // Scorches, cracks, splashes and the like where moves land.
+  const marks = createFloorMarks(group, { map: sim.map, seed: seed + 1 });
   const views = new Map(); // shot id -> { born, fromX, fromY }
   const sparks = []; // { x, y, h, vx, vy, vh, life, age, size, type, shape }
   let time = 0;
@@ -375,6 +373,7 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
   function impact(e, strong) {
     const move = MOVES[e.move];
     burst(e.x, e.y, move.type, strong ? 18 : 11, strong ? 1.35 : 1);
+    marks.add(e.x, e.y, move.type, strong ? 1.5 : 1);
     vfx?.play(`hit:${move.type}`, e.x, e.y, { flip: e.dirX < 0 });
     if (move.type === 'water') vfx?.play('splash', e.x, e.y);
     else if (move.type === 'electric') vfx?.play('zap', e.x, e.y);
@@ -392,6 +391,7 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
 
   return {
     group,
+    marks,
     /** How many moves and sparks are drawn, for tests and ?debug=1. */
     get count() {
       return geometry.instanceCount;
@@ -415,8 +415,19 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
           actors?.hurt(e.id);
           partners?.hurt(e.id);
           views.delete(e.shot);
+        } else if (e.type === 'shotEnd' && (e.reason === 'cut' || e.reason === 'clash')) {
+          // Cut down by a strike: the shot bursts apart in its colours and a slash of the strike's flashes across
+          // it. Two strikes that meet throw sparks of both.
+          const strike = MOVES[e.byMove ?? e.move];
+          burst(e.x, e.y, MOVES[e.move].type, 9, 0.9);
+          if (e.reason === 'clash') burst(e.x, e.y, strike.type, 9, 0.9);
+          spark(e.x, e.y, SHOT_HEIGHT, 0, 0, 0, 0.22, 0.9, strike.type, SHAPES.slash);
+          vfx?.play('cut', e.x, e.y);
+          views.delete(e.shot);
         } else if (e.type === 'shotEnd') {
           burst(e.x, e.y, MOVES[e.move].type, e.reason === 'wall' ? 8 : 5, e.reason === 'wall' ? 0.8 : 0.5);
+          // A move that runs out of reach comes down and leaves a smaller mark; one that hits a wall leaves none.
+          if (e.reason === 'range') marks.add(e.x, e.y, MOVES[e.move].type, 0.6);
           views.delete(e.shot);
         }
       }
@@ -424,6 +435,7 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
     update(dt, alpha) {
       time += dt;
       material.uniforms.time.value = time;
+      marks.update(dt);
       camera.updateMatrixWorld();
       right.setFromMatrixColumn(camera.matrixWorld, 0);
       up.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -445,10 +457,8 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
         const k = Math.min(1, age / FROM_PARTNER);
         x = view.fromX + (x - view.fromX) * k;
         y = view.fromY + (y - view.fromY) * k;
-        if (pixel) {
-          x = snapToTexel(x);
-          y = snapToTexel(y);
-        }
+        x = snapToTexel(x);
+        y = snapToTexel(y);
         const grow = Math.min(1, 0.4 + age * 8);
         const scale = (move.radius / 0.32) * 0.5 + 0.5;
         write(n++, x, SHOT_HEIGHT, y, c.core, c.glow, SHAPES[move.look], screenAngle(shot.dx, shot.dy), age, (shot.id % 97) / 97, look.size[0] * scale * grow, look.size[1] * scale * grow);
@@ -476,9 +486,7 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
         s.vy *= 1 - Math.min(1, dt * 3);
         sparks[keep++] = s;
         if (n >= capacity) continue;
-        const x = pixel ? snapToTexel(s.x) : s.x;
-        const y = pixel ? snapToTexel(s.y) : s.y;
-        write(n++, x, s.h, y, look.core, look.glow, s.shape, 0, s.age / s.life, 0, s.size, s.size);
+        write(n++, snapToTexel(s.x), s.h, snapToTexel(s.y), look.core, look.glow, s.shape, 0, s.age / s.life, 0, s.size, s.size);
       }
       sparks.length = keep;
       geometry.instanceCount = n;
@@ -506,6 +514,7 @@ export function createBattleViews(scene, sim, { pixel, camera, partners, actors,
       }
     },
     dispose() {
+      marks.dispose();
       scene.remove(group);
       quad.dispose();
       geometry.dispose();

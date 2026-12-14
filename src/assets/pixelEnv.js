@@ -5,7 +5,7 @@
 // through small palettes with ordered dithering, as hand-made tiles do. DOM-free: each returns
 // { width, height, data } RGBA pixels (pixelsToCanvas() makes a canvas of them).
 import { hashString, mulberry32 } from '../core/rng.js';
-import { tileFbm, tileNoise } from './gameTextures.js';
+import { tileFbm, tileNoise } from './noise.js';
 
 /** Texels a ground texture spans: four tiles. */
 export const GROUND_TEXELS = 128;
@@ -205,7 +205,7 @@ export function rockPixelArt(size = 64) {
 
 /**
  * A wall a tile wide and as tall as a house's walls (32 x 64 texels): a timber beam under the eaves (top 4
- * rows), cream plaster, and two courses of stone footing (bottom 8 rows), as the game-style wall is laid out.
+ * rows), cream plaster, and two courses of stone footing (bottom 8 rows).
  */
 export function wallPixelArt() {
   const W = 32;

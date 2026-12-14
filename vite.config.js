@@ -49,22 +49,11 @@ const fixtures = serveDirPlugin({
   enabled: () => process.env.VITE_ASSETS_FIXTURE === '1',
 });
 
-// The Cobblemon bundle made by `npm run cobblemon` (scripts/fetch-cobblemon.mjs), under <base>cobblemon/.
-// Without it, the game loads a few models from GitLab instead. VITE_COBBLEMON=0 leaves it out.
-const cobblemon = serveDirPlugin({
-  name: 'royale-saph-cobblemon',
-  dir: '.cache/cobblemon/site',
-  urlDir: 'cobblemon/',
-  enabled: () => process.env.VITE_COBBLEMON !== '0' && existsSync('.cache/cobblemon/site/index.json'),
-});
-
 export default defineConfig({
   base: process.env.VITE_BASE || '/',
   // 'mpa' turns off the SPA fallback, so a missing manifest is a real 404, as on GitHub Pages.
   appType: 'mpa',
-  plugins: [fixtures, cobblemon],
-  // The Cobblemon cache holds thousands of files that are served, never imported.
-  server: { watch: { ignored: ['**/.cache/**'] } },
+  plugins: [fixtures],
   build: {
     target: 'es2022',
     // Keep bundles out of dist/assets/, which public/assets/ (the asset pack) owns.

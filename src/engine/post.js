@@ -1,13 +1,10 @@
 // Post-processing: RenderPass -> scene passes (Effekseer) -> tilt-shift (sharp band on the player) ->
-// UnrealBloom -> OutputPass -> colour grade. The game-style look has no tilt-shift, which is the HD-2D
-// diorama's, and smooths edges with SMAA instead. The grade is each look's: cool shadows and warm highlights,
-// a little more colour and contrast, and a vignette, stronger in the HD-2D diorama, whose bloom is stronger
-// too. The low tier skips all of it.
+// UnrealBloom -> OutputPass -> colour grade: cool shadows and warm highlights, a little more colour and contrast,
+// and a vignette, for the HD-2D diorama. The low tier skips all of it.
 import { Vector2, Vector3 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
@@ -92,28 +89,19 @@ const GradeShader = {
     }`,
 };
 
-/** Each look's bloom (strength, radius, threshold) and grade. */
-export const LOOKS = Object.freeze({
-  game: {
-    bloom: [0.24, 0.4, 0.88],
-    grade: { shadowTint: [0.97, 0.99, 1.05], highlightTint: [1.03, 1.01, 0.96], saturation: 1.05, contrast: 0.22, vignette: 0.2 },
-  },
-  hd2d: {
-    bloom: [0.4, 0.55, 0.8],
-    grade: { shadowTint: [0.94, 0.98, 1.07], highlightTint: [1.05, 1.02, 0.93], saturation: 1.02, contrast: 0.26, vignette: 0.36 },
-  },
+/** The bloom (strength, radius, threshold) and grade. */
+export const LOOK = Object.freeze({
+  bloom: [0.4, 0.55, 0.8],
+  grade: { shadowTint: [0.94, 0.98, 1.07], highlightTint: [1.05, 1.02, 0.93], saturation: 1.02, contrast: 0.26, vignette: 0.36 },
 });
 
-/**
- * `scenePasses` draw over the rendered scene, with its depth, before any blur or bloom.
- * `style` is 'hd2d' (tilt-shift) or 'game' (SMAA, no tilt-shift).
- */
-export function createPost(renderer, scene, camera, { width, height, pixelRatio }, { scenePasses = [], style = 'hd2d' } = {}) {
+/** `scenePasses` draw over the rendered scene, with its depth, before any blur or bloom. */
+export function createPost(renderer, scene, camera, { width, height, pixelRatio }, { scenePasses = [] } = {}) {
   const composer = new EffectComposer(renderer);
   const horizontal = new ShaderPass(TiltShiftShader);
   const vertical = new ShaderPass(TiltShiftShader);
   vertical.uniforms.direction.value.set(0, 1);
-  const look = LOOKS[style] ?? LOOKS.hd2d;
+  const look = LOOK;
   const bloom = new UnrealBloomPass(new Vector2(width, height), ...look.bloom);
   const grade = new ShaderPass(GradeShader);
   for (const [key, value] of Object.entries(look.grade)) {
@@ -122,14 +110,9 @@ export function createPost(renderer, scene, camera, { width, height, pixelRatio 
   }
   composer.addPass(new RenderPass(scene, camera));
   for (const pass of scenePasses) composer.addPass(pass);
-  const tiltShift = style !== 'game';
-  if (tiltShift) {
-    composer.addPass(horizontal);
-    composer.addPass(vertical);
-  }
+  composer.addPass(horizontal);
+  composer.addPass(vertical);
   composer.addPass(bloom);
-  const smaa = tiltShift ? null : new SMAAPass();
-  if (smaa) composer.addPass(smaa);
   composer.addPass(new OutputPass());
   composer.addPass(grade);
 
@@ -137,7 +120,6 @@ export function createPost(renderer, scene, camera, { width, height, pixelRatio 
     composer.setPixelRatio(ratio);
     composer.setSize(w, h);
     for (const pass of [horizontal, vertical]) pass.uniforms.texelSize.value.set(1 / (w * ratio), 1 / (h * ratio));
-    smaa?.setSize(w * ratio, h * ratio);
     grade.uniforms.aspect.value = w / Math.max(1, h);
   }
   setSize(width, height, pixelRatio);
@@ -156,7 +138,6 @@ export function createPost(renderer, scene, camera, { width, height, pixelRatio 
       composer.dispose();
       bloom.dispose();
       grade.dispose();
-      smaa?.dispose();
     },
   };
 }

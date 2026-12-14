@@ -1,10 +1,10 @@
 // Gen 4 overworld trainers (assets/arenaAssets.js) as lit cards (spriteCard.js), with the trainer view interface
-// of engine/trainerModels.js and engine/gameTrainers.js: update(x, y, dt, { speed, rolling, facingYaw }),
+// that engine/actorViews.js drives: update(x, y, dt, { speed, rolling, facingYaw }),
 // sendOut(), lose(), win() and fallenFor. Their sheets have only standing and walking in eight facings, so the
 // rest is done here: a roll spins them through their facings, a send-out throws a Poké Ball, a loss spins them
 // round and down, a win hops.
 import { CanvasTexture, Group } from 'three';
-import { REQUEST_MS, limitConcurrency, withTimeout } from '../assets/cobblemon.js';
+import { REQUEST_MS, limitConcurrency, withTimeout } from '../assets/remote.js';
 import { configurePixelTexture } from '../assets/pixelTexture.js';
 import { GEN4_TRAINERS, TRAINER_ROLES, trainerDir } from '../assets/arenaAssets.js';
 import { createSheetLoader } from '../assets/spriteSheets.js';
@@ -125,6 +125,14 @@ export function createSpriteTrainerView(kind, { seed = 1 } = {}) {
     win() {
       if (won === null && fallen === null) won = 0;
     },
+    /** Hit: a white flash. */
+    hurt() {
+      if (fallen === null) card.flash();
+    },
+    /** Whether it is flashing white from a hit, this frame. */
+    get flashing() {
+      return card.flashing;
+    },
     /** Seconds since lose(), or null. */
     get fallenFor() {
       return fallen;
@@ -160,6 +168,7 @@ export function createSpriteTrainerView(kind, { seed = 1 } = {}) {
         const sheet = kind.sheets.idle;
         draw('idle', sheet ? pmdColumn(sheet.durations, ticks) : 0, facing);
       }
+      card.tick(dt);
       card.mesh.position.y = hop;
       card.mesh.scale.set(1 + squash * 0.4, 1 - squash, 1);
       // The send-out: a little hop as the ball leaves, and the ball arcing out ahead to where the partner appears.
