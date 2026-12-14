@@ -5,8 +5,9 @@
 // In battle it steps out in front of its trainer, toward the rival, turns to face them and lunges with each
 // move; a while after the last one it falls back in behind. When its trainer's EXP fills it evolves as in the
 // games: it turns white, its old and new shapes swap faster and faster, and the new one shows as the white fades.
+// Mega Evolution plays the same way, a little longer.
 import { Group } from 'three';
-import { EVOLVE_SECONDS } from '../gameplay/evolution.js';
+import { EVOLVE_SECONDS, MEGA_SECONDS } from '../gameplay/evolution.js';
 import { facingVector } from '../gameplay/player.js';
 import { LOSE_SECONDS } from './actorViews.js';
 import { createSpeciesCache, scaleFor } from './species.js';
@@ -45,9 +46,9 @@ const stepped = (level) => Math.round(Math.min(1, Math.max(0, level)) * 4) / 4;
  *   owner calls its update(dt) each frame
  * @param {(i: number) => number} [options.onSendOut] - actor i's model arrived; returns seconds until it appears
  * @param {(x: number, y: number) => void} [options.onAppear] - called where each partner first appears
- * @param {(i: number, x: number, y: number, changed: boolean) => void} [options.onEvolved] - actor i's partner shows
- *   its new form at (x, y) `revealLead` seconds from now; `changed` is false for a power-up, or when the new species
- *   never loaded
+ * @param {(i: number, x: number, y: number, changed: boolean, mega: boolean) => void} [options.onEvolved] - actor i's
+ *   partner shows its new form at (x, y) `revealLead` seconds from now; `changed` is false for a power-up, or when
+ *   the new species never loaded; `mega` is true for a Mega Evolution
  * @param {number} [options.revealLead] - how long before the new form shows onEvolved() is called, so an effect's
  *   flash can land on it
  */
@@ -88,7 +89,7 @@ export function createPartners(scene, { actors, choices, species = createSpecies
   /** The new form shows: it takes the old one's place, still white, and the white fades. */
   function reveal(view, i) {
     const evo = view.evo;
-    if (evo.announced < 0) onEvolved?.(i, view.x, view.y, Boolean(evo.next));
+    if (evo.announced < 0) onEvolved?.(i, view.x, view.y, Boolean(evo.next), evo.mega);
     if (evo.next) {
       group.remove(view.pokemon.root);
       view.pokemon.dispose();
@@ -121,20 +122,20 @@ export function createPartners(scene, { actors, choices, species = createSpecies
       group.add(evo.next.root);
     }
     // Once the new form can show, it does `revealLead` seconds after it is announced, and not before its time.
-    const ready = !evo.id || evo.next || evo.t >= EVOLVE_SECONDS + EVOLVE_WAIT - revealLead;
-    if (ready && evo.announced < 0 && evo.t >= EVOLVE_SECONDS - revealLead) {
+    const ready = !evo.id || evo.next || evo.t >= evo.seconds + EVOLVE_WAIT - revealLead;
+    if (ready && evo.announced < 0 && evo.t >= evo.seconds - revealLead) {
       evo.announced = evo.t;
-      onEvolved?.(i, view.x, view.y, Boolean(evo.next));
+      onEvolved?.(i, view.x, view.y, Boolean(evo.next), evo.mega);
     }
-    if ((evo.announced >= 0 && evo.t >= Math.max(EVOLVE_SECONDS, evo.announced + revealLead)) || !actors[i].alive) {
+    if ((evo.announced >= 0 && evo.t >= Math.max(evo.seconds, evo.announced + revealLead)) || !actors[i].alive) {
       reveal(view, i);
       return;
     }
     // Waiting on the new species: the white pulses.
-    const white = evo.t > EVOLVE_SECONDS ? 0.75 + 0.25 * (Math.floor(evo.t * 8) % 2) : stepped(evo.t / WHITEN_SECONDS);
+    const white = evo.t > evo.seconds ? 0.75 + 0.25 * (Math.floor(evo.t * 8) % 2) : stepped(evo.t / WHITEN_SECONDS);
     let showNew = false;
     if (evo.next && evo.t > WHITEN_SECONDS) {
-      const u = Math.min(1, (evo.t - WHITEN_SECONDS) / (EVOLVE_SECONDS - WHITEN_SECONDS));
+      const u = Math.min(1, (evo.t - WHITEN_SECONDS) / (evo.seconds - WHITEN_SECONDS));
       showNew = Math.floor(u * u * SWAPS) % 2 === 1;
     }
     view.pokemon.glow?.(white);
@@ -174,9 +175,10 @@ export function createPartners(scene, { actors, choices, species = createSpecies
     },
     /**
      * Actor i's partner evolves into species `id` (loaded into the species cache when it arrives), or powers up
-     * when `id` is null. If it isn't out yet, it comes out as the new species.
+     * when `id` is null; with `mega`, it Mega Evolves into form `id`. If it isn't out yet, it comes out as the new
+     * species.
      */
-    evolve(i, id = null) {
+    evolve(i, id = null, { mega = false } = {}) {
       if (id) choices[i] = id;
       const view = views[i];
       if (!view) {
@@ -188,9 +190,10 @@ export function createPartners(scene, { actors, choices, species = createSpecies
         if (view.evo.fade < 0) reveal(view, i);
         view.pokemon.glow?.(0);
       }
-      view.evo = { t: 0, id, next: null, fade: -1, announced: -1 };
+      const seconds = mega ? MEGA_SECONDS : EVOLVE_SECONDS;
+      view.evo = { t: 0, id, next: null, fade: -1, announced: -1, seconds, mega };
       // It steps out in front of its trainer and turns to the camera, to be seen evolving.
-      view.stance = EVOLVE_SECONDS + FADE_SECONDS + SHOW_SECONDS;
+      view.stance = seconds + FADE_SECONDS + SHOW_SECONDS;
       view.lunge = 0;
       view.aimX = 0;
       view.aimY = 1;

@@ -80,12 +80,41 @@ species.sort((a, b) => a.dex - b.dex);
 const ids = new Set(species.map((s) => s.id));
 if (ids.size !== species.length) throw new Error('two species share an id');
 
-const artists = [...new Set(species.flatMap((s) => [s.sprite.name, s.portrait.name]))].sort((a, b) => a.localeCompare(b));
+// Mega Evolutions and Primal Reversions, drawn as forms of species the game has: each with a portrait, and many
+// with sprites of their own. A form with only a portrait borrows its species' sprites in the game.
+const MEGA_FORMS = { Mega: 'mega', Mega_X: 'mega-x', Mega_Y: 'mega-y', Mega_Z: 'mega-z', Primal: 'primal' };
+const byDex = new Map(species.map((s) => [s.dex, s]));
+const megas = [];
+for (const [key, entry] of Object.entries(tracker)) {
+  if (!byDex.has(Number(key))) continue;
+  for (const [folder, form] of Object.entries(entry.subgroups ?? {})) {
+    const kind = MEGA_FORMS[form.name];
+    if (!kind || !('Normal' in (form.portrait_files ?? {}))) continue;
+    const files = form.sprite_files ?? {};
+    const drawn = 'Walk' in files && 'Idle' in files;
+    megas.push({
+      dex: Number(key),
+      form: kind,
+      folder,
+      sprite: drawn ? personOf(form.sprite_credit.primary) : null,
+      portrait: personOf(form.portrait_credit.primary),
+      others: [...(drawn ? form.sprite_credit.secondary ?? [] : []), ...(form.portrait_credit.secondary ?? [])].map(personOf),
+    });
+  }
+}
+megas.sort((a, b) => a.dex - b.dex || a.form.localeCompare(b.form));
+
+const artists = [...new Set([...species, ...megas].flatMap((s) => [s.sprite?.name, s.portrait.name]).filter(Boolean))].sort((a, b) =>
+  a.localeCompare(b),
+);
 const artistIndex = new Map(artists.map((name, i) => [name, i]));
 // dex,name,sprite artist,portrait artist; the id follows from the name except where noted.
 const rows = species.map((s) => [s.dex, s.name, artistIndex.get(s.sprite.name), artistIndex.get(s.portrait.name)].join(','));
 const table = rows.join(';').match(/.{1,110}/g).map((line) => `  '${line.replaceAll("'", "\\'")}'`).join(' +\n');
 const idExceptions = Object.fromEntries(species.filter((s) => speciesId(s.name) !== s.id).map((s) => [s.dex, s.id]));
+// dex,form,folder,sprite artist (empty when only the portrait is drawn),portrait artist.
+const megaRows = megas.map((m) => [m.dex, m.form, m.folder, m.sprite ? artistIndex.get(m.sprite.name) : '', artistIndex.get(m.portrait.name)].join(','));
+const megaTable = megaRows.join(';').match(/.{1,110}/g).map((line) => `  '${line}'`).join(' +\n');
 
 writeFileSync(
   OUT,
@@ -115,13 +144,48 @@ export const SPRITE_COLLAB_SPECIES = Object.freeze(
     return Object.freeze({ dex: number, id, name, spriteBy: ARTISTS[Number(sprite)], portraitBy: ARTISTS[Number(portrait)] });
   }),
 );
+
+/**
+ * Mega Evolutions and Primal Reversions as dex,form,folder,sprite artist,portrait artist, split by ';': the form is
+ * 'mega', 'mega-x', 'mega-y', 'mega-z' or 'primal', in the species' sub-folder \`folder\`; the sprite artist is
+ * empty where only the portrait is drawn.
+ */
+const MEGA_TABLE =
+${megaTable};
+
+const speciesByDex = new Map(SPRITE_COLLAB_SPECIES.map((s) => [s.dex, s]));
+/** 'Mega Charizard X', 'Primal Kyogre'. */
+const megaName = (name, form) => (form === 'primal' ? \`Primal \${name}\` : \`Mega \${name}\${form.length > 4 ? \` \${form.slice(-1).toUpperCase()}\` : ''}\`);
+
+/**
+ * Every Mega and Primal form SpriteCollab draws: { dex, form, folder, id, name, base, spriteBy, portraitBy }, where
+ * \`base\` is its species' id, \`id\` is that and the form ('charizard-mega-x') and \`spriteBy\` is null when only its
+ * portrait is drawn.
+ */
+export const SPRITE_COLLAB_MEGAS = Object.freeze(
+  MEGA_TABLE.split(';').map((row) => {
+    const [dex, form, folder, sprite, portrait] = row.split(',');
+    const base = speciesByDex.get(Number(dex));
+    return Object.freeze({
+      dex: base.dex,
+      form,
+      folder,
+      id: \`\${base.id}-\${form}\`,
+      name: megaName(base.name, form),
+      base: base.id,
+      spriteBy: sprite === '' ? null : ARTISTS[Number(sprite)],
+      portraitBy: ARTISTS[Number(portrait)],
+    });
+  }),
+);
 `,
 );
 
 // Everyone credited on the species the game can show, primary and secondary, sprites and portraits.
 const everyone = new Map();
-for (const s of species) for (const p of [s.sprite, s.portrait, ...s.others]) if (p !== UNNAMED) everyone.set(p.name, p);
-const unnamed = species.some((s) => [s.sprite, s.portrait, ...s.others].includes(UNNAMED));
+const credited = [...species, ...megas].map((s) => [s.sprite, s.portrait, ...s.others].filter(Boolean));
+for (const people of credited) for (const p of people) if (p !== UNNAMED) everyone.set(p.name, p);
+const unnamed = credited.some((people) => people.includes(UNNAMED));
 const lines = [...everyone.values()]
   .sort((a, b) => a.name.localeCompare(b.name))
   .map((p) => (p.contact ? `- [${p.name}](${p.contact})` : `- ${p.name}`));
@@ -136,11 +200,14 @@ under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The game 
 select screen and in the match; each species' full history is in \`sprite/NNNN/credits.txt\` and
 \`portrait/NNNN/credits.txt\` in that repository.
 
-Generated by \`scripts/build-sprite-collab.mjs\` for the ${species.length} species the game can show. Everyone credited
-on them, for a sprite or a portrait:
+Generated by \`scripts/build-sprite-collab.mjs\` for the ${species.length} species the game can show and their
+${megas.length} Mega and Primal forms. Everyone credited on them, for a sprite or a portrait:
 
 ${lines.join('\n')}
 ${unnamed ? '\nand artists who gave SpriteCollab no public name.\n' : ''}`,
 );
-console.log(`${species.length} species, ${artists.length} primary artists, ${everyone.size} credited in all`);
+console.log(
+  `${species.length} species, ${megas.length} Mega and Primal forms (${megas.filter((m) => m.sprite).length} with sprites), ` +
+    `${artists.length} primary artists, ${everyone.size} credited in all`,
+);
 if (unknown.size) console.warn(`not in credit_names.txt: ${[...unknown].join(', ')}`);

@@ -3,9 +3,15 @@
 // their partner evolves into the next species of its line (evolutions.js, from PokeAPI). Evolving heals 30%
 // of full health, makes the partner's moves hit harder, and keeps shots off them for a moment while it
 // happens, though their move can't be used then either. A partner with nothing to evolve into powers up
-// instead, with the same heal and strength, so no pick is worse off. Two evolutions at most. THREE-free and
-// deterministic: which branch an Eevee takes comes from the stream the caller passes.
+// instead, with the same heal and strength, so no pick is worse off. Two evolutions at most.
+//
+// Mega Evolution, for the late fight: once a partner has evolved (or powered up) twice, a species with a Mega or
+// Primal form fills its EXP once more, and its trainer then holds the Mega until they choose to use it. Mega
+// Evolving heals half of full health, makes the partner's moves hit harder still and its trainer take less from
+// rivals' moves, and keeps shots off them while it happens. Once a match. THREE-free and deterministic: which
+// branch an Eevee takes, or which of Charizard's Megas, comes from the stream the caller passes.
 import { evolutionsOf } from './evolutions.js';
+import { megaFormsOf } from './speciesTypes.js';
 
 /** EXP for the first evolution, then the second. */
 export const EVOLVE_EXP = Object.freeze([90, 150]);
@@ -24,9 +30,20 @@ export const POWER_PER_STAGE = 0.15;
 /** Seconds an evolution takes: shots pass through the trainer, and their move waits. */
 export const EVOLVE_SECONDS = 1;
 
-/** The damage factor of a partner `stage` evolutions in. */
-export function powerOf(stage) {
-  return 1 + POWER_PER_STAGE * Math.min(stage, MAX_STAGE);
+/** EXP for Mega Evolution, after the second evolution. */
+export const MEGA_EXP = 120;
+/** The share of full health Mega Evolving restores. */
+export const MEGA_HEAL = 0.5;
+/** How much harder a Mega's moves hit than its evolved form's. */
+export const MEGA_POWER = 1.25;
+/** What a Mega's trainer takes of a rival move's damage. */
+export const MEGA_GUARD = 0.85;
+/** Seconds Mega Evolving takes: shots pass through the trainer, and their move waits. */
+export const MEGA_SECONDS = 1.6;
+
+/** The damage factor of a partner `stage` evolutions in, and Mega Evolved if `mega`. */
+export function powerOf(stage, mega = false) {
+  return (1 + POWER_PER_STAGE * Math.min(stage, MAX_STAGE)) * (mega ? MEGA_POWER : 1);
 }
 
 /** EXP the next evolution takes, from stage `stage`; Infinity once there are no more. */
@@ -35,13 +52,38 @@ export function expToEvolve(stage) {
 }
 
 /**
- * Adds `amount` EXP to `actor` ({ exp, stage, alive }). None once they are out or fully evolved. Returns
- * whether they are ready to evolve.
+ * EXP the next step takes for `actor` ({ stage, canMega, megaReady, mega }): its next evolution, or its Mega
+ * Evolution once it has evolved twice, if its species has a Mega; Infinity once there is nothing left to earn.
+ */
+export function expNeeded(actor) {
+  if (actor.stage < MAX_STAGE) return expToEvolve(actor.stage);
+  return actor.canMega && !actor.megaReady && !actor.mega ? MEGA_EXP : Infinity;
+}
+
+/**
+ * Adds `amount` EXP to `actor` ({ exp, stage, alive, canMega, megaReady, mega }). None once they are out or there is
+ * nothing left to earn. Returns whether they are ready for the next step.
  */
 export function gainExp(actor, amount) {
-  if (!actor?.alive || actor.stage >= MAX_STAGE || !(amount > 0)) return false;
+  if (!actor?.alive || !(amount > 0)) return false;
+  const needed = expNeeded(actor);
+  if (!Number.isFinite(needed)) return false;
   actor.exp += amount;
-  return actor.exp >= expToEvolve(actor.stage);
+  return actor.exp >= needed;
+}
+
+/**
+ * The Mega or Primal forms species `dex` may take: those `allowed(dex, form)` accepts (every one, without it).
+ */
+export function megaOptions(dex, allowed = null) {
+  return megaFormsOf(dex).filter((m) => !allowed || allowed(dex, m.form));
+}
+
+/** Which of species `dex`'s allowed Megas it takes, picked by `rng` when there are two; '' for none. */
+export function pickMega(dex, rng, allowed = null) {
+  const options = megaOptions(dex, allowed);
+  if (!options.length) return '';
+  return options.length === 1 ? options[0].form : options[Math.floor(rng.next() * options.length)].form;
 }
 
 /**

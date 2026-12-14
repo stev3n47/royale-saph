@@ -4,9 +4,11 @@
 // move's type fares against their partner's types, and knocks them back a little. A trainer who is rolling
 // can't be hit: shots pass through them, as they do through one whose partner is evolving. A close-range strike
 // cuts through any rival's shot it meets and carries on; two strikes that meet cancel each other out. Moves hit
-// harder as a partner evolves (evolution.js). THREE-free and deterministic.
+// harder as a partner evolves, and a Mega's trainer takes less from them (evolution.js). THREE-free and
+// deterministic.
 import { tileAt } from '../world/mapGen.js';
 import { TILE, isSolidTile } from '../world/tiles.js';
+import { MEGA_GUARD } from './evolution.js';
 import { MOVES } from './moves.js';
 import { DAMAGE_FACTOR, effectLabel, effectiveness } from './types.js';
 
@@ -218,7 +220,8 @@ export function stepShots(sim, dt, out = []) {
       if (hit) {
         const multiplier = DAMAGE_FACTOR[effectiveness(move.type, hit.types)] ?? 1;
         const power = actors[shot.owner]?.power ?? 1;
-        out.push({ type: 'hit', shot, target: hit, damage: Math.max(1, Math.round(move.damage * multiplier * power)), effect: effectLabel(multiplier), multiplier });
+        const guard = hit.mega ? MEGA_GUARD : 1;
+        out.push({ type: 'hit', shot, target: hit, damage: Math.max(1, Math.round(move.damage * multiplier * power * guard)), effect: effectLabel(multiplier), multiplier });
         ended = 'hit';
       } else if (shot.left <= 1e-9) ended = 'range';
     }

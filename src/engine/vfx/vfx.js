@@ -57,6 +57,8 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
       for (const event of events) {
         if (event.type === 'roll') play('rollDust', event.x, event.y, { flip: event.dirX < 0 });
         else if (event.type === 'heal') play('heal', event.x, event.y);
+        else if (event.type === 'megaReady') bake('mega');
+        else if (event.type === 'mega') play('aura', event.x, event.y);
         else if (event.type === 'eliminated') {
           play('zap', event.x, event.y);
           // A knockout in battle lands with the full HD impact.

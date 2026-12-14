@@ -91,7 +91,8 @@ export function flashLevel(t, seconds = FLASH_SECONDS) {
 
 /**
  * One card. `show(texture, sheet, column, row, { scale, foot })` sets its frame; `flash()` blinks it white and
- * `tick(dt)` runs the blink; `glow(level)` holds it white, 0 to 1, as an evolution does; `mesh` goes in the scene.
+ * `tick(dt)` runs the blink; `glow(level)` holds it white, 0 to 1, as an evolution does; `aura(colour, level)` lights
+ * it faintly in a colour, under any white; `mesh` goes in the scene.
  */
 export function createSpriteCard({ tint = null } = {}) {
   const geometry = cardGeometry();
@@ -102,13 +103,22 @@ export function createSpriteCard({ tint = null } = {}) {
   material.emissive = new Color(0xffffff);
   material.emissiveIntensity = 0;
   const base = material.color.clone();
+  const white = new Color(0xffffff);
+  const auraColour = new Color(0xffffff);
   let blink = 0; // the hit-flash's level this frame
   let held = 0; // white held by glow()
+  let auraLevel = 0; // the faint colour of aura()
   const setFlash = (level) => {
     blink = level;
-    const white = Math.max(blink, held);
-    material.emissiveIntensity = Math.max(blink * FLASH_WHITE, held * GLOW_WHITE);
-    material.color.copy(base).multiplyScalar(1 - white * 0.96);
+    const whiteness = Math.max(blink, held);
+    if (whiteness > 0 || auraLevel <= 0) {
+      material.emissive.copy(white);
+      material.emissiveIntensity = Math.max(blink * FLASH_WHITE, held * GLOW_WHITE);
+    } else {
+      material.emissive.copy(auraColour);
+      material.emissiveIntensity = auraLevel;
+    }
+    material.color.copy(base).multiplyScalar(1 - whiteness * 0.96);
   };
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, alphaTest: 0.5, side: DoubleSide });
   const mesh = new Mesh(geometry, material);
@@ -157,11 +167,17 @@ export function createSpriteCard({ tint = null } = {}) {
     },
     /** Whether the card is flashing white this frame, from a hit or a glow. */
     get flashing() {
-      return material.emissiveIntensity > 0;
+      return blink > 0 || held > 0;
     },
     /** Holds the card white at `level`, 0 (its own colours) to 1 (a white silhouette), over any hit-flash. */
     glow(level) {
       held = Math.min(1, Math.max(0, level));
+      setFlash(blink);
+    },
+    /** Lights the card faintly in `colour` at `level` (0 for none), wherever it isn't flashing or glowing white. */
+    aura(colour, level) {
+      auraColour.set(colour);
+      auraLevel = Math.max(0, level);
       setFlash(blink);
     },
     tick(dt) {

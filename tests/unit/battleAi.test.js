@@ -83,6 +83,21 @@ describe('bots in battle', () => {
     expect(sim.actors[0].cuts).toBe(cuts.length);
   });
 
+  it('Mega Evolve in a battle once hurt, and at once when badly hurt', () => {
+    const ready = (a, hp) => Object.assign(a, { stage: 2, megaReady: true, megaForm: 'mega-x', hp });
+    // In a battle, still healthy: not at once, but soon enough.
+    const { sim, bots } = pair(4, 3, [partnerFor(6), partnerFor(7), partnerFor(4)]);
+    ready(sim.actors[0], 100);
+    const events = play(sim, bots, 0.1);
+    expect(events.some((e) => e.type === 'mega')).toBe(false);
+    sim.actors[0].hp = 60;
+    expect(play(sim, bots, 0.5).find((e) => e.type === 'mega')).toMatchObject({ id: 0, form: 'mega-x' });
+    // Badly hurt, with nobody near: at once.
+    const alone = pair(40, 0, [partnerFor(6), partnerFor(7), partnerFor(4)]);
+    ready(alone.sim.actors[0], 30);
+    expect(play(alone.sim, alone.bots, 0.1).some((e) => e.type === 'mega' && e.id === 0)).toBe(true);
+  });
+
   it('knock each other out over a whole match, the same way each time', () => {
     const run = () => {
       const m = generateMap(5);

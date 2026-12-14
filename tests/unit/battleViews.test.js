@@ -6,7 +6,7 @@ import { MARK_KINDS } from '../../src/engine/floorMarks.js';
 import { MOVES, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents, stepSim } from '../../src/gameplay/sim.js';
 import { TYPES } from '../../src/gameplay/types.js';
-import { EVOLVE_EXP, MAX_STAGE } from '../../src/gameplay/evolution.js';
+import { EVOLVE_EXP, MAX_STAGE, MEGA_EXP } from '../../src/gameplay/evolution.js';
 import { evoLevel, evolveText, effectText, feedLine, noticeText, resultText } from '../../src/ui/hud.js';
 import { generateMap, tileAt } from '../../src/world/mapGen.js';
 import { isOutdoorTile } from '../../src/world/tiles.js';
@@ -144,8 +144,20 @@ describe('battle HUD text', () => {
     });
     expect(evolveText({ you: true, fromName: 'Charizard', toName: null }).after).toBe('Charizard powered up!');
     expect(evolveText({ you: false, fromName: 'Eevee', toName: 'Umbreon' })).toBeNull();
-    expect(evoLevel({ exp: EVOLVE_EXP[0] / 2, stage: 0 })).toEqual({ fill: 0.5, stage: 0, max: false });
+    expect(evoLevel({ exp: EVOLVE_EXP[0] / 2, stage: 0 })).toEqual({ fill: 0.5, stage: 0, max: false, mega: null });
     expect(evoLevel({ exp: EVOLVE_EXP[1] * 2, stage: 1 }).fill).toBe(1);
-    expect(evoLevel({ exp: 0, stage: MAX_STAGE })).toEqual({ fill: 1, stage: MAX_STAGE, max: true });
+    expect(evoLevel({ exp: 0, stage: MAX_STAGE })).toEqual({ fill: 1, stage: MAX_STAGE, max: true, mega: null });
+  });
+
+  it('charges the meter again toward a Mega Evolution, and tells of it', () => {
+    expect(evoLevel({ exp: MEGA_EXP / 4, stage: MAX_STAGE, canMega: true })).toEqual({ fill: 0.25, stage: MAX_STAGE, max: true, mega: 'charging' });
+    expect(evoLevel({ exp: MEGA_EXP, stage: MAX_STAGE, canMega: true, megaReady: true }).mega).toBe('ready');
+    expect(evoLevel({ exp: 0, stage: MAX_STAGE, canMega: true, mega: 'mega-x' })).toEqual({ fill: 1, stage: MAX_STAGE, max: true, mega: 'done' });
+    expect(evolveText({ you: true, kind: 'mega', fromName: 'Charizard', toName: 'Mega Charizard X' })).toEqual({
+      during: 'Charizard is reacting to your Key Stone!',
+      after: 'Charizard Mega Evolved into Mega Charizard X!',
+    });
+    expect(evolveText({ you: true, kind: 'mega', fromName: 'Venusaur', toName: null }).after).toBe('Venusaur Mega Evolved!');
+    expect(noticeText({ kind: 'megaReady', form: 'mega' })).toBe('Mega Evolution is ready!');
   });
 });

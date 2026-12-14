@@ -1,6 +1,6 @@
-// Keyboard (WASD / arrows, Space = roll, J or K = your partner's move, Q or H = potion, Esc = pause), the
-// mouse (hold the left button on the game to use the move toward the pointer) and touch (virtual joystick,
-// move, roll and potion buttons, shown on coarse-pointer devices).
+// Keyboard (WASD / arrows, Space = roll, J or K = your partner's move, Q or H = potion, R or M = Mega Evolve,
+// Esc = pause), the mouse (hold the left button on the game to use the move toward the pointer) and touch (virtual
+// joystick, move, roll, potion and Mega buttons, shown on coarse-pointer devices).
 
 const MOVE_KEYS = {
   KeyW: 'up', ArrowUp: 'up',
@@ -10,6 +10,7 @@ const MOVE_KEYS = {
 };
 const DEAD_ZONE = 0.12;
 const ATTACK_KEYS = new Set(['KeyJ', 'KeyK']);
+const MEGA_KEYS = new Set(['KeyR', 'KeyM']);
 
 export function createInput({ mobile = false, root = document.body } = {}) {
   const held = new Set();
@@ -17,6 +18,7 @@ export function createInput({ mobile = false, root = document.body } = {}) {
   const joystick = { x: 0, y: 0, pointer: null };
   let rollQueued = false;
   let healQueued = false;
+  let megaQueued = false;
   let attackQueued = false; // a press, kept until a read even if released before it
   let attackKeys = 0; // attack keys held
   let attackTouch = false;
@@ -39,6 +41,8 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       event.preventDefault();
     } else if (event.code === 'KeyQ' || event.code === 'KeyH') {
       if (!event.repeat) healQueued = true;
+    } else if (MEGA_KEYS.has(event.code)) {
+      if (!event.repeat) megaQueued = true;
     } else if (ATTACK_KEYS.has(event.code)) {
       if (!event.repeat) {
         attackQueued = true;
@@ -86,7 +90,8 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       <div class="joystick" aria-hidden="true"><div class="joystick-knob"></div></div>
       <button class="attack-button" type="button" aria-label="Use your partner's move"><span class="attack-name">MOVE</span><i class="attack-cooldown" aria-hidden="true"></i></button>
       <button class="roll-button" type="button" aria-label="Dodge roll">ROLL</button>
-      <button class="heal-button" type="button" aria-label="Use a potion">HEAL</button>`;
+      <button class="heal-button" type="button" aria-label="Use a potion">HEAL</button>
+      <button class="mega-button" type="button" aria-label="Mega Evolve" hidden>MEGA</button>`;
     root.append(touchRoot);
     const base = touchRoot.querySelector('.joystick');
     const knob = touchRoot.querySelector('.joystick-knob');
@@ -128,6 +133,10 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       event.preventDefault();
       healQueued = true;
     });
+    touchRoot.querySelector('.mega-button').addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      megaQueued = true;
+    });
     const attackButton = touchRoot.querySelector('.attack-button');
     attackButton.addEventListener('pointerdown', (event) => {
       event.preventDefault();
@@ -148,14 +157,17 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       releaseAll();
       rollQueued = false;
       healQueued = false;
+      megaQueued = false;
       attackQueued = false;
       mouse.queued = false;
       if (touchRoot) touchRoot.hidden = !on;
     },
     /** The touch move button, for the HUD to label with your partner's move; null without touch controls. */
     attackButton: touchRoot?.querySelector('.attack-button') ?? null,
+    /** The touch Mega button, which the HUD shows while your partner's Mega Evolution is ready; null without touch. */
+    megaButton: touchRoot?.querySelector('.mega-button') ?? null,
     /**
-     * One snapshot per simulation step. A roll, potion or move press is consumed by the first read; a held move
+     * One snapshot per simulation step. A roll, potion, Mega or move press is consumed by the first read; a held move
      * key, button or mouse button asks for the move every step. `aim` is where the mouse points, -1 to 1 across
      * the view (y up), when the mouse asked for the move; null when the move should aim itself.
      */
@@ -177,14 +189,16 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       }
       const roll = active && rollQueued;
       const heal = active && healQueued;
+      const mega = active && megaQueued;
       const byMouse = mouse.held || mouse.queued;
       const attack = active && (attackQueued || attackKeys > 0 || attackTouch || byMouse);
       const aim = attack && byMouse && !(attackQueued || attackKeys > 0 || attackTouch) ? { x: mouse.x, y: mouse.y } : null;
       rollQueued = false;
       healQueued = false;
+      megaQueued = false;
       attackQueued = false;
       mouse.queued = false;
-      return { mx, my, roll, heal, attack, aim };
+      return { mx, my, roll, heal, mega, attack, aim };
     },
   };
 }

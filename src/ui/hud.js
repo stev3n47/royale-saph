@@ -1,10 +1,11 @@
 // In-match HUD: the "24 ALIVE" and KO counters, storm timer and elimination feed; the minimap with the
 // storm's circles on it; health, your partner's move, the bag and toasts; damage numbers over whoever you
 // hit or who hits you; a purple edge to the screen while you stand in the storm and a red flash when you're
-// hit; your partner's EXP toward its next evolution, and a banner when it evolves; the result screen at the
-// end; the pause menu and the ?debug=1 overlay.
+// hit; your partner's EXP toward its next evolution, and a banner when it evolves; its Mega Evolution charging,
+// the MEGA prompt once it is ready and a cut-in when you use it; the result screen at the end; the pause menu and
+// the ?debug=1 overlay.
 import './hud.css';
-import { EVOLVE_SECONDS, MAX_STAGE, expToEvolve } from '../gameplay/evolution.js';
+import { EVOLVE_SECONDS, MAX_STAGE, MEGA_EXP, MEGA_SECONDS, expToEvolve } from '../gameplay/evolution.js';
 import { ITEMS, ITEM_IDS, POTIONS } from '../gameplay/items.js';
 import { MOVES } from '../gameplay/moves.js';
 import { inStorm, safeCircle } from '../gameplay/storm.js';
@@ -44,8 +45,10 @@ const NUMBER_CROWD = 0.6;
 const NUMBER_STACK = 26;
 /** Seconds the screen's edge flashes red after a rival's hit. */
 const HIT_FLASH = 0.28;
-/** Seconds the evolution banner stays: while the partner evolves, then a while to read who it became. */
-const BANNER_SECONDS = EVOLVE_SECONDS + 1.8;
+/** Seconds the evolution banner stays after the new form shows, to read who it became. */
+const BANNER_AFTER = 1.8;
+/** Seconds a cut-in (your Mega Evolution) sweeps across the screen. */
+export const CUTIN_SECONDS = 1.25;
 const DISCLAIMER = 'Unofficial fan game — not affiliated with Nintendo, Game Freak or The Pokémon Company';
 
 function renderBaseMinimap(map) {
@@ -99,6 +102,7 @@ export function noticeText(n) {
   if (n.kind === 'storm' && n.stage === 'wait') return 'A new safe zone is marked';
   if (n.kind === 'storm' && n.stage === 'closed') return 'The storm covers the island!';
   if (n.kind === 'eliminated' && n.byYou) return `You knocked out ${n.name}!`;
+  if (n.kind === 'megaReady') return 'Mega Evolution is ready!';
   return '';
 }
 
@@ -122,17 +126,27 @@ const WORDS = { cut: 'Cut!', blocked: 'Blocked', clash: 'Clash!' };
  * The evolution banner's words ({ you, name, fromName, toName }), while it evolves and once it has: null for a
  * rival's.
  */
-export function evolveText({ you, fromName, toName }) {
+export function evolveText({ you, kind = 'evolve', fromName, toName }) {
   if (!you) return null;
   const from = fromName ?? 'Your partner';
+  if (kind === 'mega') {
+    return { during: `${from} is reacting to your Key Stone!`, after: toName ? `${from} Mega Evolved into ${toName}!` : `${from} Mega Evolved!` };
+  }
   if (!toName) return { during: `${from} is powering up!`, after: `${from} powered up!` };
   return { during: `What? ${from} is evolving!`, after: `${from} evolved into ${toName}!` };
 }
 
-/** The EVO meter: how full, 0 to 1, and the stage, from a trainer's { exp, stage }. */
-export function evoLevel({ exp = 0, stage = 0 } = {}) {
-  if (stage >= MAX_STAGE) return { fill: 1, stage: MAX_STAGE, max: true };
-  return { fill: Math.min(1, exp / expToEvolve(stage)), stage, max: false };
+/**
+ * The EVO meter, from a trainer's { exp, stage, canMega, megaReady, mega }: how full, 0 to 1, the stage, whether it
+ * is fully evolved, and where its Mega Evolution is: null (it has none), 'charging', 'ready' or 'done'.
+ */
+export function evoLevel({ exp = 0, stage = 0, canMega = false, megaReady = false, mega = '' } = {}) {
+  if (stage < MAX_STAGE) return { fill: Math.min(1, exp / expToEvolve(stage)), stage, max: false, mega: null };
+  const full = { fill: 1, stage: MAX_STAGE, max: true };
+  if (mega) return { ...full, mega: 'done' };
+  if (megaReady) return { ...full, mega: 'ready' };
+  if (canMega) return { ...full, fill: Math.min(1, exp / MEGA_EXP), mega: 'charging' };
+  return { ...full, mega: null };
 }
 
 /** What a hit you dealt says under its number: '' for an ordinary one. */
@@ -160,8 +174,9 @@ export function healthLevel(hp, max = 100) {
  * @param {HTMLElement} root
  * @param {object} options
  * @param {HTMLElement | null} [options.attackButton] - the touch move button (input.js), labelled with your move
+ * @param {HTMLElement | null} [options.megaButton] - the touch Mega button (input.js), shown while Mega is ready
  */
-export function createHud(root, { debug = false, mobile = false, attackButton = null, onPause, onResume, onQuit, onPlayAgain }) {
+export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, onPause, onResume, onQuit, onPlayAgain }) {
   const el = document.createElement('div');
   el.className = 'hud';
   el.hidden = true;
@@ -179,6 +194,12 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     </div>
     <canvas class="hud-minimap" aria-label="Minimap"></canvas>
     <div class="hud-toast" role="status" aria-live="polite" hidden></div>
+    <div class="hud-cutin" data-testid="cutin" aria-hidden="true" hidden>
+      <div class="hud-cutin-band">
+        <img class="hud-cutin-portrait" alt="">
+        <p class="hud-cutin-words"><small class="hud-cutin-kicker"></small><b class="hud-cutin-title"></b></p>
+      </div>
+    </div>
     <div class="hud-evolve" data-testid="evolve-banner" role="status" aria-live="polite" hidden>
       <img class="hud-evolve-from" alt="">
       <span class="hud-evolve-arrow" aria-hidden="true"></span>
@@ -204,6 +225,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
           <span class="hud-move-keys"><kbd>J</kbd> or click</span>
           <i class="hud-move-cooldown" aria-hidden="true"></i>
         </div>
+        <div class="hud-mega" data-testid="mega-prompt" hidden><kbd>R</kbd> MEGA EVOLVE</div>
       </div>
     </div>
     <button class="hud-pause-button" type="button" aria-label="Pause" ${mobile ? '' : 'hidden'}>II</button>
@@ -260,13 +282,19 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   const movePortrait = $('.hud-move-portrait');
   const pauseCredit = $('.pause-credit');
   const evoBar = $('.hud-evo-bar');
+  const evoTag = $('.hud-evo-tag');
+  const megaPrompt = $('.hud-mega');
+  const cutin = $('.hud-cutin');
+  const cutinPortrait = $('.hud-cutin-portrait');
+  const cutinKicker = $('.hud-cutin-kicker');
+  const cutinTitle = $('.hud-cutin-title');
   const evoFill = $('.hud-evo-bar i');
   const evoPips = [...el.querySelectorAll('.hud-evo-pips b')];
   const banner = $('.hud-evolve');
   const bannerFrom = $('.hud-evolve-from');
   const bannerTo = $('.hud-evolve-to img');
   const bannerText = $('.hud-evolve-text');
-  for (const img of [bannerFrom, bannerTo]) {
+  for (const img of [bannerFrom, bannerTo, cutinPortrait]) {
     img.crossOrigin = 'anonymous';
     img.addEventListener('error', () => img.classList.add('missing'));
     img.addEventListener('load', () => img.classList.remove('missing'));
@@ -301,8 +329,10 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   let lastCooldown = -1;
   let flashTime = 0;
   let lastEvo = '';
-  /** The evolution banner while it shows: { time, text, to, revealed }. */
+  /** The evolution banner while it shows: { time, seconds, text, to, revealed }. */
   let evolving = null;
+  /** Seconds left of the cut-in, while it shows. */
+  let cutinTime = 0;
   /** What the HUD knows of a species by id: { name, portraitUrl, credit }, or null. */
   let about = () => null;
   const numbers = []; // { el, x, y, time, live }
@@ -484,15 +514,37 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   /** The EVO meter under your health: EXP toward the next evolution, and a pip for each one so far. */
   function drawEvo(player) {
     if (!player) return;
-    const { fill, stage, max } = evoLevel(player);
-    const key = `${Math.round(fill * 100)}|${stage}|${player.evolveTime > 0}`;
+    const { fill, stage, max, mega } = evoLevel(player);
+    const ready = mega === 'ready' && player.alive;
+    const key = `${Math.round(fill * 100)}|${stage}|${player.evolveTime > 0}|${mega}|${ready}`;
     if (key === lastEvo) return;
     lastEvo = key;
     evoFill.style.width = `${fill * 100}%`;
-    evoBar.classList.toggle('max', max);
+    evoBar.classList.toggle('max', max && !mega);
     evoBar.classList.toggle('ready', !max && fill >= 1);
+    evoBar.dataset.mega = mega ?? '';
+    evoTag.textContent = mega ? 'MEGA' : 'EVO';
+    evoTag.classList.toggle('mega', Boolean(mega));
     healthEl.classList.toggle('evolving', player.evolveTime > 0);
     evoPips.forEach((pip, i) => pip.classList.toggle('on', i < stage));
+    // Mega Evolution ready: the prompt by the move card, or the touch button.
+    megaPrompt.hidden = mobile || !ready;
+    if (megaButton) megaButton.hidden = !ready;
+  }
+
+  /** A cut-in sweeps across the screen: `portraitUrl`'s face, with a kicker and a title, in `kind`'s colours. */
+  function cutIn({ portraitUrl = '', kicker = '', title = '', kind = 'mega', colour = '' }) {
+    cutinPortrait.src = portraitUrl;
+    cutinPortrait.hidden = !portraitUrl;
+    cutinKicker.textContent = kicker;
+    cutinTitle.textContent = title;
+    cutin.dataset.kind = kind;
+    cutin.style.setProperty('--type', colour || null);
+    cutin.hidden = false;
+    cutin.classList.remove('show');
+    void cutin.offsetWidth;
+    cutin.classList.add('show');
+    cutinTime = CUTIN_SECONDS;
   }
 
   /** Your partner evolves: the banner comes in, and turns to its new form once that shows. */
@@ -505,27 +557,45 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     bannerFrom.alt = n.fromName ?? '';
     bannerTo.src = to?.portraitUrl ?? '';
     bannerTo.alt = n.toName ?? '';
-    banner.dataset.kind = n.to ? 'evolve' : 'power';
+    const mega = n.kind === 'mega';
+    banner.dataset.kind = mega ? 'mega' : n.to ? 'evolve' : 'power';
     banner.dataset.phase = 'during';
     bannerText.textContent = text.during;
     banner.hidden = false;
     banner.classList.remove('show', 'leaving');
     void banner.offsetWidth;
     banner.classList.add('show');
-    evolving = { time: 0, text, to, revealed: false };
+    const seconds = mega ? MEGA_SECONDS : EVOLVE_SECONDS;
+    evolving = { time: 0, seconds, text, to, revealed: false };
+    // Your Mega Evolution: its face sweeps across the screen first.
+    if (mega) {
+      cutIn({
+        portraitUrl: to?.portraitUrl ?? from?.portraitUrl ?? '',
+        kicker: 'MEGA EVOLUTION',
+        title: n.toName ?? (n.fromName ? `Mega ${n.fromName}` : 'Mega Evolution'),
+        kind: 'mega',
+      });
+    }
+  }
+
+  function ageCutin(dt) {
+    if (cutinTime <= 0) return;
+    cutinTime -= dt;
+    if (cutinTime <= 0) cutin.hidden = true;
   }
 
   function ageBanner(dt) {
     if (!evolving) return;
     evolving.time += dt;
-    if (!evolving.revealed && evolving.time >= EVOLVE_SECONDS) {
+    if (!evolving.revealed && evolving.time >= evolving.seconds) {
       evolving.revealed = true;
       banner.dataset.phase = 'after';
       bannerText.textContent = evolving.text.after;
       if (evolving.to) setPartner(evolving.to);
     }
-    banner.classList.toggle('leaving', evolving.time >= BANNER_SECONDS - 0.3);
-    if (evolving.time >= BANNER_SECONDS) {
+    const until = evolving.seconds + BANNER_AFTER;
+    banner.classList.toggle('leaving', evolving.time >= until - 0.3);
+    if (evolving.time >= until) {
       evolving = null;
       banner.hidden = true;
     }
@@ -644,6 +714,10 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       lastEvo = '';
       evolving = null;
       banner.hidden = true;
+      cutinTime = 0;
+      cutin.hidden = true;
+      megaPrompt.hidden = true;
+      if (megaButton) megaButton.hidden = true;
       for (const n of numbers) {
         n.live = false;
         n.el.hidden = true;
@@ -698,13 +772,16 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
           if (!n.dealt) flashTime = HIT_FLASH;
         } else if (n.kind === 'dodge') addNumber('Dodge!', n.x, n.y, 'dodge');
         else if (n.kind in WORDS) addNumber(WORDS[n.kind], n.x, n.y, n.kind);
-        else if (n.kind === 'evolve') {
-          // Yours gets the banner; a rival's nearby, words over them.
+        else if (n.kind === 'evolve' || n.kind === 'mega') {
+          // Yours gets the banner (and a Mega, the cut-in); a rival's nearby, words over them.
+          const heal = n.heal > 0 ? `+${Math.round(n.heal)} HP` : '';
           if (n.you) showEvolution(n);
-          else addNumber(n.to ? 'Evolved!' : 'Powered up!', n.x, n.y, 'evolve', n.heal > 0 ? `+${Math.round(n.heal)} HP` : '');
+          else if (n.kind === 'mega') addNumber('Mega Evolved!', n.x, n.y, 'mega', heal);
+          else addNumber(n.to ? 'Evolved!' : 'Powered up!', n.x, n.y, 'evolve', heal);
         }
       }
       ageBanner(dt);
+      ageCutin(dt);
       if (text) toast(text);
       flashTime = Math.max(0, flashTime - dt);
       flash.classList.toggle('on', flashTime > 0);
@@ -731,7 +808,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         debugEl.textContent = [
           `FPS ${state.fps}  calls ${state.drawCalls}`,
           `seed ${state.seed}  tier ${state.tier}`,
-          `tick ${state.tick}  hp ${Math.ceil(p?.hp ?? 0)}  kos ${p?.kos ?? 0}  move ${p?.move ?? '-'}  evo ${p?.stage ?? 0}:${Math.floor(p?.exp ?? 0)}`,
+          `tick ${state.tick}  hp ${Math.ceil(p?.hp ?? 0)}  kos ${p?.kos ?? 0}  move ${p?.move ?? '-'}  evo ${p?.stage ?? 0}:${Math.floor(p?.exp ?? 0)}${p?.mega ? ` ${p.mega}` : p?.megaReady ? ' mega ready' : ''}`,
           s?.enabled ? `storm ${s.phase} ${s.stage} ${s.timeLeft.toFixed(1)} s  r ${s.radius.toFixed(1)}` : 'storm off',
           `assets ${r?.manifest ?? '-'}  loaded ${r?.loaded ?? 0}  fallbacks ${r?.fallbacks.length ?? 0}`,
         ].join('\n');

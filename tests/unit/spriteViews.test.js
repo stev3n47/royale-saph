@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HGSS_RECTS, TALL_GRASS_SIZE, bladeTop } from '../../src/assets/hgssEnv.js';
 import { assignAppearances } from '../../src/assets/library.js';
 import { CARD_STRETCH, FLASH_SECONDS, cardFrame, createSpriteCard, flashLevel } from '../../src/engine/spriteCard.js';
-import { createSpritePokemonView, createSpriteSpecies, facingFor } from '../../src/engine/spritePokemon.js';
+import { MEGA_AURA, createSpritePokemonView, createSpriteSpecies, facingFor } from '../../src/engine/spritePokemon.js';
 import { createSpriteTrainerKind } from '../../src/engine/spriteTrainers.js';
 import { PPU } from '../../src/engine/spriteAnim.js';
 import { buildHgssHouses, fitHgssHouse, placeHgssHouses, prepareHgssHouse } from '../../src/world/hgssHouses.js';
@@ -35,6 +35,48 @@ describe('sprite cards', () => {
     card.tick(FLASH_SECONDS);
     expect(card.flashing).toBe(false);
     card.dispose();
+  });
+
+  it('lights a card faintly in an aura colour, under any white', () => {
+    const card = createSpriteCard();
+    card.aura(0xff5ad7, 0.4);
+    expect(card.material.emissive.getHex()).toBe(0xff5ad7);
+    expect(card.material.emissiveIntensity).toBeCloseTo(0.4);
+    expect(card.flashing).toBe(false);
+    card.flash();
+    expect(card.material.emissive.getHex()).toBe(0xffffff);
+    card.tick(1);
+    card.tick(FLASH_SECONDS);
+    expect(card.material.emissive.getHex()).toBe(0xff5ad7);
+    card.glow(1);
+    expect(card.material.emissive.getHex()).toBe(0xffffff);
+    card.glow(0);
+    card.aura(0xff5ad7, 0);
+    expect(card.material.emissiveIntensity).toBe(0);
+    card.dispose();
+  });
+
+  it('shimmers in Mega colours as a Mega Evolution, strongest drawn with its species\' sprite', () => {
+    const levels = (model) => {
+      const species = createSpriteSpecies(model);
+      const view = createSpritePokemonView(species, { seed: 3 });
+      const seen = new Set();
+      let top = 0;
+      for (let i = 0; i < 120; i++) {
+        view.update(1 / 60);
+        if (view.card.material.emissiveIntensity > 0) seen.add(view.card.material.emissive.getHex());
+        top = Math.max(top, view.card.material.emissiveIntensity);
+      }
+      view.dispose();
+      species.dispose();
+      return { seen, top };
+    };
+    expect(levels(MODEL).top).toBe(0);
+    const drawn = levels({ ...MODEL, id: 'venusaur-mega', mega: 'mega', standIn: false });
+    const standIn = levels({ ...MODEL, id: 'venusaur-mega', mega: 'mega', standIn: true });
+    expect([...standIn.seen].sort()).toEqual([...MEGA_AURA].sort());
+    expect(standIn.top).toBeGreaterThan(drawn.top);
+    expect(drawn.top).toBeGreaterThan(0);
   });
 
   it("places a frame's foot line on the ground, stretched for the camera", () => {

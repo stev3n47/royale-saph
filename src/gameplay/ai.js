@@ -7,8 +7,9 @@
 // potions. A bot that sees a rival in its sight, or is hit, battles: it keeps to
 // its move's range, circles, aims ahead of a moving rival, rolls out of the way
 // of shots, and backs off when hurt with nothing to heal. The storm comes first:
-// a bot heading for safety fights only on the way. THREE-free and deterministic
-// for a given seed.
+// a bot heading for safety fights only on the way. A bot holding a Mega uses it
+// in a battle once it is hurt, or at once when it is badly hurt. THREE-free and
+// deterministic for a given seed.
 import { STEP } from '../core/loop.js';
 import { roomAt, tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
@@ -47,6 +48,9 @@ const PEACE = 2.5; // before the first circle starts to close, how near a rival 
 const CHASE = 3; // seconds a bot follows a rival out of its move's reach before letting them go
 const TIMID = 0.3; // of bots, the share that never start a battle at a distance
 const BOLD_AFTER = 300; // seconds into a match without the storm by which bots are at their boldest
+const MEGA_HURT = 70; // health under which a bot in a battle Mega Evolves
+const MEGA_DESPERATE = 35; // health under which it Mega Evolves wherever it is
+const MEGA_EAGER = 0.5; // chance a second that a bot in a battle Mega Evolves anyway
 
 /** True if the room still holds an item nobody has picked up. */
 const hasLoot = (sim, room) => sim.lootByRoom[room.id].some((item) => item.takenBy < 0);
@@ -227,6 +231,7 @@ export function createBots(sim) {
   const stormRng = rng.fork('storm');
   const battleRng = rng.fork('battle');
   const cutRng = rng.fork('cuts');
+  const megaRng = rng.fork('mega');
   const brains = new Map();
   for (const actor of sim.actors) {
     if (actor.kind !== 'bot') continue;
@@ -269,7 +274,13 @@ export function createBots(sim) {
     });
     brains.set(actor.id, brain);
   }
-  return { rng, battleRng, cutRng, brains };
+  return { rng, battleRng, cutRng, megaRng, brains };
+}
+
+/** Whether a bot holding a Mega uses it now: in a battle once hurt (or now and then anyway), or when badly hurt. */
+function wantsMega(a, brain, rng, dt) {
+  if (a.hp < MEGA_DESPERATE) return true;
+  return brain.foe >= 0 && (a.hp < MEGA_HURT || rng.chance(dt * MEGA_EAGER));
 }
 
 const nearby = [];
@@ -454,6 +465,7 @@ export function updateBots(sim, bots, dt) {
     if (watchStorm(sim, a, brain, dt)) pickWaypoint(sim, a, brain, rng);
 
     const fight = battle(sim, a, brain, bots.battleRng, dt, bots.cutRng);
+    if (a.megaReady && wantsMega(a, brain, bots.megaRng, dt)) intent.mega = true;
     if (fight) {
       brain.fighting = true;
       brain.pause = 0;

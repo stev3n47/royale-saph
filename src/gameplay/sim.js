@@ -6,10 +6,27 @@ import { tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { HURT_SECONDS, KNOCKBACK, stepShots, tryAttack } from './battle.js';
 import { moveCircle, overlapsSolid, resolveCircle } from './collision.js';
-import { EVOLVE_HEAL, EVOLVE_SECONDS, EXP_DEALT, EXP_KO, EXP_TAKEN, expToEvolve, gainExp, nextSpecies, powerOf } from './evolution.js';
+import {
+  EVOLVE_HEAL,
+  EVOLVE_SECONDS,
+  EXP_DEALT,
+  EXP_KO,
+  EXP_TAKEN,
+  MEGA_EXP,
+  MEGA_HEAL,
+  MEGA_SECONDS,
+  MAX_STAGE,
+  expNeeded,
+  gainExp,
+  megaOptions,
+  nextSpecies,
+  pickMega,
+  powerOf,
+} from './evolution.js';
 import { ITEMS, X_SPEED_BOOST, choosePotion, rollItem } from './items.js';
-import { partnerFor } from './moves.js';
+import { moveFor, partnerFor } from './moves.js';
 import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './player.js';
+import { megaTypes } from './speciesTypes.js';
 import { createStorm, inStorm, stepStorm } from './storm.js';
 
 export const ACTOR_RADIUS = 0.3;
@@ -37,8 +54,8 @@ function makeActor(id, kind, x, y, partner) {
     rollCooldown: 0,
     rollDirX: 0,
     rollDirY: 1,
-    // `aimX`, `aimY`: which way to use the move; (0, 0) aims at the nearest rival in reach.
-    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, aimX: 0, aimY: 0 },
+    // `aimX`, `aimY`: which way to use the move; (0, 0) aims at the nearest rival in reach. `mega`: Mega Evolve now.
+    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, aimX: 0, aimY: 0, mega: false },
     bag: {}, // item id -> count
     boostTime: 0, // seconds of X Speed left
     hp: MAX_HP,
@@ -50,7 +67,11 @@ function makeActor(id, kind, x, y, partner) {
     exp: 0, // EXP toward their partner's next evolution (evolution.js)
     stage: 0, // how many times their partner has evolved or powered up
     power: 1, // how hard their partner's moves hit, from its stage
-    evolveTime: 0, // seconds of evolving left: shots pass through them and their move waits
+    evolveTime: 0, // seconds of evolving or Mega Evolving left: shots pass through them and their move waits
+    canMega: false, // whether their partner's species has a Mega the match allows
+    megaReady: false, // their EXP is full for Mega Evolution: they hold it until they use it
+    megaForm: '', // which Mega it will be, once ready: 'mega', 'mega-x', 'mega-y', 'mega-z' or 'primal'
+    mega: '', // the Mega form their partner has taken, '' until then
     attackCooldown: 0,
     aimX: 0, // which way they last used their move
     aimY: 1,
@@ -112,8 +133,10 @@ export function findSpawns(map, count, rng) {
  *   partnerFor()); a Normal type using Tackle for any not given
  * @param {(dex: number) => boolean} [options.canEvolveTo] - which species partners may evolve into, such as those
  *   the view can draw; any, without it
+ * @param {(dex: number, form: string) => boolean} [options.canMegaTo] - which Mega and Primal forms partners may
+ *   take, such as those the view can draw; any, without it
  */
-export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [], canEvolveTo = null }) {
+export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [], canEvolveTo = null, canMegaTo = null }) {
   const rng = createRng(seed).fork('sim');
   const grid = new SpatialGrid(map.size, map.size, 4);
   for (const b of map.buildings) {
@@ -123,7 +146,10 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     grid.insertStatic({ kind: 'tree', minX: t.x, minY: t.y, maxX: t.x + 1, maxY: t.y + 1 });
   }
   const actors = findSpawns(map, actorCount, rng).map((s, i) => makeActor(i, i === 0 ? 'player' : 'bot', s.x, s.y, partners[i]));
-  for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS, a);
+  for (const a of actors) {
+    a.canMega = megaOptions(a.dex, canMegaTo).length > 0;
+    grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS, a);
+  }
 
   // Loot on every spot in every room, from a stream of its own so spawns stay as they were.
   const lootRng = createRng(seed).fork('loot');
@@ -139,6 +165,7 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
   // The storm's circles, and which way a branching line evolves, from streams of their own.
   const stormRng = createRng(seed).fork('storm');
   const evolveRng = createRng(seed).fork('evolve');
+  const megaRng = createRng(seed).fork('mega');
   const sim = {
     map,
     grid,
@@ -149,7 +176,9 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     storm: createStorm(map, stormRng, stormOptions),
     stormRng,
     evolveRng,
+    megaRng,
     canEvolveTo,
+    canMegaTo,
     /** The id of the last one standing, once there is one; -1 until then. */
     winner: -1,
     /** Moves in flight: { id, owner, move, x, y, px, py, dx, dy, left, dodged }. */
@@ -258,6 +287,7 @@ export function stepSim(sim, dt) {
   }
 
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS);
+  megaEvolve(sim);
   battle(sim, dt);
   evolve(sim);
   pickUpLoot(sim);
@@ -338,24 +368,60 @@ function battle(sim, dt) {
 
 /**
  * Partners whose EXP is full evolve, lowest id first: into the next species of their line if the match allows
- * one, or else they power up. Either way the trainer heals and their moves hit harder.
+ * one, or else they power up. Either way the trainer heals and their moves hit harder. Once a partner has evolved
+ * twice, a full EXP bar readies its Mega instead, which its trainer holds until they use it.
  */
 function evolve(sim) {
   if (sim.winner >= 0) return;
   for (const a of sim.actors) {
-    if (!a.alive || a.exp < expToEvolve(a.stage)) continue;
-    a.exp -= expToEvolve(a.stage);
+    if (!a.alive || a.exp < expNeeded(a)) continue;
+    if (a.stage >= MAX_STAGE) {
+      // The Mega is ready; the bar stays full until it is used.
+      a.megaReady = true;
+      a.megaForm = pickMega(a.dex, sim.megaRng, sim.canMegaTo);
+      a.exp = MEGA_EXP;
+      emit(sim, { type: 'megaReady', id: a.id, dex: a.dex, form: a.megaForm, x: a.x, y: a.y });
+      continue;
+    }
+    a.exp -= expNeeded(a);
     a.stage++;
     a.power = powerOf(a.stage);
     const from = a.dex;
     const to = from ? nextSpecies(from, sim.evolveRng, sim.canEvolveTo) : 0;
     if (to) Object.assign(a, partnerFor(to));
+    a.canMega = megaOptions(a.dex, sim.canMegaTo).length > 0;
     const before = a.hp;
     a.hp = Math.min(MAX_HP, a.hp + MAX_HP * EVOLVE_HEAL);
     a.evolveTime = EVOLVE_SECONDS;
-    // A full EXP bar stays full once there's nothing left to evolve into.
-    if (!Number.isFinite(expToEvolve(a.stage))) a.exp = 0;
+    // A full EXP bar stays full once there's nothing left to earn; EXP past the last evolution goes to the Mega.
+    if (!Number.isFinite(expNeeded(a))) a.exp = 0;
     emit(sim, { type: 'evolve', id: a.id, from, to, stage: a.stage, heal: a.hp - before, move: a.move, x: a.x, y: a.y });
+  }
+}
+
+/**
+ * Trainers who asked to Mega Evolve and can, lowest id first: their partner takes its Mega form, with that form's
+ * types and the move that goes with them; it heals them, its moves hit harder and theirs hurt them less. Not while
+ * evolving, or once the match is won.
+ */
+function megaEvolve(sim) {
+  for (const a of sim.actors) {
+    if (!a.intent.mega) continue;
+    a.intent.mega = false;
+    if (!a.alive || !a.megaReady || a.evolveTime > 0 || sim.winner >= 0) continue;
+    a.megaReady = false;
+    a.mega = a.megaForm;
+    a.exp = 0;
+    const types = megaTypes(a.dex, a.mega);
+    if (types) {
+      a.types = types;
+      a.move = moveFor(types);
+    }
+    a.power = powerOf(a.stage, true);
+    const before = a.hp;
+    a.hp = Math.min(MAX_HP, a.hp + MAX_HP * MEGA_HEAL);
+    a.evolveTime = MEGA_SECONDS;
+    emit(sim, { type: 'mega', id: a.id, dex: a.dex, form: a.mega, heal: a.hp - before, move: a.move, x: a.x, y: a.y });
   }
 }
 

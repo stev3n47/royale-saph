@@ -20,6 +20,8 @@ import * as splash from 'pixelfx/fx/water/splash';
 const DUST = ['#6b6670', '#9a96a0', '#c4c1c8', '#e6e4ea', '#ffffff'];
 /** An evolution's light: white, with the blue of the games' evolution screen. */
 const EVOLUTION_LIGHT = ['#0c1a33', '#16386a', '#2462a8', '#3f91d8', '#74c2f2', '#ade3ff', '#e2f6ff', '#ffffff'];
+/** Mega Evolution's light: the magenta, orange and gold of a Key Stone's glow, to white. */
+const MEGA_LIGHT = ['#1e0a26', '#4a1256', '#8e1f86', '#d63fa8', '#ff7a5a', '#ffb53a', '#ffe58a', '#ffffff'];
 /** pixelfx's soot and outline colours: the dent and cracks a landing paints into the floor, and edging. */
 const SOOT = ['#0d0a12', '#1a1422'];
 
@@ -39,6 +41,8 @@ export const PIXEL_EFFECTS = {
   poof: { mod: poof, options: { seed: 21 } },
   // A partner's new form showing: light rushes in and blows out in a white flash, rings and sparks.
   evolve: { mod: manaBurst, options: { seed: 9, palette: EVOLUTION_LIGHT }, fps: 15 },
+  // A Mega Evolution showing: the same burst, in Mega colours. Baked once a Mega is ready, before it is used.
+  mega: { mod: manaBurst, options: { seed: 14, palette: MEGA_LIGHT }, fps: 15 },
   fireball: { mod: fireball, options: { seed: 4 } },
   splash: { mod: splash, options: { seed: 6 }, fps: 20 },
   zap: { mod: zapHit, options: { seed: 8 } },

@@ -114,6 +114,7 @@ const hud = createHud(ui, {
   debug,
   mobile,
   attackButton: input.attackButton,
+  megaButton: input.megaButton,
   onPause: () => pause(),
   onResume: () => resume(),
   onQuit: () => quitToMenu(),
@@ -319,6 +320,10 @@ renderer.setAnimationLoop((time) => {
     exp: player.exp,
     stage: player.stage,
     power: player.power,
+    // Its Mega Evolution: whether it has one, whether it is ready, and the form once used.
+    canMega: player.canMega,
+    megaReady: player.megaReady,
+    mega: player.mega,
   };
   hud.update(
     {

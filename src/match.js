@@ -67,6 +67,8 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     storm: { enabled: stormOn },
     partners: partnerChoices.map((id) => partnerFor(dex.get(id) ?? 0)),
     canEvolveTo: roster.length ? (to) => entryByDex.has(to) : null,
+    // Mega Evolution only into forms the source has art of: a sprite, or at least a portrait.
+    canMegaTo: roster.length ? (d, form) => Boolean(source?.megaId?.(d, form)) : null,
   });
   const bots = createBots(sim);
 
@@ -94,7 +96,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     onSendOut: (i) => (actors.sendOut(i) ? SEND_OUT_SECONDS : 0),
     onAppear: (x, y) => vfx.play('poof', x, y),
     // The new form shows in a burst of light: it gathers first, and flashes as the new form appears.
-    onEvolved: (i, x, y) => vfx.play('evolve', x, y),
+    onEvolved: (i, x, y, changed, mega) => vfx.play(mega ? 'mega' : 'evolve', x, y),
     revealLead: EVOLVE_FLASH_LEAD,
   });
   const wild = createWildPokemon(scene, { map, actors: sim.actors, choices: wildChoices, seed, species });
@@ -127,6 +129,17 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     partners.evolve(e.id, id);
   }
   const speciesOf = (dexNumber) => entryByDex.get(dexNumber) ?? null;
+  /** The id and entry of species `dexNumber`'s Mega form `form`, if the source has one. */
+  const megaOf = (dexNumber, form) => {
+    const id = form ? source?.megaId?.(dexNumber, form) ?? null : null;
+    return { id, entry: id ? source.entry?.(id) ?? null : null };
+  };
+  /** A trainer's partner Mega Evolves: into its form's sprite, or a stand-in (its own sprite in Mega colours). */
+  function megaEvolve(e) {
+    const { id } = megaOf(e.dex, e.form);
+    if (id) fetchSpecies([id]);
+    partners.evolve(e.id, id, { mega: true });
+  }
 
   // Loot in the houses you can enter, and what the player has picked up.
   const loot = createLootViews(scene, sim, { onPickup: (x, y) => vfx.play('pickup', x, y) });
@@ -138,7 +151,9 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
    * take, { kind: 'dodge', x, y } when you roll through a shot, { kind: 'cut', x, y } when your strike cuts down a
    * shot, { kind: 'blocked', x, y } when a strike cuts down yours, { kind: 'clash', x, y } when your strike
    * meets another, and { kind: 'evolve', id, you, name, from, to, fromName, toName, stage, heal, x, y } when your
-   * partner or a rival's nearby evolves (`to` and `toName` null for a power-up; from and to are species ids).
+   * partner or a rival's nearby evolves (`to` and `toName` null for a power-up; from and to are species ids),
+   * { kind: 'megaReady', form, from, toName } when your partner can Mega Evolve, and { kind: 'mega', id, you, name,
+   * from, to, fromName, toName, form, heal, x, y } when your partner or a rival's nearby Mega Evolves.
    */
   let notices = [];
   /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName }. */
@@ -170,6 +185,25 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         fromName: from?.name ?? null,
         toName: to?.name ?? null,
         stage: e.stage,
+        heal: e.heal,
+        x: e.x,
+        y: e.y,
+      });
+    } else if (e.type === 'megaReady' && you) {
+      notices.push({ kind: 'megaReady', form: e.form, from: speciesOf(e.dex)?.id ?? null, toName: megaOf(e.dex, e.form).entry?.name ?? null });
+    } else if (e.type === 'mega' && (you || Math.hypot(e.x - player.x, e.y - player.y) <= EVOLVE_NOTICE_RANGE)) {
+      const from = speciesOf(e.dex);
+      const mega = megaOf(e.dex, e.form);
+      notices.push({
+        kind: 'mega',
+        id: e.id,
+        you,
+        name: nameOf(e.id),
+        from: from?.id ?? null,
+        to: mega.id,
+        fromName: from?.name ?? null,
+        toName: mega.entry?.name ?? null,
+        form: e.form,
         heal: e.heal,
         x: e.x,
         y: e.y,
@@ -270,6 +304,8 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         loot.handle(events, world.openness);
         for (const e of events) {
           if (e.type === 'evolve') evolve(e);
+          else if (e.type === 'mega') megaEvolve(e);
+          else if (e.type === 'megaReady') fetchSpecies([megaOf(e.dex, e.form).id].filter(Boolean));
           notice(e);
         }
       }

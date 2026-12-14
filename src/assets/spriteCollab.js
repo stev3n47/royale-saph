@@ -3,7 +3,7 @@
 // from GitHub and are never stored in this repository. Sprites credited to CHUNSOFT are the games' own; the rest
 // are CC BY-NC 4.0, credited to their artists (assets/spriteCollabIndex.js, docs/SPRITE_CREDITS.md). THREE-free.
 import { REQUEST_MS, limitConcurrency, withTimeout } from './remote.js';
-import { SPRITE_COLLAB_COMMIT, SPRITE_COLLAB_SPECIES } from './spriteCollabIndex.js';
+import { SPRITE_COLLAB_COMMIT, SPRITE_COLLAB_MEGAS, SPRITE_COLLAB_SPECIES } from './spriteCollabIndex.js';
 import { createSheetLoader } from './spriteSheets.js';
 
 export const SPRITE_COLLAB = {
@@ -42,43 +42,66 @@ export function spriteCollabUrl(path) {
   return `https://raw.githubusercontent.com/PMDCollab/SpriteCollab/${SPRITE_COLLAB_COMMIT}/${path}`;
 }
 
-/** A species' sprite folder, ending in '/'. */
-export const spriteDir = (dex) => spriteCollabUrl(`sprite/${pad4(dex)}/`);
+/** A species' sprite folder, or that of its form in sub-folder `folder`, ending in '/'. */
+export const spriteDir = (dex, folder = '') => spriteCollabUrl(`sprite/${pad4(dex)}/${folder ? `${folder}/` : ''}`);
 
-/** A species' portrait: 40 x 40 pixels, facing right, its normal expression. */
-export const portraitUrl = (dex) => spriteCollabUrl(`portrait/${pad4(dex)}/Normal.png`);
+/** A species' portrait, or its form's: 40 x 40 pixels, facing right, its normal expression. */
+export const portraitUrl = (dex, folder = '') => spriteCollabUrl(`portrait/${pad4(dex)}/${folder ? `${folder}/` : ''}Normal.png`);
+
+/** Who drew a Mega form ({ name, spriteBy, portraitBy } of it, and its species'), in a line. */
+function megaCreditLine(mega, base) {
+  if (mega.spriteBy) return creditLine(mega);
+  return `Portrait by ${artist(mega.portraitBy)}; drawn with ${base.name}'s sprite by ${artist(base.spriteBy)}, via PMDCollab's SpriteCollab`;
+}
 
 /**
- * The SpriteCollab Pokémon, as a source: { ready, info, roster(), species(id) }. A species
+ * The SpriteCollab Pokémon, as a source: { ready, info, roster(), species(id), megasOf(dex), ... }. A species
  * loads as { id, dex, name, credit: { sprite, portrait }, sheets: { idle, walk, melee, ranged, hurt, faint }, body,
- * rest, skipped }: standing and walking sheets first, the rest into `sheets` once `rest` resolves. `load` replaces
- * the sheet loader's { text, image, measure }, for tests.
+ * rest, skipped, mega, standIn }: standing and walking sheets first, the rest into `sheets` once `rest` resolves.
+ * Mega and Primal forms load by their own ids ('charizard-mega-x'), with `mega` their form; one SpriteCollab draws
+ * only a portrait of comes with its species' sprites and `standIn` true. `load` replaces the sheet loader's
+ * { text, image, measure }, for tests.
  */
-export function openSpriteCollab({ load, budgetMs = REQUEST_MS, roster = SPRITE_COLLAB_SPECIES } = {}) {
+export function openSpriteCollab({ load, budgetMs = REQUEST_MS, roster = SPRITE_COLLAB_SPECIES, megas = SPRITE_COLLAB_MEGAS } = {}) {
   const gate = limitConcurrency((fn, url) => withTimeout(fn(url), budgetMs), MAX_REQUESTS);
   const loader = createSheetLoader({ load, gate });
   const byId = new Map(roster.map((entry) => [entry.id, entry]));
+  const megaById = new Map(megas.filter((m) => byId.has(m.base)).map((m) => [m.id, m]));
+  const megasByDex = new Map();
+  for (const mega of megaById.values()) {
+    if (!megasByDex.has(mega.dex)) megasByDex.set(mega.dex, []);
+    megasByDex.get(mega.dex).push(mega);
+  }
   const cache = new Map();
 
   async function loadSpecies(id) {
-    const entry = byId.get(id);
+    const mega = megaById.get(id);
+    const entry = mega ? byId.get(mega.base) : byId.get(id);
     if (!entry) throw new Error(`no SpriteCollab sprite for ${id}`);
-    const { sheets, body, rest } = await loader.open(spriteDir(entry.dex), POKEMON_ROLES, { first: FIRST });
+    const standIn = Boolean(mega && !mega.spriteBy);
+    const dir = mega && !standIn ? spriteDir(mega.dex, mega.folder) : spriteDir(entry.dex);
+    const { sheets, body, rest } = await loader.open(dir, POKEMON_ROLES, { first: FIRST });
+    const drawn = mega ?? entry;
     return {
       id,
       dex: entry.dex,
-      name: entry.name,
-      credit: { sprite: entry.spriteBy, portrait: entry.portraitBy },
+      name: drawn.name,
+      credit: { sprite: standIn ? entry.spriteBy : drawn.spriteBy, portrait: drawn.portraitBy },
       sheets,
       body,
       rest,
       skipped: [],
+      mega: mega?.form ?? null,
+      standIn,
     };
   }
 
+  /** The entry for `id`, a species or a Mega form. */
+  const anyEntry = (id) => byId.get(id) ?? megaById.get(id) ?? null;
+
   return {
     ready: Promise.resolve(),
-    info: { source: 'spritecollab', pokemon: byId.size },
+    info: { source: 'spritecollab', pokemon: byId.size, megas: megaById.size },
     roster: () => roster,
     species(id) {
       if (!cache.has(id)) {
@@ -88,10 +111,25 @@ export function openSpriteCollab({ load, budgetMs = REQUEST_MS, roster = SPRITE_
       }
       return cache.get(id);
     },
-    /** The species' entry: { dex, id, name, spriteBy, portraitBy }, or null. */
-    entry: (id) => byId.get(id) ?? null,
-    portraitUrl: (id) => (byId.has(id) ? portraitUrl(byId.get(id).dex) : null),
-    /** Who drew the species, in a line for the screen, or null. */
-    credit: (id) => (byId.has(id) ? creditLine(byId.get(id)) : null),
+    /**
+     * The entry of a species ({ dex, id, name, spriteBy, portraitBy }) or of a Mega form (the same, with form,
+     * folder and base, and spriteBy null when it borrows its species' sprites), or null.
+     */
+    entry: anyEntry,
+    /** The Mega and Primal forms SpriteCollab draws of species `dex`, as entries; empty for none. */
+    megasOf: (dex) => megasByDex.get(dex) ?? [],
+    /** The id of species `dex`'s form `form` ('charizard-mega-x'), or null if SpriteCollab draws none. */
+    megaId: (dex, form) => megasByDex.get(dex)?.find((m) => m.form === form)?.id ?? null,
+    portraitUrl(id) {
+      const mega = megaById.get(id);
+      if (mega) return portraitUrl(mega.dex, mega.folder);
+      return byId.has(id) ? portraitUrl(byId.get(id).dex) : null;
+    },
+    /** Who drew the species or form, in a line for the screen, or null. */
+    credit(id) {
+      const mega = megaById.get(id);
+      if (mega) return megaCreditLine(mega, byId.get(mega.base));
+      return byId.has(id) ? creditLine(byId.get(id)) : null;
+    },
   };
 }
