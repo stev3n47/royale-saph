@@ -11,7 +11,7 @@ import { parseSeed } from './core/rng.js';
 import { createQualityController, createRenderer, initialTier, isCoarsePointer, pixelRatioFor } from './engine/renderer.js';
 import { openSpritePokemon } from './engine/spritePokemon.js';
 import { loadSpriteTrainers } from './engine/spriteTrainers.js';
-import { createInput } from './input/input.js';
+import { createInput, preventZoom } from './input/input.js';
 import { createMatch } from './match.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
@@ -55,6 +55,8 @@ window.__GAME__ = game;
 
 const renderer = createRenderer(canvas);
 const input = createInput({ mobile });
+// A quick pair of taps on a button must not zoom the page.
+preventZoom();
 // Music, effects and cries: silent until the first tap or key, as browsers require.
 const audio = createAudio();
 game.audio = audio.report;

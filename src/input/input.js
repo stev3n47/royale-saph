@@ -15,6 +15,27 @@ const SPECIAL_KEYS = new Set(['KeyK']);
 const MEGA_KEYS = new Set(['KeyR', 'KeyM']);
 const BALL_KEYS = new Set(['KeyE']);
 
+/** Taps closer together than this are a double tap, which iOS Safari would zoom on. */
+const DOUBLE_TAP_MS = 350;
+
+/**
+ * Keeps the page from zooming: iOS Safari zooms on a double tap and a pinch whatever the viewport says, so the
+ * second tap of a quick pair is kept from it (sliders and text fields aside), and so is Safari's pinch gesture.
+ */
+export function preventZoom(target = document) {
+  let lastTap = -Infinity;
+  target.addEventListener(
+    'touchend',
+    (event) => {
+      const quick = event.timeStamp - lastTap < DOUBLE_TAP_MS;
+      lastTap = event.timeStamp;
+      if (quick && !event.target?.closest?.('input, textarea, select')) event.preventDefault();
+    },
+    { passive: false },
+  );
+  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) target.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+}
+
 export function createInput({ mobile = false, root = document.body } = {}) {
   const held = new Set();
   const handlers = { pause: [] };
@@ -118,6 +139,8 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       <button class="mega-button" type="button" aria-label="Mega Evolve" hidden>MEGA</button>
       <button class="ball-button" type="button" aria-label="Throw a Poké Ball" hidden><i class="ball-icon" aria-hidden="true"></i>BALL</button>`;
     root.append(touchRoot);
+    // The touch controls work on pointer events alone: no tap on them may zoom the page or turn into a click.
+    touchRoot.addEventListener('touchend', (event) => event.cancelable && event.preventDefault(), { passive: false });
     const base = touchRoot.querySelector('.joystick');
     const knob = touchRoot.querySelector('.joystick-knob');
     const release = () => {

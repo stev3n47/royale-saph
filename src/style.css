@@ -26,6 +26,12 @@ body {
   -webkit-user-select: none;
 }
 
+/* No double-tap zoom on buttons and sliders, even inside the menus, which scroll. */
+button,
+input[type='range'] {
+  touch-action: manipulation;
+}
+
 body {
   background:
     radial-gradient(circle at 50% 30%, rgba(255, 210, 31, 0.12), transparent 60%),

@@ -31,6 +31,7 @@ If Playwright's own Chromium is not installed, point it at another one with `PW_
 - Drink a potion: Q or H, or the HEAL button on touch screens.
 - Pick up loot: walk over it.
 - Sound: the volume, music and effects sliders are in the pause menu; the menus have a Sound on/off button.
+- On phones and tablets, quick repeated taps and pinches don't zoom the page.
 
 ### Houses and loot
 
