@@ -197,6 +197,10 @@ describe('battle HUD text', () => {
     expect(catchText({ fromName: 'Bulbasaur', toName: 'Pidgey' })).toEqual({ during: 'Gotcha! Pidgey was caught!', after: 'Go, Pidgey! Bulbasaur is free.' });
     expect(catchText({ fromName: null, toName: null })).toEqual({ during: 'Gotcha! The Pokémon was caught!', after: 'Your new partner is out!' });
     expect(noticeText({ kind: 'breakOut', name: 'Pidgey', wobbles: 2 })).toBe('Oh no! Pidgey broke free!');
+    expect(noticeText({ kind: 'wildFaint', name: 'Pidgey' })).toBe('The wild Pidgey fainted!');
+    expect(noticeText({ kind: 'noCatch', reason: 'noWild' })).toBe('No wild Pokémon in reach. Get closer!');
+    expect(noticeText({ kind: 'noCatch', reason: 'noBall' })).toBe('No Poké Balls! Look for them in houses');
+    expect(noticeText({ kind: 'ballMiss', name: 'Pidgey' })).toBe('Your Poké Ball missed!');
     expect(noticeText({ kind: 'caught', you: true, toName: 'Pidgey' })).toBe('');
   });
 });

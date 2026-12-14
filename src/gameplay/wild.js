@@ -4,16 +4,21 @@
 //
 // A trainer holding a ball throws their best one at the nearest wild Pokémon in reach with nothing in the way. The
 // ball flies to it and the Pokémon goes inside; the ball wobbles up to three times, then clicks shut or the Pokémon
-// breaks out and runs. A better ball catches more often, an evolved species less often. A catch swaps partners: the
-// trainer's partner becomes the caught Pokémon, at its stage of its line, with its types, move and special and no
-// EXP or Mega; the old partner is let go next to its trainer, as a wild Pokémon, and runs off. A ball whose thrower
-// is knocked out opens. THREE-free and deterministic for a given seed.
+// breaks out and runs. A better ball catches more often, an evolved species less often, and a weakened one more
+// often. A catch swaps partners: the trainer's partner becomes the caught Pokémon, at its stage of its line, with its
+// types, move and special and no EXP or Mega; the old partner is let go next to its trainer, as a wild Pokémon, and
+// runs off. A ball whose thrower is knocked out opens.
+//
+// Moves hit wild Pokémon too (battle.js), by the type chart: each has health by its stage, flinches and runs from
+// whoever hit it, and at none it faints. A fainted one comes back a while later somewhere away from the trainers,
+// as good as new. THREE-free and deterministic for a given seed.
 import { createRng } from '../core/rng.js';
 import { tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { clearShot } from './battle.js';
 import { megaOptions, powerOf, stageOf } from './evolution.js';
 import { partnerFor } from './moves.js';
+import { typesOf } from './speciesTypes.js';
 
 const WANDER_RADIUS = 4;
 /** Units a second a wild Pokémon strolls, and runs from a trainer. */
@@ -42,6 +47,17 @@ export const BALLS = Object.freeze(['ultraBall', 'greatBall', 'pokeBall']);
 export const BALL_CATCH = Object.freeze({ pokeBall: 0.5, greatBall: 0.7, ultraBall: 0.9 });
 /** The share of a ball's chance left for a species one or two stages along its line. */
 export const STAGE_CATCH = Object.freeze([1, 0.75, 0.55]);
+/** How much of the rest of the chance weakening a wild Pokémon wins: all its health gone would add this share. */
+export const WEAKEN_CATCH = 0.75;
+
+/** A wild Pokémon's health, by its stage. */
+export const WILD_HP = Object.freeze([40, 60, 80]);
+/** How far a hit pushes a wild Pokémon, and how long it flinches. */
+const WILD_KNOCKBACK = 0.35;
+export const WILD_HURT_SECONDS = 0.25;
+/** Seconds before a fainted wild Pokémon comes back, and how far from every trainer it does. */
+export const WILD_RETURN_SECONDS = 30;
+const RETURN_AWAY = 12;
 
 const openAt = (map, x, y) => isOutdoorTile(tileAt(map, Math.floor(x), Math.floor(y)));
 
@@ -74,10 +90,17 @@ export function wildSpots(map, count, rng) {
   return spots;
 }
 
+/** Species `dex`'s types and full health, for a wild Pokémon: { types, hp, maxHp }. */
+export function wildStats(dex) {
+  const maxHp = WILD_HP[Math.min(stageOf(dex), WILD_HP.length - 1)];
+  return { types: typesOf(dex), hp: maxHp, maxHp };
+}
+
 /**
  * The wild Pokémon of a match, one per species in `dexes` (National Dex numbers) that finds a spot, and the stream
- * their strolls draw from. Each is { id, dex, x, y, px, py, home, wait, target, fleeing, state, ball }: `state` is
- * 'free', or 'held' while inside a ball (`ball` is that ball's id).
+ * their strolls draw from. Each is { id, dex, types, hp, maxHp, x, y, px, py, home, wait, target, fleeing, state,
+ * ball, hurtTime, returnTime }: `state` is 'free', 'held' while inside a ball (`ball` is that ball's id), or
+ * 'fainted' until it comes back (`returnTime` seconds on).
  */
 export function createWild(map, dexes, seed) {
   const rng = createRng(seed).fork('wild');
@@ -85,6 +108,7 @@ export function createWild(map, dexes, seed) {
   const wild = spots.map((spot, i) => ({
     id: i,
     dex: dexes[i],
+    ...wildStats(dexes[i]),
     x: spot.x,
     y: spot.y,
     px: spot.x,
@@ -95,6 +119,8 @@ export function createWild(map, dexes, seed) {
     fleeing: false,
     state: 'free',
     ball: -1,
+    hurtTime: 0,
+    returnTime: 0,
   }));
   return { wild, rng };
 }
@@ -138,12 +164,58 @@ function runFrom(map, w, fromX, fromY) {
   }
 }
 
-/** One step of every free wild Pokémon: running from trainers close by, else strolling near home. */
-export function stepWild(sim, dt) {
+/**
+ * Wild Pokémon `w` takes `damage` from trainer `by`'s move, pushed along (dirX, dirY): it flinches and runs from
+ * them, or faints at no health left. Returns the health it lost.
+ */
+export function hurtWild(sim, w, by, damage, dirX, dirY) {
+  const lost = Math.min(w.hp, damage);
+  w.hp -= lost;
+  w.hurtTime = WILD_HURT_SECONDS;
+  const x = w.x + dirX * WILD_KNOCKBACK;
+  const y = w.y + dirY * WILD_KNOCKBACK;
+  if (clearPath(sim.map, w.x, w.y, x, y)) {
+    w.x = x;
+    w.y = y;
+  }
+  if (w.hp <= 0) {
+    w.hp = 0;
+    w.state = 'fainted';
+    w.returnTime = WILD_RETURN_SECONDS;
+    w.target = null;
+    w.fleeing = false;
+  } else if (by) runFrom(sim.map, w, by.x, by.y);
+  return lost;
+}
+
+/** A spot for a fainted wild Pokémon to come back at: open ground away from every trainer, else where it lived. */
+function returnSpot(sim, w, rng) {
+  for (let tries = 0; tries < 60; tries++) {
+    const [spot] = wildSpots(sim.map, 1, rng);
+    if (!spot) break;
+    if (sim.actors.every((a) => !a.alive || Math.hypot(a.x - spot.x, a.y - spot.y) >= RETURN_AWAY)) return spot;
+  }
+  return { ...w.home };
+}
+
+/**
+ * One step of every wild Pokémon: a free one runs from trainers close by, else strolls near home; a fainted one
+ * counts down to coming back. Pushes { type: 'wildReturn', wild, dex, x, y } to `out` for each that comes back.
+ */
+export function stepWild(sim, dt, out = []) {
   const { map, wild, wildRng: rng } = sim;
   for (const w of wild) {
     w.px = w.x;
     w.py = w.y;
+    w.hurtTime = Math.max(0, w.hurtTime - dt);
+    if (w.state === 'fainted') {
+      w.returnTime -= dt;
+      if (w.returnTime > 0) continue;
+      const spot = returnSpot(sim, w, rng);
+      Object.assign(w, { ...wildStats(w.dex), x: spot.x, y: spot.y, px: spot.x, py: spot.y, home: { ...spot }, state: 'free', target: null, fleeing: false, wait: rng.range(...PAUSE), returnTime: 0 });
+      out.push({ type: 'wildReturn', wild: w.id, dex: w.dex, x: w.x, y: w.y });
+      continue;
+    }
     if (w.state !== 'free') continue;
     const threat = nearestTrainer(sim.actors, w);
     if (threat && !w.fleeing) runFrom(map, w, threat.x, threat.y);
@@ -176,10 +248,15 @@ export function bestBall(bag) {
   return BALLS.find((id) => bag[id] > 0) ?? null;
 }
 
-/** How likely `ball` catches species `dex`. */
-export function catchChance(ball, dex) {
-  return (BALL_CATCH[ball] ?? 0) * STAGE_CATCH[Math.min(stageOf(dex), STAGE_CATCH.length - 1)];
+/** How likely `ball` catches species `dex` with `health` (0 to 1) of its health left. */
+export function catchChance(ball, dex, health = 1) {
+  const base = (BALL_CATCH[ball] ?? 0) * STAGE_CATCH[Math.min(stageOf(dex), STAGE_CATCH.length - 1)];
+  const weakened = 1 - Math.max(0, Math.min(1, health));
+  return base + (1 - base) * WEAKEN_CATCH * weakened;
 }
+
+/** How much of its health wild Pokémon `w` has left, 0 to 1. */
+export const healthOf = (w) => (w.maxHp > 0 ? w.hp / w.maxHp : 1);
 
 /**
  * What trainer `a` would throw at, if they threw now: { wild, ball, chance } for the nearest free wild Pokémon in
@@ -198,7 +275,7 @@ export function catchTarget(sim, a) {
     best = w;
     bestDist = d;
   }
-  return best ? { wild: best, ball, chance: catchChance(ball, best.dex) } : null;
+  return best ? { wild: best, ball, chance: catchChance(ball, best.dex, healthOf(best)) } : null;
 }
 
 /**
@@ -243,14 +320,15 @@ function swapPartner(sim, a, w, ball) {
   a.megaForm = '';
   a.canMega = megaOptions(a.dex, sim.canMegaTo).length > 0;
   const spot = releaseSpot(sim.map, a, ball);
-  Object.assign(w, { dex: old, x: spot.x, y: spot.y, px: spot.x, py: spot.y, home: { ...spot }, target: null, fleeing: false, state: 'free', ball: -1, wait: 0 });
+  Object.assign(w, { dex: old, ...wildStats(old), x: spot.x, y: spot.y, px: spot.x, py: spot.y, home: { ...spot }, target: null, fleeing: false, state: 'free', ball: -1, wait: 0, hurtTime: 0 });
   runFrom(sim.map, w, a.x, a.y);
   return old;
 }
 
 /**
  * One step of every ball on its way or wobbling, pushing what happened to `out` as events: 'ballLand' when it
- * reaches its Pokémon, 'ballWobble' for each wobble, then 'caught' or 'breakOut'.
+ * reaches its Pokémon, 'ballWobble' for each wobble, then 'caught' or 'breakOut'; or 'ballMiss' when its Pokémon is
+ * gone by the time it gets there.
  */
 export function stepBalls(sim, dt, out) {
   const { balls } = sim;
@@ -265,7 +343,11 @@ export function stepBalls(sim, dt, out) {
       const f = Math.min(1, ball.t / ball.flight);
       ball.x = ball.fromX + (w.x - ball.fromX) * f;
       ball.y = ball.fromY + (w.y - ball.fromY) * f;
-      if (f >= 1) {
+      if (f >= 1 && w.state !== 'free') {
+        // Its Pokémon fainted, or another ball got it first: this one falls empty, and is lost.
+        out.push({ type: 'ballMiss', id: ball.owner, ball: ball.id, item: ball.item, wild: w.id, x: ball.x, y: ball.y });
+        done = true;
+      } else if (f >= 1) {
         ball.landed = true;
         ball.t = 0;
         w.state = 'held';
@@ -273,7 +355,7 @@ export function stepBalls(sim, dt, out) {
         w.target = null;
         w.fleeing = false;
         // Decided as it lands: a catch takes every wobble, a break-out comes after none to all of them.
-        ball.caught = sim.catchRng.next() < catchChance(ball.item, w.dex);
+        ball.caught = sim.catchRng.next() < catchChance(ball.item, w.dex, healthOf(w));
         ball.breakAfter = ball.caught ? WOBBLES : sim.catchRng.int(0, WOBBLES);
         out.push({ type: 'ballLand', id: ball.owner, ball: ball.id, item: ball.item, wild: w.id, dex: w.dex, x: ball.x, y: ball.y });
       }

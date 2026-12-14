@@ -67,7 +67,7 @@ export function createBallViews(scene, sim) {
         if (e.type === 'caught') {
           const view = views.get(e.ball);
           if (view) view.linger = CAUGHT_LINGER;
-        } else if (e.type === 'breakOut') drop(e.ball);
+        } else if (e.type === 'breakOut' || e.type === 'ballMiss') drop(e.ball);
       }
     },
     /** @param {number} dt - frame time; @param {number} yaw - camera yaw, which the cards face */

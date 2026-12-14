@@ -1485,6 +1485,12 @@
   display: none;
 }
 
+/* No ball in the bag: greyed out, but still there to tap, and to say so. */
+.ball-button.empty {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
 .ball-icon {
   display: none;
 }
@@ -1534,6 +1540,49 @@
 
 .hud-number.escape {
   font-size: 1rem;
+  color: #ffd0c8;
+}
+
+/* Health bars over hurt wild Pokémon near you; match.js projects them onto the screen. */
+.hud-wild-bars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hud-wild-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 7px;
+  padding: 1px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: rgba(20, 16, 30, 0.75);
+  will-change: transform;
+}
+
+.hud-wild-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: #5ee06a;
+  transition: width 0.2s ease-out;
+}
+
+.hud-wild-bar[data-level='mid'] i {
+  background: #ffd23f;
+}
+
+.hud-wild-bar[data-level='low'] i {
+  background: #ff5a4f;
+}
+
+.hud-number.wildFaint,
+.hud-number.ballMiss {
+  font-size: 1.05rem;
   color: #ffd0c8;
 }
 

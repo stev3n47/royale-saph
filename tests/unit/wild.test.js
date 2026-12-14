@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../src/core/rng.js';
-import { stageOf } from '../../src/gameplay/evolution.js';
-import { partnerFor } from '../../src/gameplay/moves.js';
+import { autoAim, damageOf } from '../../src/gameplay/battle.js';
+import { EXP_WILD, EXP_WILD_FAINT, stageOf } from '../../src/gameplay/evolution.js';
+import { MOVE_INFO, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents } from '../../src/gameplay/sim.js';
 import {
   BALL_CATCH,
   FLEE_RADIUS,
   STAGE_CATCH,
   THROW_RANGE,
+  WEAKEN_CATCH,
+  WILD_HP,
+  WILD_RETURN_SECONDS,
   WOBBLES,
   WOBBLE_SECONDS,
   bestBall,
@@ -15,6 +19,7 @@ import {
   catchTarget,
   clearPath,
   createWild,
+  healthOf,
   stepWild,
   wildSpots,
 } from '../../src/gameplay/wild.js';
@@ -187,5 +192,121 @@ describe('wild Pokémon', () => {
       return { out, wild: sim.wild.map((w) => [w.dex, w.x.toFixed(4), w.y.toFixed(4)]) };
     };
     expect(play()).toEqual(play());
+  });
+});
+
+describe('battling wild Pokémon', () => {
+  /** The player uses their move with no aim of their own, as a tap of MOVE does. */
+  const attack = (sim, seconds = 0.8) => {
+    Object.assign(sim.player, { attackCooldown: 0 });
+    Object.assign(sim.player.intent, { attack: true, aimX: 0, aimY: 0 });
+    return run(sim, seconds);
+  };
+
+  it('have health by their stage, and are easier to catch the weaker they are', () => {
+    const { wild } = createWild(meadow(), [16, 17, 18], 4);
+    expect(wild.map((w) => [w.hp, w.maxHp, w.state])).toEqual(WILD_HP.map((hp) => [hp, hp, 'free']));
+    expect(wild[0].types).toEqual(['normal', 'flying']);
+    expect(catchChance('pokeBall', 16, 1)).toBe(BALL_CATCH.pokeBall);
+    expect(catchChance('pokeBall', 16, 0)).toBeCloseTo(BALL_CATCH.pokeBall + (1 - BALL_CATCH.pokeBall) * WEAKEN_CATCH);
+    expect(catchChance('pokeBall', 16, 0.5)).toBeGreaterThan(catchChance('pokeBall', 16, 1));
+    expect(catchChance('pokeBall', 16, 0.5)).toBeLessThan(catchChance('pokeBall', 16, 0));
+    expect(catchChance('ultraBall', 18, 0)).toBeLessThan(1);
+    expect(healthOf({ hp: 15, maxHp: 60 })).toBe(0.25);
+  });
+
+  it('are what a move aims at with no rival in reach, and take hits by the type chart', () => {
+    const sim = island();
+    const a = sim.player; // Bulbasaur, a grass move
+    const w = sim.wild[0]; // a Pidgey: flying, so grass does little
+    placeNear(sim, a, w, 3);
+    a.bag.pokeBall = 1;
+    const chanceBefore = catchTarget(sim, a).chance;
+    const startX = w.x;
+    const expBefore = a.exp;
+    const events = attack(sim);
+    expect(events.find((e) => e.type === 'attack')).toMatchObject({ id: a.id, target: -1, wildTarget: w.id });
+    // Razor Leaf: two leaves, each a hit.
+    const hits = events.filter((e) => e.type === 'wildHit');
+    const expected = damageOf(MOVE_INFO[a.move], a, w);
+    expect(hits).toHaveLength(MOVE_INFO[a.move].shots);
+    for (const hit of hits) expect(hit).toMatchObject({ wild: w.id, dex: 16, by: a.id, damage: expected.damage, effect: 'weak', maxHp: w.maxHp });
+    const dealt = expected.damage * hits.length;
+    expect(w.hp).toBe(w.maxHp - dealt);
+    expect(hits.at(-1).hp).toBe(w.hp);
+    expect(w.state).toBe('free');
+    expect(w.x).toBeGreaterThan(startX); // knocked back and running, away from the player
+    expect(a.exp).toBeCloseTo(expBefore + dealt * EXP_WILD);
+    expect(catchTarget(sim, a)?.chance ?? chanceBefore).toBeGreaterThanOrEqual(chanceBefore);
+    expect(catchChance('pokeBall', 16, healthOf(w))).toBeGreaterThan(chanceBefore);
+  });
+
+  it('aim at a rival in reach before a wild Pokémon', () => {
+    const sim = island();
+    const a = sim.player;
+    const w = sim.wild[0];
+    placeNear(sim, a, w, 2);
+    const rival = sim.actors[1];
+    Object.assign(rival, { x: a.x - 3, y: a.y, px: a.x - 3, py: a.y });
+    expect(autoAim(sim, a, 6)).toMatchObject({ target: rival.id, wild: -1 });
+    rival.alive = false;
+    expect(autoAim(sim, a, 6)).toMatchObject({ target: -1, wild: w.id });
+    w.state = 'held';
+    expect(autoAim(sim, a, 6)?.wild ?? -1).not.toBe(w.id);
+  });
+
+  it('faint at no health, and come back later, away from the trainers and as good as new', () => {
+    const sim = island();
+    const a = sim.player;
+    const w = sim.wild[0];
+    placeNear(sim, a, w, 3);
+    w.hp = 1;
+    const expBefore = a.exp;
+    const events = attack(sim);
+    expect(events.find((e) => e.type === 'wildFaint')).toMatchObject({ wild: w.id, dex: 16, by: a.id });
+    expect(w).toMatchObject({ state: 'fainted', hp: 0 });
+    expect(a.exp).toBeCloseTo(expBefore + EXP_WILD + EXP_WILD_FAINT);
+    // Fainted: no ball, and no move, goes at it.
+    a.bag.pokeBall = 1;
+    expect(catchTarget(sim, a)?.wild).not.toBe(w);
+    expect(autoAim(sim, a, 6)?.wild ?? -1).not.toBe(w.id);
+
+    const later = run(sim, WILD_RETURN_SECONDS + 0.1);
+    const back = later.find((e) => e.type === 'wildReturn');
+    expect(back).toMatchObject({ wild: w.id, dex: 16 });
+    expect(w).toMatchObject({ state: 'free', hp: w.maxHp });
+    expect([w.x, w.y]).toEqual([back.x, back.y]);
+    for (const t of sim.actors.filter((t) => t.alive)) expect(Math.hypot(t.x - w.x, t.y - w.y)).toBeGreaterThanOrEqual(12);
+  });
+
+  it('leave a ball to fall empty when they faint before it lands', () => {
+    const sim = island();
+    const a = sim.player;
+    const w = sim.wild[0];
+    placeNear(sim, a, w, 5);
+    a.bag = { pokeBall: 1 };
+    a.intent.ball = true;
+    run(sim, DT * 2);
+    expect(sim.balls).toHaveLength(1);
+    Object.assign(w, { state: 'fainted', hp: 0, returnTime: WILD_RETURN_SECONDS });
+    const events = run(sim, 0.6);
+    expect(events.find((e) => e.type === 'ballMiss')).toMatchObject({ id: a.id, wild: w.id, item: 'pokeBall' });
+    expect(events.some((e) => e.type === 'ballLand')).toBe(false);
+    expect(sim.balls).toEqual([]);
+    expect(a.bag.pokeBall).toBe(0);
+  });
+
+  it('are deterministic for a seed', () => {
+    const play = () => {
+      const sim = island();
+      placeNear(sim, sim.player, sim.wild[2], 3);
+      const out = [];
+      for (let i = 0; i < 8; i++) out.push(...attack(sim, 0.9).filter((e) => e.type.startsWith('wild')).map((e) => `${e.type}:${e.tick}:${e.damage ?? ''}`));
+      out.push(...run(sim, WILD_RETURN_SECONDS + 1).filter((e) => e.type === 'wildReturn').map((e) => `${e.x.toFixed(4)},${e.y.toFixed(4)}`));
+      return { out, wild: sim.wild.map((w) => [w.hp, w.state, w.x.toFixed(4), w.y.toFixed(4)]) };
+    };
+    const first = play();
+    expect(first.out.some((e) => e.startsWith('wildHit'))).toBe(true);
+    expect(play()).toEqual(first);
   });
 });

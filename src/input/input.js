@@ -203,7 +203,7 @@ export function createInput({ mobile = false, root = document.body } = {}) {
     attackButton: touchRoot?.querySelector('.attack-button') ?? null,
     /** The touch Mega button, which the HUD shows while your partner's Mega Evolution is ready; null without touch. */
     megaButton: touchRoot?.querySelector('.mega-button') ?? null,
-    /** The touch ball button, which the HUD shows while you hold a Poké Ball and lights with a wild Pokémon in reach. */
+    /** The touch ball button, which the HUD greys out while you hold no Poké Ball and lights with a wild Pokémon in reach. */
     ballButton: touchRoot?.querySelector('.ball-button') ?? null,
     /** The touch special button, for the HUD to label with your partner's special and fill as it charges. */
     specialButton: touchRoot?.querySelector('.special-button') ?? null,

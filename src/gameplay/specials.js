@@ -3,7 +3,7 @@
 // a nova or a dash goes out as shots (battle.js); a rain marks the spot it aims at and brings its strikes down
 // there one after another, each hitting everyone near where it lands unless they roll out of the way. THREE-free
 // and deterministic.
-import { ACTOR_REACH, AIM_SLACK, MUZZLE, damageOf, facingDir, findTarget } from './battle.js';
+import { ACTOR_REACH, AIM_SLACK, MUZZLE, WILD_REACH, autoAim, damageOf, facingDir } from './battle.js';
 import { MOVE_INFO } from './moves.js';
 
 /** Seconds the special meter takes to fill on its own. */
@@ -40,11 +40,11 @@ export function trySpecial(sim, actor) {
   let target = -1;
   let aimed = Math.hypot(dx, dy) >= 1e-3;
   if (!aimed) {
-    const other = findTarget(sim, actor, move.range * AIM_SLACK);
-    if (other) {
-      dx = other.x - actor.x;
-      dy = other.y - actor.y;
-      target = other.id;
+    const aim = autoAim(sim, actor, move.range * AIM_SLACK);
+    if (aim) {
+      dx = aim.x - actor.x;
+      dy = aim.y - actor.y;
+      target = aim.target;
       aimed = true;
     } else [dx, dy] = facingDir(actor);
   }
@@ -97,8 +97,8 @@ export function trySpecial(sim, actor) {
 /**
  * Counts down every rain strike by `dt` and brings down those whose time has come. Returns what happened, in order:
  * { type: 'strike', shot: strike } as each lands, then { type: 'hit', shot: strike, target, damage, effect, multiplier,
- * dirX, dirY } for each trainer within its reach, or { type: 'dodge', shot: strike, target } for one rolling. Those
- * evolving are passed over.
+ * dirX, dirY } for each trainer within its reach, or { type: 'dodge', shot: strike, target } for one rolling, and
+ * { type: 'wildHit', shot: strike, wild, ... } for each wild Pokémon within it. Those evolving are passed over.
  */
 export function stepStrikes(sim, dt, out = []) {
   const { actors, strikes } = sim;
@@ -122,6 +122,14 @@ export function stepStrikes(sim, dt, out = []) {
       const dirX = d > 1e-6 ? rx / d : 0;
       const dirY = d > 1e-6 ? ry / d : 0;
       out.push({ type: 'hit', shot: strike, target: a, ...damageOf(move, actors[strike.owner], a), dirX, dirY });
+    }
+    for (const w of sim.wild ?? []) {
+      if (w.state !== 'free') continue;
+      const rx = w.x - strike.x;
+      const ry = w.y - strike.y;
+      const d = Math.hypot(rx, ry);
+      if (d > move.radius + WILD_REACH) continue;
+      out.push({ type: 'wildHit', shot: strike, wild: w, ...damageOf(move, actors[strike.owner], w), dirX: d > 1e-6 ? rx / d : 0, dirY: d > 1e-6 ? ry / d : 0 });
     }
   }
   strikes.length = keep;

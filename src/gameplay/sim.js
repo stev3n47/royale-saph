@@ -12,6 +12,8 @@ import {
   EXP_DEALT,
   EXP_KO,
   EXP_TAKEN,
+  EXP_WILD,
+  EXP_WILD_FAINT,
   MEGA_EXP,
   MEGA_HEAL,
   MEGA_SECONDS,
@@ -29,7 +31,7 @@ import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './play
 import { CHARGE_DEALT, CHARGE_SECONDS, CHARGE_TAKEN, addCharge, stepStrikes, trySpecial } from './specials.js';
 import { megaTypes } from './speciesTypes.js';
 import { createStorm, inStorm, stepStorm } from './storm.js';
-import { createWild, stepBalls, stepWild, tryThrow } from './wild.js';
+import { createWild, hurtWild, stepBalls, stepWild, tryThrow } from './wild.js';
 
 export const ACTOR_RADIUS = 0.3;
 export const ACTOR_COUNT = 24;
@@ -307,7 +309,9 @@ export function stepSim(sim, dt) {
   }
 
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS);
-  stepWild(sim, dt);
+  wildEvents.length = 0;
+  stepWild(sim, dt, wildEvents);
+  for (const e of wildEvents) emit(sim, e);
   megaEvolve(sim);
   battle(sim, dt);
   catchWild(sim, dt);
@@ -321,6 +325,9 @@ export function stepSim(sim, dt) {
 }
 
 const outcomes = [];
+const wildEvents = [];
+/** A wild Pokémon's health fills a trainer's special meter at this share of a rival's. */
+const WILD_CHARGE = 0.5;
 
 /** Fills `a`'s special meter by `amount`, and tells when it is full. */
 function charge(sim, a, amount) {
@@ -374,6 +381,21 @@ function battle(sim, dt) {
     }
     if (o.type === 'dodge') {
       emit(sim, { type: 'dodge', shot: shot.id, id: o.target.id, by: shot.owner, move: shot.move, x: o.target.x, y: o.target.y });
+      continue;
+    }
+    if (o.type === 'wildHit') {
+      // A wild Pokémon: it flinches and runs, or faints, and the trainer who hit it earns a little.
+      const w = o.wild;
+      if (w.state !== 'free' || sim.winner >= 0) continue;
+      const owner = actors[shot.owner];
+      const lost = hurtWild(sim, w, owner?.alive ? owner : null, o.damage, o.dirX, o.dirY);
+      const fainted = w.state === 'fainted';
+      emit(sim, { type: 'wildHit', shot: shot.id, wild: w.id, dex: w.dex, by: shot.owner, move: shot.move, damage: o.damage, effect: o.effect, hp: w.hp, maxHp: w.maxHp, x: w.x, y: w.y, dirX: o.dirX, dirY: o.dirY });
+      if (owner?.alive) {
+        gainExp(owner, lost * EXP_WILD + (fainted ? EXP_WILD_FAINT : 0));
+        charge(sim, owner, lost * CHARGE_DEALT * WILD_CHARGE);
+      }
+      if (fainted) emit(sim, { type: 'wildFaint', wild: w.id, dex: w.dex, by: shot.owner, x: w.x, y: w.y });
       continue;
     }
     const target = o.target;

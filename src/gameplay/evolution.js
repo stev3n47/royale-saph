@@ -23,6 +23,9 @@ export const EXP_DEALT = 1;
 export const EXP_TAKEN = 0.5;
 /** EXP for knocking a rival out. */
 export const EXP_KO = 20;
+/** EXP for each point of health a trainer's move takes from a wild Pokémon, and for one that faints. */
+export const EXP_WILD = 0.5;
+export const EXP_WILD_FAINT = 8;
 /** The share of full health evolving restores. */
 export const EVOLVE_HEAL = 0.3;
 /** How much harder a partner's moves hit after each evolution: 15% the first, 30% the second. */

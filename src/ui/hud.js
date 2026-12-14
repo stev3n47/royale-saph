@@ -38,6 +38,8 @@ const NUMBER_SECONDS = 0.9;
 const MAX_NUMBERS = 24;
 /** How high over a trainer's feet a damage number starts, in world units. */
 const NUMBER_HEIGHT = 1.5;
+/** Units over the top of a wild Pokémon that its health bar sits. */
+const WILD_BAR_LIFT = 0.2;
 /**
  * Hits on the same trainer within NUMBER_MERGE seconds add up in one number (Razor Leaf's pair, a crowd's
  * volley); a new number near others younger than NUMBER_CROWD stacks NUMBER_STACK pixels above them.
@@ -108,6 +110,10 @@ export function noticeText(n) {
   if (n.kind === 'megaReady') return 'Mega Evolution is ready!';
   if (n.kind === 'specialReady') return `${n.moveName ?? 'Your special'} is ready!`;
   if (n.kind === 'breakOut') return `Oh no! ${n.name ?? 'The Pokémon'} broke free!`;
+  if (n.kind === 'wildFaint') return `The wild ${n.name ?? 'Pokémon'} fainted!`;
+  if (n.kind === 'ballMiss') return 'Your Poké Ball missed!';
+  if (n.kind === 'noCatch' && n.reason === 'noBall') return 'No Poké Balls! Look for them in houses';
+  if (n.kind === 'noCatch') return 'No wild Pokémon in reach. Get closer!';
   return '';
 }
 
@@ -125,7 +131,7 @@ export function feedLine(n) {
 }
 
 /** Words that rise over a strike that cuts down a shot, one cut down, or two strikes that meet. */
-const WORDS = { cut: 'Cut!', blocked: 'Blocked', clash: 'Clash!' };
+const WORDS = { cut: 'Cut!', blocked: 'Blocked', clash: 'Clash!', wildFaint: 'Fainted!', ballMiss: 'Missed!' };
 
 /**
  * The evolution banner's words ({ you, name, fromName, toName }), while it evolves and once it has: null for a
@@ -190,7 +196,7 @@ export function healthLevel(hp, max = 100) {
  * @param {HTMLElement | null} [options.attackButton] - the touch move button (input.js), labelled with your move
  * @param {HTMLElement | null} [options.megaButton] - the touch Mega button (input.js), shown while Mega is ready
  * @param {HTMLElement | null} [options.specialButton] - the touch special button (input.js), filled as it charges
- * @param {HTMLElement | null} [options.ballButton] - the touch ball button (input.js), shown while you hold a ball
+ * @param {HTMLElement | null} [options.ballButton] - the touch ball button (input.js), greyed out while you hold no ball
  * @param {HTMLElement | null} [options.soundPanel] - the volume sliders (soundPanel.js), shown in the pause menu
  */
 export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, specialButton = null, ballButton = null, soundPanel = null, onPause, onResume, onQuit, onPlayAgain }) {
@@ -200,6 +206,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   el.innerHTML = `
     <div class="hud-vignette" aria-hidden="true"></div>
     <div class="hud-flash" aria-hidden="true"></div>
+    <div class="hud-wild-bars" aria-hidden="true"></div>
     <div class="hud-numbers" aria-hidden="true"></div>
     <div class="hud-corner">
       <div class="hud-counts">
@@ -224,7 +231,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       <p class="hud-evolve-text"></p>
     </div>
     <div class="hud-dock">
-      <p class="hud-catch" data-testid="catch-prompt" hidden><kbd>E</kbd> Throw <b class="hud-catch-ball"></b> at <b class="hud-catch-name"></b><span class="hud-catch-chance"></span></p>
+      <p class="hud-catch" data-testid="catch-prompt" hidden><kbd>${mobile ? 'BALL' : 'E'}</kbd> Throw <b class="hud-catch-ball"></b> at <b class="hud-catch-name"></b><span class="hud-catch-chance"></span></p>
       <div class="hud-bag" data-testid="bag" aria-label="Bag" hidden></div>
       <div class="hud-dock-row">
         <div class="hud-health" data-testid="health" data-level="high">
@@ -297,6 +304,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   const vignette = $('.hud-vignette');
   const flash = $('.hud-flash');
   const numbersEl = $('.hud-numbers');
+  const wildBarsEl = $('.hud-wild-bars');
   const kosCount = $('.hud-kos-count');
   const kosEl = $('.hud-kos');
   const moveEl = $('.hud-move');
@@ -373,6 +381,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   /** What the HUD knows of a species by id: { name, portraitUrl, credit }, or null. */
   let about = () => null;
   const numbers = []; // { el, x, y, time, live }
+  const wildBars = []; // { el, fill, level }
 
   function drawStorm(storm, player) {
     if (!storm?.enabled) return;
@@ -614,16 +623,16 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
 
   /**
    * Which wild Pokémon a ball would be thrown at (`target` from match.js's catchable: { name, ball, ballName, chance }),
-   * by the dock or on the touch button, which shows while you hold a ball.
+   * by the dock, or on the touch button: always there while you are in, greyed out while you hold no ball.
    */
   function drawCatch(target, player) {
     const holding = player?.alive ? bestBall(player.bag) : null;
-    const key = target ? `${target.name}|${target.ball}|${Math.round(target.chance * 100)}` : `-|${holding}`;
+    const key = target ? `${target.name}|${target.ball}|${Math.round(target.chance * 100)}` : `-|${holding}|${Boolean(player?.alive)}`;
     if (key === lastCatch) return;
     lastCatch = key;
     const ball = target?.ball ?? holding;
     const colour = ball ? ITEMS[ball].colour : '';
-    catchPrompt.hidden = mobile || !target;
+    catchPrompt.hidden = !target;
     if (target) {
       catchBall.textContent = target.ballName;
       catchName.textContent = target.name ?? 'the Pokémon';
@@ -631,10 +640,11 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       catchPrompt.style.setProperty('--ball', colour);
     }
     if (ballButton) {
-      ballButton.hidden = !holding;
+      ballButton.hidden = !player?.alive;
       ballButton.classList.toggle('ready', Boolean(target));
+      ballButton.classList.toggle('empty', !holding);
       ballButton.style.setProperty('--ball', colour || null);
-      ballButton.setAttribute('aria-label', target ? `Throw a ${target.ballName} at ${target.name ?? 'the Pokémon'}` : 'Throw a Poké Ball');
+      ballButton.setAttribute('aria-label', target ? `Throw a ${target.ballName} at ${target.name ?? 'the Pokémon'}` : holding ? 'Throw a Poké Ball' : 'Throw a Poké Ball (you have none)');
     }
   }
 
@@ -767,6 +777,37 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     }
   }
 
+  /**
+   * Health bars over the hurt wild Pokémon near you (`bars` from match.js's wildBars: { x, y, height, health }),
+   * put on screen by `project`.
+   */
+  function drawWildBars(bars, project) {
+    let used = 0;
+    for (const bar of bars ?? []) {
+      const at = project?.(bar.x, bar.y, bar.height + WILD_BAR_LIFT);
+      if (!at) continue;
+      let view = wildBars[used];
+      if (!view) {
+        const el = document.createElement('span');
+        el.className = 'hud-wild-bar';
+        el.innerHTML = '<i></i>';
+        wildBarsEl.append(el);
+        view = wildBars[used] = { el, fill: el.firstChild, level: '', width: -1 };
+      }
+      used++;
+      view.el.hidden = false;
+      view.el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`;
+      const width = Math.round(bar.health * 100);
+      if (width !== view.width) {
+        view.width = width;
+        view.fill.style.width = `${width}%`;
+      }
+      const level = bar.health > 0.5 ? 'high' : bar.health > 0.2 ? 'mid' : 'low';
+      if (level !== view.level) view.el.dataset.level = view.level = level;
+    }
+    for (let i = used; i < wildBars.length; i++) wildBars[i].el.hidden = true;
+  }
+
   function toast(text) {
     toastEl.textContent = text;
     toastEl.hidden = false;
@@ -836,6 +877,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         n.live = false;
         n.el.hidden = true;
       }
+      drawWildBars(null);
       drawBag(null);
       el.hidden = false;
     },
@@ -856,8 +898,8 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     },
     /**
      * state: { actors, alive, storm, fps, drawCalls, seed, tier, tick, report, player, lootByRoom, notices,
-     * project, catchable }, where project(x, y, height) puts a sim point on screen and catchable is what a ball
-     * would be thrown at (match.js).
+     * project, catchable, wildBars }, where project(x, y, height) puts a sim point on screen, catchable is what a
+     * ball would be thrown at and wildBars the health of the hurt wild Pokémon near you (match.js).
      */
     update(state, dt) {
       if (state.alive !== lastAlive) {
@@ -876,6 +918,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       drawMove(p);
       drawSpecial(p);
       drawCatch(state.catchable ?? null, p);
+      drawWildBars(state.wildBars, state.project);
       drawStormTimer(state.storm);
       vignette.classList.toggle('on', Boolean(p?.alive && inStorm(state.storm, p.x, p.y)));
       let text = '';

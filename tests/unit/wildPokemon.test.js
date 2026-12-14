@@ -60,4 +60,38 @@ describe('wild Pokémon views', () => {
     views.dispose();
     expect(scene.getObjectByName('wild-pokemon')).toBeUndefined();
   });
+
+  it('flinch when hit, faint and go in a puff, and stand again when they come back', () => {
+    const scene = new Scene();
+    const wild = [record(0, 5, 5)];
+    const vanished = [];
+    const views = createWildPokemon(scene, { wild, speciesOf: () => 'oddish', seed: 2, onVanish: (x, y) => vanished.push([x, y]) });
+    views.add(model('oddish'));
+    views.update(1, 1 / 60);
+    const root = scene.getObjectByName('wild-oddish-0');
+    expect(views.heightOf(0)).toBeGreaterThan(0);
+    views.hurt(0);
+    views.update(1, 1 / 60);
+    expect(root.visible).toBe(true);
+
+    // Fainted: down a moment, then gone in a puff, once.
+    wild[0].state = 'fainted';
+    views.update(1, 0.5);
+    expect(root.visible).toBe(true);
+    expect(views.report.active).toBe(0);
+    for (let i = 0; i < 4; i++) views.update(1, 0.5);
+    expect(root.visible).toBe(false);
+    expect(views.positionOf(0)).toBe(null);
+    expect(vanished).toEqual([[5, 5]]);
+
+    // Back somewhere else: drawn anew, there at once.
+    Object.assign(wild[0], { state: 'free', x: 14, y: 9, px: 14, py: 9 });
+    views.update(1, 1 / 60);
+    const again = scene.getObjectByName('wild-oddish-0');
+    expect(again).not.toBe(root);
+    expect(again.visible).toBe(true);
+    expect([again.position.x, again.position.z]).toEqual([14, 9]);
+    expect(views.report.active).toBe(1);
+    views.dispose();
+  });
 });

@@ -23,7 +23,7 @@ import { ITEMS } from './gameplay/items.js';
 import { MOVE_INFO, partnerFor } from './gameplay/moves.js';
 import { applyPlayerInput } from './gameplay/player.js';
 import { ACTOR_COUNT, createSim, drainEvents } from './gameplay/sim.js';
-import { catchTarget } from './gameplay/wild.js';
+import { bestBall, catchTarget, healthOf } from './gameplay/wild.js';
 import { generateMap } from './world/mapGen.js';
 import { buildWorld } from './world/mapBuild.js';
 import { createStormView } from './world/stormView.js';
@@ -36,6 +36,8 @@ const EVOLVE_FLASH_LEAD = 0.22;
 const EVOLVE_NOTICE_RANGE = 14;
 /** Specials that come ready within this many units of the player have their effect baked then. */
 const SPECIAL_FX_RANGE = 20;
+/** How near a hurt wild Pokémon is for its health bar to show. */
+const WILD_BAR_RANGE = 14;
 
 /** National Dex numbers by species id, from a source's roster; the starters when there is none. */
 export function dexBySpecies(roster) {
@@ -129,8 +131,15 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       sounds([{ type: 'recall', id: i, x, y }]);
     },
   });
-  const wild = createWildPokemon(scene, { wild: sim.wild, speciesOf: (i) => wildSpecies[i] ?? null, seed, species });
-  const battle = createBattleViews(scene, sim, { camera: cam.camera, partners, actors, vfx, seed });
+  const wild = createWildPokemon(scene, {
+    wild: sim.wild,
+    speciesOf: (i) => wildSpecies[i] ?? null,
+    seed,
+    species,
+    // A fainted wild Pokémon goes in a puff.
+    onVanish: (x, y) => vfx.play('poof', x, y),
+  });
+  const battle = createBattleViews(scene, sim, { camera: cam.camera, partners, actors, wild, vfx, seed });
   const balls = createBallViews(scene, sim);
   const pokemon = loadPartnerModels(source ?? { species: () => Promise.reject(new Error('no Pokémon source')) }, [...partnerChoices, ...wildChoices], {
     onModel(model) {
@@ -203,7 +212,10 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
    * { kind: 'specialReady', move, moveName } when your special meter fills, { kind: 'special', id, you, name,
    * move, moveName, moveType, x, y } when you or a rival nearby uses a special, { kind: 'caught', id, you, name,
    * from, to, fromName, toName, item, x, y } when you or a rival nearby catches a wild Pokémon (`from` is the partner
-   * let go, `to` the one caught), and { kind: 'breakOut', name, wobbles, x, y } when one breaks out of your ball.
+   * let go, `to` the one caught), { kind: 'breakOut', name, wobbles, x, y } when one breaks out of your ball,
+   * { kind: 'hit', dealt: true, wild: true, ... } for your hits on wild Pokémon, { kind: 'wildFaint', name, x, y }
+   * when one you hit faints, { kind: 'ballMiss', name, x, y } when your ball falls empty, and { kind: 'noCatch',
+   * reason: 'noBall' | 'noWild' } when you try to throw a ball and can't.
    */
   let notices = [];
   /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName }. */
@@ -281,6 +293,12 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       });
     } else if (e.type === 'breakOut' && you) {
       notices.push({ kind: 'breakOut', name: speciesOf(e.dex)?.name ?? null, wobbles: e.wobbles, x: e.x, y: e.y });
+    } else if (e.type === 'ballMiss' && you) {
+      notices.push({ kind: 'ballMiss', name: speciesOf(sim.wild[e.wild]?.dex)?.name ?? null, x: e.x, y: e.y });
+    } else if (e.type === 'wildHit' && e.by === player.id) {
+      notices.push({ kind: 'hit', dealt: true, wild: true, target: `wild:${e.wild}`, damage: e.damage, effect: e.effect, move: e.move, x: e.x, y: e.y });
+    } else if (e.type === 'wildFaint' && e.by === player.id) {
+      notices.push({ kind: 'wildFaint', name: speciesOf(e.dex)?.name ?? null, x: e.x, y: e.y });
     } else if (e.type === 'eliminated') {
       const by = e.by >= 0 ? { by: e.by, byName: nameOf(e.by), byYou: e.by === player.id } : { by: -1, byName: null, byYou: false };
       notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you, cause: e.cause, ...by });
@@ -300,6 +318,14 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     }
   }
 
+  /** A ball press that can't throw says why: no ball in the bag, or no wild Pokémon in reach. */
+  function checkThrow() {
+    const p = sim.player;
+    if (!p.alive || sim.winner >= 0 || p.evolveTime > 0 || p.throwCooldown > 0) return;
+    if (sim.balls.some((b) => b.owner === p.id) || catchTarget(sim, p)) return;
+    notices.push({ kind: 'noCatch', reason: bestBall(p.bag) ? 'noWild' : 'noBall' });
+  }
+
   // The mouse aims at a point on the ground.
   const raycaster = new Raycaster();
   const ground = new Plane(new Vector3(0, 1, 0), 0);
@@ -316,6 +342,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     update(dt) {
       const read = input.read();
       const aim = (read.attack || read.special) && read.aim ? aimAt(read.aim) : null;
+      if (read.ball) checkThrow();
       applyPlayerInput(sim.player, { ...read, aimX: aim?.x ?? 0, aimY: aim?.y ?? 0 });
       updateBots(sim, bots, dt);
       sim.step(dt);
@@ -387,6 +414,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
           else if (e.type === 'mega') megaEvolve(e);
           else if (e.type === 'caught') caught(e);
           else if (e.type === 'ballThrow') actors.throwBall(e.id, e.tx - e.x, e.ty - e.y);
+          else if (e.type === 'wildReturn') vfx.play('poof', e.x, e.y);
           else if (e.type === 'megaReady') fetchSpecies([megaOf(e.dex, e.form).id].filter(Boolean));
           // A special ready near the player: its effect is baked now, so using it doesn't stall a frame.
           else if (e.type === 'specialReady' && Math.hypot(e.x - sim.player.x, e.y - sim.player.y) <= SPECIAL_FX_RANGE) {
@@ -407,6 +435,20 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       if (!target) return null;
       const { wild: w, ball, chance } = target;
       return { name: speciesOf(w.dex)?.name ?? null, ball, ballName: ITEMS[ball].name, chance, x: w.x, y: w.y };
+    },
+    /**
+     * Health bars for the hurt wild Pokémon near you: { id, x, y, height, health } each, where they are drawn, how
+     * tall, and how much health they have left (0 to 1).
+     */
+    get wildBars() {
+      const p = sim.player;
+      const bars = [];
+      for (const w of sim.wild) {
+        if (w.state !== 'free' || w.hp >= w.maxHp || Math.hypot(w.x - p.x, w.y - p.y) > WILD_BAR_RANGE) continue;
+        const at = wild.positionOf(w.id);
+        if (at) bars.push({ id: w.id, x: at[0], y: at[1], height: wild.heightOf(w.id), health: healthOf(w) });
+      }
+      return bars;
     },
     /** { rooms, items, left, open, bag, boost }: the houses you can enter, their loot, and the player's bag. */
     loot: lootReport,

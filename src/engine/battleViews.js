@@ -22,7 +22,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
-import { AIM_SLACK, findTarget } from '../gameplay/battle.js';
+import { AIM_SLACK, autoAim } from '../gameplay/battle.js';
 import { MOVE_INFO } from '../gameplay/moves.js';
 import { NOISE_GLSL } from '../world/shaderNoise.js';
 import { createFloorMarks } from './floorMarks.js';
@@ -270,10 +270,11 @@ const lookOf = (type) => TYPE_LOOK[type] ?? TYPE_LOOK.normal;
  * @param {import('three').Camera} options.camera
  * @param {{ positionOf(i: number): number[] | null, attack(i, dirX, dirY, melee): void, hurt(i): void }} [options.partners]
  * @param {{ hurt(i): void, aim(i, dirX, dirY): void }} [options.actors]
+ * @param {{ hurt(i): void }} [options.wild] - the wild Pokémon (wildPokemon.js)
  * @param {{ play(name: string, x: number, y: number, options?: object): boolean }} [options.vfx]
  * @param {number} [options.seed]
  */
-export function createBattleViews(scene, sim, { camera, partners, actors, vfx, seed = 1 }) {
+export function createBattleViews(scene, sim, { camera, partners, actors, wild, vfx, seed = 1 }) {
   const group = new Group();
   group.name = 'battle';
   scene.add(group);
@@ -446,6 +447,11 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
           actors?.hurt(e.id);
           partners?.hurt(e.id);
           if (!MOVE_INFO[e.move].pierce) views.delete(e.shot);
+        } else if (e.type === 'wildHit') {
+          // A wild Pokémon hit: the same burst, and it flinches.
+          if (!MOVE_INFO[e.move].strikes) impact(e, e.effect === 'super');
+          wild?.hurt(e.wild);
+          if (!MOVE_INFO[e.move].pierce) views.delete(e.shot);
         } else if (e.type === 'shotEnd' && (e.reason === 'cut' || e.reason === 'clash')) {
           // Cut down by a strike: the shot bursts apart in its colours and a slash of the strike's flashes across
           // it. Two strikes that meet throw sparks of both.
@@ -543,10 +549,11 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
       }
       for (; w < MAX_WARNINGS; w++) warnings[w].visible = false;
 
-      // Lock on to whoever the player's move would aim at.
+      // Lock on to whoever the player's move would aim at: a rival, else a wild Pokémon.
       const player = sim.player;
       const move = MOVE_INFO[player.move];
-      const target = player.alive && sim.winner < 0 ? findTarget(sim, player, move.range * AIM_SLACK) : null;
+      const aim = player.alive && sim.winner < 0 ? autoAim(sim, player, move.range * AIM_SLACK) : null;
+      const target = aim ? (aim.target >= 0 ? sim.actors[aim.target] : sim.wild[aim.wild]) : null;
       lock.visible = !!target;
       if (target) {
         const look = lookOf(move.type);

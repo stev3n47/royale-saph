@@ -110,6 +110,12 @@ describe('what each event sounds like', () => {
     expect(soundsFor({ type: 'hit', id: 5, by: 0, effect: 'super', x: 30, y: 10 }, at)[0]).toMatchObject({ sound: 'hitSuper', gain: 1 });
     expect(soundsFor({ type: 'hit', id: 0, by: 5, effect: 'weak', x: 10, y: 10 }, at)[0].sound).toBe('hitWeak');
     expect(soundsFor({ type: 'hit', id: 2, by: 5, effect: 'normal', x: 12, y: 10 }, at)[0].sound).toBe('hit');
+    // Wild Pokémon: your hits at full volume, their faint with a lower cry.
+    expect(soundsFor({ type: 'wildHit', wild: 3, by: 0, effect: 'super', x: 30, y: 10 }, at)[0]).toMatchObject({ sound: 'hitSuper', gain: 1 });
+    const faint = soundsFor({ type: 'wildFaint', wild: 3, dex: 16, by: 0, x: 11, y: 10 }, at);
+    expect(faint.map((c) => c.sound ?? c.cry)).toEqual(['ko', 16]);
+    expect(faint[1].rate).toBeLessThan(1);
+    expect(soundsFor({ type: 'ballMiss', id: 0, x: 11, y: 10 }, at)[0].sound).toBe('wobble');
   });
 
   it('marks your big moments: a cut-in and quieter music for your special, a fanfare for your catch', () => {

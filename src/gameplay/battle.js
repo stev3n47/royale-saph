@@ -5,7 +5,8 @@
 // can't be hit: shots pass through them, as they do through one whose partner is evolving. A close-range strike
 // cuts through any rival's shot it meets and carries on; two strikes that meet cancel each other out. A special's
 // shots can't be cut down, and some go through everyone in their way (moves.js). Moves hit harder as a partner
-// evolves, and a Mega's trainer takes less from them (evolution.js). THREE-free and deterministic.
+// evolves, and a Mega's trainer takes less from them (evolution.js). Shots hit free wild Pokémon too (wild.js), and
+// a move with no rival in reach aims at the nearest one. THREE-free and deterministic.
 import { tileAt } from '../world/mapGen.js';
 import { TILE, isSolidTile } from '../world/tiles.js';
 import { MEGA_GUARD } from './evolution.js';
@@ -24,6 +25,8 @@ export const MUZZLE = 0.45;
 export const ACTOR_REACH = 0.34;
 /** Auto-aim looks this much past a move's range, as a target moving in would be in reach by then. */
 export const AIM_SLACK = 1.15;
+/** A wild Pokémon's body, as far as shots are concerned. */
+export const WILD_REACH = 0.4;
 
 /** True if a shot can't pass the point (x, y): a building, a tree, a room's wall or furniture. Not water. */
 export function blocksShot(map, x, y) {
@@ -73,6 +76,34 @@ export function findTarget(sim, actor, range) {
   return best;
 }
 
+/**
+ * The nearest free wild Pokémon within `range` of `actor` that a shot could reach, or null: what a move aims at
+ * when no rival is in reach.
+ */
+export function findWildTarget(sim, actor, range) {
+  let best = null;
+  let bestDist = range * range;
+  for (const w of sim.wild ?? []) {
+    if (w.state !== 'free') continue;
+    const d = (w.x - actor.x) ** 2 + (w.y - actor.y) ** 2;
+    if (d > bestDist || !clearShot(sim.map, actor.x, actor.y, w.x, w.y)) continue;
+    best = w;
+    bestDist = d;
+  }
+  return best;
+}
+
+/**
+ * Where `actor`'s move or special aims by itself within `range`: the nearest rival in reach ({ x, y, target }), else
+ * the nearest wild Pokémon ({ x, y, wild }), else null.
+ */
+export function autoAim(sim, actor, range) {
+  const other = findTarget(sim, actor, range);
+  if (other) return { x: other.x, y: other.y, target: other.id, wild: -1 };
+  const w = findWildTarget(sim, actor, range);
+  return w ? { x: w.x, y: w.y, target: -1, wild: w.id } : null;
+}
+
 /** The way `actor` faces, as a unit vector. */
 export function facingDir(actor) {
   switch (actor.facing) {
@@ -93,12 +124,14 @@ export function tryAttack(sim, actor) {
   let dx = actor.intent.aimX;
   let dy = actor.intent.aimY;
   let target = -1;
+  let wildTarget = -1;
   if (Math.hypot(dx, dy) < 1e-3) {
-    const other = findTarget(sim, actor, move.range * AIM_SLACK);
-    if (other) {
-      dx = other.x - actor.x;
-      dy = other.y - actor.y;
-      target = other.id;
+    const aim = autoAim(sim, actor, move.range * AIM_SLACK);
+    if (aim) {
+      dx = aim.x - actor.x;
+      dy = aim.y - actor.y;
+      target = aim.target;
+      wildTarget = aim.wild;
     } else [dx, dy] = facingDir(actor);
   }
   const len = Math.hypot(dx, dy);
@@ -117,7 +150,7 @@ export function tryAttack(sim, actor) {
     const y = actor.y + sy * MUZZLE;
     sim.shots.push({ id: sim.nextShot++, owner: actor.id, move: actor.move, x, y, px: x, py: y, dx: sx, dy: sy, left: move.range - MUZZLE, dodged: [] });
   }
-  return { type: 'attack', id: actor.id, move: actor.move, x: actor.x, y: actor.y, dirX: dx, dirY: dy, target };
+  return { type: 'attack', id: actor.id, move: actor.move, x: actor.x, y: actor.y, dirX: dx, dirY: dy, target, wildTarget };
 }
 
 /**
@@ -184,9 +217,10 @@ export function damageOf(move, owner, target) {
 
 /**
  * Moves every shot on by `dt`. Returns what happened, in order: { type: 'hit', shot, target, damage, effect,
- * multiplier, dirX, dirY }, { type: 'dodge', shot, target } and { type: 'shotEnd', shot, reason: 'wall' | 'range' |
- * 'cut' | 'clash', by }, `by` the strike that cut it or clashed with it. A shot that goes through trainers (a
- * special's `pierce`) hits each once and flies on. The caller applies hits: health, knockback, who is out.
+ * multiplier, dirX, dirY }, { type: 'wildHit', shot, wild, damage, effect, multiplier, dirX, dirY } for a wild
+ * Pokémon, { type: 'dodge', shot, target } and { type: 'shotEnd', shot, reason: 'wall' | 'range' | 'cut' | 'clash',
+ * by }, `by` the strike that cut it or clashed with it. A shot that goes through trainers (a special's `pierce`) hits
+ * each once and flies on. The caller applies hits: health, knockback, who is out.
  */
 export function stepShots(sim, dt, out = []) {
   const { map, actors, shots } = sim;
@@ -228,7 +262,20 @@ export function stepShots(sim, dt, out = []) {
         hit = a;
         hitD = d;
       }
-      if (hit) {
+      // A wild Pokémon nearer than any trainer takes the shot instead.
+      let wildHit = null;
+      for (const w of sim.wild ?? []) {
+        if (w.state !== 'free' || shot.wildHits?.includes(w.id)) continue;
+        const d = Math.hypot(w.x - shot.x, w.y - shot.y);
+        if (d > move.radius + WILD_REACH || d >= hitD) continue;
+        wildHit = w;
+        hitD = d;
+      }
+      if (wildHit) {
+        out.push({ type: 'wildHit', shot, wild: wildHit, ...damageOf(move, actors[shot.owner], wildHit), dirX: shot.dx, dirY: shot.dy });
+        if (move.pierce) (shot.wildHits ??= []).push(wildHit.id);
+        else ended = 'hit';
+      } else if (hit) {
         out.push({ type: 'hit', shot, target: hit, ...damageOf(move, actors[shot.owner], hit), dirX: shot.dx, dirY: shot.dy });
         if (move.pierce) (shot.hits ??= []).push(hit.id);
         else ended = 'hit';

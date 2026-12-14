@@ -202,6 +202,9 @@ export function placement(dx, dy) {
 export const REVEAL_SECONDS = 0.35;
 /** A Mega Evolved Pokémon's cry is its own played lower. */
 export const MEGA_CRY_RATE = 0.85;
+/** A wild Pokémon's faint: its knockout sound this much quieter than a trainer's, and its cry this much lower. */
+const WILD_KO_GAIN = 0.6;
+const FAINT_CRY_RATE = 0.8;
 /** A partner's cry follows its ball opening by this much. */
 const CRY_AFTER_OPEN = 0.12;
 
@@ -227,7 +230,11 @@ export function soundsFor(e, { playerId, px, py }) {
     case 'strike':
       return [cue('strike')];
     case 'hit':
+    case 'wildHit':
       return [cue(e.effect === 'super' ? 'hitSuper' : e.effect === 'weak' ? 'hitWeak' : 'hit')];
+    case 'wildFaint':
+      // A wild Pokémon faints with its cry, lower, as in the games.
+      return [cue('ko', { gain: where.gain * WILD_KO_GAIN }), ...cry(e.dex, { delay: 0.05, rate: FAINT_CRY_RATE })];
     case 'dodge':
       return [cue('dodge')];
     case 'shotEnd':
@@ -250,6 +257,8 @@ export function soundsFor(e, { playerId, px, py }) {
       return [cue('throw')];
     case 'ballLand':
       return [cue('ballIn')];
+    case 'ballMiss':
+      return [cue('wobble')];
     case 'ballWobble':
       return [cue('wobble')];
     case 'caught':

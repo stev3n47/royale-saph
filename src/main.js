@@ -398,6 +398,7 @@ renderer.setAnimationLoop((time) => {
       notices: match.takeNotices(),
       project: match.project,
       catchable: match.catchable,
+      wildBars: match.wildBars,
     },
     running ? dt : 0,
   );

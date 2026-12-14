@@ -1,6 +1,7 @@
 // Wild Pokémon wandering the island (gameplay/wild.js): SpriteCollab's sprites, drawn where the simulation puts them
 // once their species has loaded, like the partners. One is hidden while it is inside a Poké Ball; when its species
-// changes, as when a trainer lets their old partner go in its place, it is drawn anew as the new one.
+// changes, as when a trainer lets their old partner go in its place, it is drawn anew as the new one. A hit makes
+// it flinch and flash; a faint plays out and it goes in a puff, and when it comes back it is drawn anew.
 import { Group } from 'three';
 import { createSpeciesCache, scaleFor } from './species.js';
 
@@ -8,6 +9,8 @@ import { createSpeciesCache, scaleFor } from './species.js';
 export const WILD_COUNT = { high: 36, med: 28, low: 18 };
 /** Wild Pokémon taller than this many pixels are drawn smaller. */
 export const WILD_MAX_PIXELS = 64;
+/** Seconds a fainted wild Pokémon stays down before it goes. */
+const FAINT_SECONDS = 1.3;
 
 /**
  * @param {import('three').Scene} scene
@@ -16,8 +19,9 @@ export const WILD_MAX_PIXELS = 64;
  * @param {(i: number) => string | null} options.speciesOf - the species id wild Pokémon i is now
  * @param {number} options.seed
  * @param {ReturnType<typeof createSpeciesCache>} [options.species] - shared with other Pokémon in the match
+ * @param {(x: number, y: number) => void} [options.onVanish] - a fainted one goes, here
  */
-export function createWildPokemon(scene, { wild, speciesOf, seed, species = createSpeciesCache() }) {
+export function createWildPokemon(scene, { wild, speciesOf, seed, species = createSpeciesCache(), onVanish }) {
   const group = new Group();
   group.name = 'wild-pokemon';
   scene.add(group);
@@ -32,7 +36,7 @@ export function createWildPokemon(scene, { wild, speciesOf, seed, species = crea
     pokemon.root.name = `wild-${id}-${i}`;
     pokemon.root.position.set(w.x, 0, w.y);
     group.add(pokemon.root);
-    return { id, pokemon, x: w.x, y: w.y, heading: yaw, speed: 0, hidden: false };
+    return { id, pokemon, x: w.x, y: w.y, heading: yaw, speed: 0, hidden: false, downFor: null };
   }
 
   function drop(i) {
@@ -56,6 +60,15 @@ export function createWildPokemon(scene, { wild, speciesOf, seed, species = crea
       const view = views[i];
       return view && view.pokemon.root.visible ? [view.x, view.y] : null;
     },
+    /** How tall wild Pokémon i is drawn, in world units, or 0 while it isn't. */
+    heightOf(i) {
+      const view = views[i];
+      return view && view.pokemon.root.visible ? view.pokemon.height : 0;
+    },
+    /** Wild Pokémon i was hit: it flinches and flashes. */
+    hurt(i) {
+      views[i]?.pokemon.hurt();
+    },
     /**
      * @param {number} alpha - interpolation between the previous and current sim step
      * @param {number} dt - frame time, for animation
@@ -66,8 +79,27 @@ export function createWildPokemon(scene, { wild, speciesOf, seed, species = crea
         const id = speciesOf(i);
         if (views[i] && views[i].id !== id) drop(i);
         if (!views[i] && id && species.has(id)) views[i] = build(w, i, id);
-        const view = views[i];
+        let view = views[i];
         if (!view) return;
+        if (w.state === 'fainted') {
+          // Down a moment where it fainted, then gone in a puff.
+          if (view.downFor === null) {
+            view.downFor = 0;
+            view.pokemon.faint();
+          }
+          const was = view.downFor;
+          view.downFor += dt;
+          view.hidden = true;
+          view.pokemon.root.visible = view.downFor < FAINT_SECONDS;
+          if (view.pokemon.root.visible) view.pokemon.update(dt, { speed: 0 });
+          else if (was < FAINT_SECONDS) onVanish?.(view.x, view.y);
+          return;
+        }
+        if (view.downFor !== null) {
+          // Back from a faint: drawn anew, standing.
+          drop(i);
+          view = views[i] = build(w, i, id);
+        }
         const free = w.state === 'free';
         view.pokemon.root.visible = free;
         if (!free) {
