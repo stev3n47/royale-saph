@@ -114,9 +114,15 @@ export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, ya
       if (fainted !== null) return;
       if (!(melee ? play('melee') || play('ranged') : play('ranged') || play('melee'))) hopFor = HOP_SECONDS;
     },
+    /** Hit: it flinches and flashes white. */
     hurt() {
       if (fainted !== null) return;
+      card.flash();
       if (!play('hurt')) flinchFor = HOP_SECONDS;
+    },
+    /** Whether it is flashing white from a hit, this frame. */
+    get flashing() {
+      return card.flashing;
     },
     update(dt, { speed = 0, heading = lastHeading, run = false, turn = false } = {}) {
       smoothed += (speed - smoothed) * Math.min(1, dt * 12);
@@ -146,6 +152,7 @@ export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, ya
         if (s) draw('idle', pmdColumn(s.durations, ticks));
       }
       if (fainted !== null) fainted += dt;
+      card.tick(dt);
       hopFor = Math.max(0, hopFor - dt);
       flinchFor = Math.max(0, flinchFor - dt);
       const hop = Math.sin((hopFor / HOP_SECONDS) * Math.PI) * 0.2;

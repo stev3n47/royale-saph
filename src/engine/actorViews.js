@@ -109,9 +109,11 @@ export function createActorViews(scene, actors, appearances, { blobShadows, trai
       trainer.sendOut();
       return true;
     },
-    /** Actor i was hit: they jolt. */
+    /** Actor i was hit: they jolt and flash white. */
     hurt(i) {
-      if (views[i]) views[i].jolt = JOLT_SECONDS;
+      if (!views[i]) return;
+      views[i].jolt = JOLT_SECONDS;
+      views[i].trainer?.hurt?.();
     },
     /** Actor i used their move toward (dirX, dirY): standing, they turn that way. */
     aim(i, dirX, dirY) {

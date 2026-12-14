@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HGSS_RECTS, TALL_GRASS_SIZE, bladeTop } from '../../src/assets/hgssEnv.js';
 import { assignAppearances } from '../../src/assets/library.js';
-import { CARD_STRETCH, cardFrame, createSpriteCard } from '../../src/engine/spriteCard.js';
+import { CARD_STRETCH, FLASH_SECONDS, cardFrame, createSpriteCard, flashLevel } from '../../src/engine/spriteCard.js';
 import { createSpritePokemonView, createSpriteSpecies, facingFor } from '../../src/engine/spritePokemon.js';
 import { createSpriteTrainerKind } from '../../src/engine/spriteTrainers.js';
 import { PPU } from '../../src/engine/spriteAnim.js';
@@ -23,6 +23,20 @@ const SHEETS = {
 const MODEL = { id: 'bulbasaur', dex: 1, name: 'Bulbasaur', credit: { sprite: 'CHUNSOFT', portrait: 'CHUNSOFT' }, sheets: SHEETS, body: { foot: 7, height: 21 }, skipped: [] };
 
 describe('sprite cards', () => {
+  it('flashes in whole steps: on, off, on, off, then done', () => {
+    const at = (k) => flashLevel((k / 8) * FLASH_SECONDS);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map(at)).toEqual([1, 1, 0, 0, 1, 1, 0, 0, 0]);
+    expect(flashLevel(-0.01)).toBe(0);
+    const card = createSpriteCard();
+    card.flash();
+    expect(card.flashing).toBe(true);
+    card.tick(1); // a frame longer than the flash still shows it
+    expect(card.flashing).toBe(true);
+    card.tick(FLASH_SECONDS);
+    expect(card.flashing).toBe(false);
+    card.dispose();
+  });
+
   it("places a frame's foot line on the ground, stretched for the camera", () => {
     const s = sheet('Walk', 40, 40, [6, 6, 6, 6]);
     const frame = cardFrame(s, 0, 0, { foot: 7 });
@@ -102,6 +116,28 @@ describe('sprite Pokémon', () => {
     species.dispose();
   });
 
+  it('flashes white when hit, in two blinks, and not once it has fainted', () => {
+    const species = createSpriteSpecies(MODEL);
+    const view = species.view({ seed: 2 });
+    const material = view.card.material;
+    expect(material.emissive.getHex()).toBe(0xffffff);
+    expect(view.flashing).toBe(false);
+    view.hurt();
+    const levels = [];
+    for (const dt of [0.001, 0.06, 0.05, 0.05, 0.1]) {
+      view.update(dt, {});
+      levels.push(material.emissiveIntensity > 0 ? 1 : 0);
+    }
+    expect(levels).toEqual([1, 0, 1, 0, 0]);
+    expect(material.color.getHex()).toBe(0xffffff); // its own colour back
+    view.faint();
+    view.hurt();
+    view.update(0.01, {});
+    expect(view.flashing).toBe(false);
+    view.dispose();
+    species.dispose();
+  });
+
   it('hops for a move when the species has no attack sheet', () => {
     const species = createSpriteSpecies({ ...MODEL, sheets: { ...SHEETS, melee: null, ranged: null } });
     const view = createSpritePokemonView(species, { seed: 1 });
@@ -138,7 +174,15 @@ describe('sprite trainers', () => {
     for (let i = 0; i < 40; i++) view.update(1, 2, 1 / 60, {});
     expect(ball.visible).toBe(false);
     expect(view.fallenFor).toBeNull();
+    view.hurt();
+    view.update(1, 2, 0.01, {});
+    expect(view.flashing).toBe(true);
+    view.update(1, 2, FLASH_SECONDS, {});
+    expect(view.flashing).toBe(false);
     view.lose();
+    view.hurt(); // too late
+    view.update(1, 2, 0.01, {});
+    expect(view.flashing).toBe(false);
     for (let i = 0; i < 90; i++) view.update(1, 2, 1 / 60, {});
     expect(view.fallenFor).toBeCloseTo(1.5, 1);
     expect(view.mesh.scale.y).toBeLessThan(0.7);

@@ -125,6 +125,14 @@ export function createSpriteTrainerView(kind, { seed = 1 } = {}) {
     win() {
       if (won === null && fallen === null) won = 0;
     },
+    /** Hit: a white flash. */
+    hurt() {
+      if (fallen === null) card.flash();
+    },
+    /** Whether it is flashing white from a hit, this frame. */
+    get flashing() {
+      return card.flashing;
+    },
     /** Seconds since lose(), or null. */
     get fallenFor() {
       return fallen;
@@ -160,6 +168,7 @@ export function createSpriteTrainerView(kind, { seed = 1 } = {}) {
         const sheet = kind.sheets.idle;
         draw('idle', sheet ? pmdColumn(sheet.durations, ticks) : 0, facing);
       }
+      card.tick(dt);
       card.mesh.position.y = hop;
       card.mesh.scale.set(1 + squash * 0.4, 1 - squash, 1);
       // The send-out: a little hop as the ball leaves, and the ball arcing out ahead to where the partner appears.

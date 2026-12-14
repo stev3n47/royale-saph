@@ -2,6 +2,7 @@ import { PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/core/loop.js';
 import { SHAPES, TYPE_LOOK, createBattleViews } from '../../src/engine/battleViews.js';
+import { MARK_KINDS } from '../../src/engine/floorMarks.js';
 import { MOVES, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents, stepSim } from '../../src/gameplay/sim.js';
 import { TYPES } from '../../src/gameplay/types.js';
@@ -81,6 +82,10 @@ describe('battle views', () => {
     expect(calls).toContainEqual(['vfx', 'impact']); // super effective
     expect(calls).toContainEqual(['actor.hurt', rival.id]);
     expect(calls).toContainEqual(['partner.hurt', rival.id]);
+    // Ember leaves a scorch at the rival's feet.
+    expect(view.marks.marks).toHaveLength(1);
+    expect(view.marks.marks[0]).toMatchObject({ kind: MARK_KINDS.scorch, strength: 1.5 });
+    expect(Math.hypot(view.marks.marks[0].x - hit.x, view.marks.marks[0].y - hit.y)).toBeLessThan(0.05);
     view.dispose();
     expect(scene.children).toHaveLength(0);
   });

@@ -1,5 +1,6 @@
 // Battles in the scene: every move in flight, drawn by its look (gameplay/moves.js) in its type's colours,
-// with a trail of sparks, mud or glitter behind it; a burst where it lands; partners stepping out and
+// with a trail of sparks, mud or glitter behind it; a burst where it lands, and a mark left on the ground there
+// (floorMarks.js); partners stepping out and
 // lunging as their trainers use moves (engine/partners.js); trainers jolting when hit; and, under the rival
 // your move would aim at, a ring in your move's colour. Moves are drawn in whole texels, their edges dithered and
 // their glow in steps. View only: the simulation (gameplay/battle.js) decides everything.
@@ -22,6 +23,7 @@ import {
 import { AIM_SLACK, findTarget } from '../gameplay/battle.js';
 import { MOVES } from '../gameplay/moves.js';
 import { NOISE_GLSL } from '../world/shaderNoise.js';
+import { createFloorMarks } from './floorMarks.js';
 import { snapToTexel } from './spriteAnim.js';
 
 /** How high moves fly, in world units: about a partner's chest. */
@@ -336,6 +338,8 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
   group.add(lock);
   let lockColour = '';
 
+  // Scorches, cracks, splashes and the like where moves land.
+  const marks = createFloorMarks(group, { map: sim.map, seed: seed + 1 });
   const views = new Map(); // shot id -> { born, fromX, fromY }
   const sparks = []; // { x, y, h, vx, vy, vh, life, age, size, type, shape }
   let time = 0;
@@ -369,6 +373,7 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
   function impact(e, strong) {
     const move = MOVES[e.move];
     burst(e.x, e.y, move.type, strong ? 18 : 11, strong ? 1.35 : 1);
+    marks.add(e.x, e.y, move.type, strong ? 1.5 : 1);
     vfx?.play(`hit:${move.type}`, e.x, e.y, { flip: e.dirX < 0 });
     if (move.type === 'water') vfx?.play('splash', e.x, e.y);
     else if (move.type === 'electric') vfx?.play('zap', e.x, e.y);
@@ -386,6 +391,7 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
 
   return {
     group,
+    marks,
     /** How many moves and sparks are drawn, for tests and ?debug=1. */
     get count() {
       return geometry.instanceCount;
@@ -411,6 +417,8 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
           views.delete(e.shot);
         } else if (e.type === 'shotEnd') {
           burst(e.x, e.y, MOVES[e.move].type, e.reason === 'wall' ? 8 : 5, e.reason === 'wall' ? 0.8 : 0.5);
+          // A move that runs out of reach comes down and leaves a smaller mark; one that hits a wall leaves none.
+          if (e.reason === 'range') marks.add(e.x, e.y, MOVES[e.move].type, 0.6);
           views.delete(e.shot);
         }
       }
@@ -418,6 +426,7 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
     update(dt, alpha) {
       time += dt;
       material.uniforms.time.value = time;
+      marks.update(dt);
       camera.updateMatrixWorld();
       right.setFromMatrixColumn(camera.matrixWorld, 0);
       up.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -496,6 +505,7 @@ export function createBattleViews(scene, sim, { camera, partners, actors, vfx, s
       }
     },
     dispose() {
+      marks.dispose();
       scene.remove(group);
       quad.dispose();
       geometry.dispose();
