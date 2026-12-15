@@ -109,6 +109,14 @@ export function createActorViews(scene, actors, appearances, { blobShadows, trai
       trainer.sendOut();
       return true;
     },
+    /** Actor i throws a Poké Ball at a wild Pokémon toward (dirX, dirY): they turn that way and throw. */
+    throwBall(i, dirX, dirY) {
+      const view = views[i];
+      if (!view || !view.actor.alive) return;
+      view.aimFor = AIM_SECONDS;
+      view.aimHeading = Math.atan2(-dirX, -dirY);
+      view.trainer?.throwBall?.();
+    },
     /** Actor i was hit: they jolt and flash white. */
     hurt(i) {
       if (!views[i]) return;

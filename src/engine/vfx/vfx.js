@@ -38,9 +38,13 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
     }
   }
 
-  /** Plays `name` at sim (x, y). Returns whether anything started. */
+  /**
+   * Plays `name` at sim (x, y). With `ifBaked`, a pixel effect plays only if it is baked already, so one far from
+   * the player never stalls a frame. Returns whether anything started.
+   */
   function play(name, x, y, options = {}) {
     if (name in EFFEKSEER_EFFECTS) return !!efk?.play(name, x, options.height ?? 0, y, options);
+    if (options.ifBaked && !sprites.has(name)) return false;
     return bake(name) && sprites.play(name, x, y, options);
   }
 
@@ -52,11 +56,22 @@ export function createVfx({ renderer, scene, camera, effekseer = true, createLay
     pass: efk ? new EffekseerPass(efk, camera) : null,
     ready: efk ? efk.ready : Promise.resolve(),
     play,
+    /** Bakes pixel effect `name` now, if it isn't already, so it plays without a stall when it is needed. */
+    prepare: (name) => bake(name),
     /** Reacts to simulation events (gameplay/sim.js). */
     handle(events) {
       for (const event of events) {
         if (event.type === 'roll') play('rollDust', event.x, event.y, { flip: event.dirX < 0 });
         else if (event.type === 'heal') play('heal', event.x, event.y);
+        else if (event.type === 'megaReady') bake('mega');
+        else if (event.type === 'mega') play('aura', event.x, event.y);
+        // A Pokémon goes into a ball in a puff, and comes out of one the same way; a catch clicks shut in stars,
+        // and the partner let go for it appears in a puff of its own.
+        else if (event.type === 'ballLand' || event.type === 'breakOut') play('poof', event.x, event.y);
+        else if (event.type === 'caught') {
+          play('pickup', event.x, event.y);
+          play('poof', event.rx, event.ry);
+        }
         else if (event.type === 'eliminated') {
           play('zap', event.x, event.y);
           // A knockout in battle lands with the full HD impact.

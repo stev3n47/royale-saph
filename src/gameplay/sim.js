@@ -6,11 +6,32 @@ import { tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { HURT_SECONDS, KNOCKBACK, stepShots, tryAttack } from './battle.js';
 import { moveCircle, overlapsSolid, resolveCircle } from './collision.js';
-import { EVOLVE_HEAL, EVOLVE_SECONDS, EXP_DEALT, EXP_KO, EXP_TAKEN, expToEvolve, gainExp, nextSpecies, powerOf } from './evolution.js';
+import {
+  EVOLVE_HEAL,
+  EVOLVE_SECONDS,
+  EXP_DEALT,
+  EXP_KO,
+  EXP_TAKEN,
+  EXP_WILD,
+  EXP_WILD_FAINT,
+  MEGA_EXP,
+  MEGA_HEAL,
+  MEGA_SECONDS,
+  MAX_STAGE,
+  expNeeded,
+  gainExp,
+  megaOptions,
+  nextSpecies,
+  pickMega,
+  powerOf,
+} from './evolution.js';
 import { ITEMS, X_SPEED_BOOST, choosePotion, rollItem } from './items.js';
-import { partnerFor } from './moves.js';
+import { moveFor, partnerFor, specialFor } from './moves.js';
 import { ROLL_SPEED, WALK_SPEED, facingFromVelocity, tryStartRoll } from './player.js';
+import { CHARGE_DEALT, CHARGE_SECONDS, CHARGE_TAKEN, addCharge, stepStrikes, trySpecial } from './specials.js';
+import { megaTypes } from './speciesTypes.js';
 import { createStorm, inStorm, stepStorm } from './storm.js';
+import { createWild, hurtWild, stepBalls, stepWild, tryThrow } from './wild.js';
 
 export const ACTOR_RADIUS = 0.3;
 export const ACTOR_COUNT = 24;
@@ -37,8 +58,10 @@ function makeActor(id, kind, x, y, partner) {
     rollCooldown: 0,
     rollDirX: 0,
     rollDirY: 1,
-    // `aimX`, `aimY`: which way to use the move; (0, 0) aims at the nearest rival in reach.
-    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, aimX: 0, aimY: 0 },
+    // `aimX`, `aimY`: which way to use the move or special (for a rain, the point it comes down at, from them);
+    // (0, 0) aims at the nearest rival in reach. `special`: use the special now. `mega`: Mega Evolve now. `ball`:
+    // throw a Poké Ball at the nearest wild Pokémon in reach (wild.js).
+    intent: { mx: 0, my: 0, roll: false, heal: false, attack: false, special: false, aimX: 0, aimY: 0, mega: false, ball: false },
     bag: {}, // item id -> count
     boostTime: 0, // seconds of X Speed left
     hp: MAX_HP,
@@ -47,11 +70,18 @@ function makeActor(id, kind, x, y, partner) {
     dex: partner?.dex ?? 0, // their partner's National Dex number, 0 if unknown
     types: partner?.types ?? ['normal'], // their partner's, which decide how hard moves hit them
     move: partner?.move ?? 'normal', // their partner's move, a key of MOVES
+    specialMove: partner?.specialMove ?? specialFor(partner?.types ?? ['normal']), // its special, a key of MOVE_INFO
+    charge: 0, // their special meter, 0 to 1: full, the special can be used
     exp: 0, // EXP toward their partner's next evolution (evolution.js)
     stage: 0, // how many times their partner has evolved or powered up
     power: 1, // how hard their partner's moves hit, from its stage
-    evolveTime: 0, // seconds of evolving left: shots pass through them and their move waits
+    evolveTime: 0, // seconds of evolving or Mega Evolving left: shots pass through them and their move waits
+    canMega: false, // whether their partner's species has a Mega the match allows
+    megaReady: false, // their EXP is full for Mega Evolution: they hold it until they use it
+    megaForm: '', // which Mega it will be, once ready: 'mega', 'mega-x', 'mega-y', 'mega-z' or 'primal'
+    mega: '', // the Mega form their partner has taken, '' until then
     attackCooldown: 0,
+    throwCooldown: 0, // seconds before they can throw another Poké Ball
     aimX: 0, // which way they last used their move
     aimY: 1,
     hurtTime: 0, // seconds of flinch left after a hit
@@ -112,8 +142,11 @@ export function findSpawns(map, count, rng) {
  *   partnerFor()); a Normal type using Tackle for any not given
  * @param {(dex: number) => boolean} [options.canEvolveTo] - which species partners may evolve into, such as those
  *   the view can draw; any, without it
+ * @param {(dex: number, form: string) => boolean} [options.canMegaTo] - which Mega and Primal forms partners may
+ *   take, such as those the view can draw; any, without it
+ * @param {number[]} [options.wild] - the National Dex number of each wild Pokémon on the island (wild.js)
  */
-export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [], canEvolveTo = null }) {
+export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOptions = {}, partners = [], canEvolveTo = null, canMegaTo = null, wild: wildDexes = [] }) {
   const rng = createRng(seed).fork('sim');
   const grid = new SpatialGrid(map.size, map.size, 4);
   for (const b of map.buildings) {
@@ -123,7 +156,10 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     grid.insertStatic({ kind: 'tree', minX: t.x, minY: t.y, maxX: t.x + 1, maxY: t.y + 1 });
   }
   const actors = findSpawns(map, actorCount, rng).map((s, i) => makeActor(i, i === 0 ? 'player' : 'bot', s.x, s.y, partners[i]));
-  for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS, a);
+  for (const a of actors) {
+    a.canMega = megaOptions(a.dex, canMegaTo).length > 0;
+    grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS, a);
+  }
 
   // Loot on every spot in every room, from a stream of its own so spawns stay as they were.
   const lootRng = createRng(seed).fork('loot');
@@ -139,6 +175,10 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
   // The storm's circles, and which way a branching line evolves, from streams of their own.
   const stormRng = createRng(seed).fork('storm');
   const evolveRng = createRng(seed).fork('evolve');
+  const megaRng = createRng(seed).fork('mega');
+  // Wild Pokémon stroll, and balls catch or don't, from streams of their own too.
+  const { wild, rng: wildRng } = createWild(map, wildDexes, seed);
+  const catchRng = createRng(seed).fork('catch');
   const sim = {
     map,
     grid,
@@ -149,12 +189,23 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     storm: createStorm(map, stormRng, stormOptions),
     stormRng,
     evolveRng,
+    megaRng,
     canEvolveTo,
+    canMegaTo,
     /** The id of the last one standing, once there is one; -1 until then. */
     winner: -1,
-    /** Moves in flight: { id, owner, move, x, y, px, py, dx, dy, left, dodged }. */
+    /** Moves in flight: { id, owner, move, x, y, px, py, dx, dy, left, dodged, hits }. */
     shots: [],
+    /** Rain strikes on their way down (specials.js): { id, owner, move, x, y, delay, total }. */
+    strikes: [],
     nextShot: 0,
+    /** Wild Pokémon (wild.js): { id, dex, types, move, hp, maxHp, x, y, state, angryAt, ... }. */
+    wild,
+    wildRng,
+    /** Poké Balls on their way or wobbling (wild.js): { id, owner, wild, item, x, y, t, flight, landed, ... }. */
+    balls: [],
+    nextBall: 0,
+    catchRng,
     /** Every item lying in the rooms; `takenBy` is the id of whoever picked it up, or -1. */
     loot,
     /** The same items, by room id. */
@@ -258,7 +309,12 @@ export function stepSim(sim, dt) {
   }
 
   for (const a of actors) grid.updateDynamic(a.id, a.x, a.y, ACTOR_RADIUS);
+  wildEvents.length = 0;
+  stepWild(sim, dt, wildEvents);
+  for (const e of wildEvents) emit(sim, e);
+  megaEvolve(sim);
   battle(sim, dt);
+  catchWild(sim, dt);
   evolve(sim);
   pickUpLoot(sim);
   usePotions(sim, dt);
@@ -269,14 +325,35 @@ export function stepSim(sim, dt) {
 }
 
 const outcomes = [];
+const wildEvents = [];
+/** A wild Pokémon's health fills a trainer's special meter at this share of a rival's. */
+const WILD_CHARGE = 0.5;
 
-/** Moves used this step, and every shot on its way: who it hits, who rolls through it, where it stops. */
+/** Fills `a`'s special meter by `amount`, and tells when it is full. */
+function charge(sim, a, amount) {
+  if (addCharge(a, amount)) emit(sim, { type: 'specialReady', id: a.id, move: a.specialMove, x: a.x, y: a.y });
+}
+
+/**
+ * Moves and specials used this step, every shot on its way and every rain strike coming down: who they hit, who
+ * rolls through them, where they stop. Special meters fill as time passes.
+ */
 function battle(sim, dt) {
   const { map, actors } = sim;
   for (const a of actors) {
     a.attackCooldown = Math.max(0, a.attackCooldown - dt);
     a.hurtTime = Math.max(0, a.hurtTime - dt);
     a.evolveTime = Math.max(0, a.evolveTime - dt);
+    if (a.alive && sim.winner < 0) charge(sim, a, dt / CHARGE_SECONDS);
+    // A special first: the move waits a moment after it.
+    if (a.intent.special) {
+      a.intent.special = false;
+      const event = trySpecial(sim, a);
+      if (event) {
+        a.facing = facingFromVelocity(event.dirX, event.dirY, a.facing);
+        emit(sim, event);
+      }
+    }
     if (!a.intent.attack) continue;
     a.intent.attack = false;
     const event = tryAttack(sim, a);
@@ -284,10 +361,16 @@ function battle(sim, dt) {
     a.facing = facingFromVelocity(event.dirX, event.dirY, a.facing);
     emit(sim, event);
   }
-  if (!sim.shots.length) return;
+  if (!sim.shots.length && !sim.strikes.length) return;
   outcomes.length = 0;
-  for (const o of stepShots(sim, dt, outcomes)) {
+  stepShots(sim, dt, outcomes);
+  stepStrikes(sim, dt, outcomes);
+  for (const o of outcomes) {
     const { shot } = o;
+    if (o.type === 'strike') {
+      emit(sim, { type: 'strike', shot: shot.id, id: shot.owner, move: shot.move, x: shot.x, y: shot.y });
+      continue;
+    }
     if (o.type === 'shotEnd') {
       const event = { type: 'shotEnd', shot: shot.id, id: shot.owner, move: shot.move, reason: o.reason, x: shot.x, y: shot.y };
       // Cut by a strike, or clashed with one: who struck, with what.
@@ -300,16 +383,35 @@ function battle(sim, dt) {
       emit(sim, { type: 'dodge', shot: shot.id, id: o.target.id, by: shot.owner, move: shot.move, x: o.target.x, y: o.target.y });
       continue;
     }
+    if (o.type === 'wildHit') {
+      // A wild Pokémon: it flinches and runs, or faints, and the trainer who hit it earns a little.
+      const w = o.wild;
+      if (w.state !== 'free' || sim.winner >= 0) continue;
+      const owner = actors[shot.owner];
+      const was = w.angryAt;
+      const lost = hurtWild(sim, w, owner?.alive ? owner : null, o.damage, o.dirX, o.dirY);
+      const fainted = w.state === 'fainted';
+      emit(sim, { type: 'wildHit', shot: shot.id, wild: w.id, dex: w.dex, by: shot.owner, move: shot.move, damage: o.damage, effect: o.effect, hp: w.hp, maxHp: w.maxHp, x: w.x, y: w.y, dirX: o.dirX, dirY: o.dirY });
+      if (w.angryAt >= 0 && w.angryAt !== was) emit(sim, { type: 'wildAngry', wild: w.id, dex: w.dex, at: w.angryAt, x: w.x, y: w.y });
+      if (owner?.alive) {
+        gainExp(owner, lost * EXP_WILD + (fainted ? EXP_WILD_FAINT : 0));
+        charge(sim, owner, lost * CHARGE_DEALT * WILD_CHARGE);
+      }
+      if (fainted) emit(sim, { type: 'wildFaint', wild: w.id, dex: w.dex, by: shot.owner, x: w.x, y: w.y });
+      continue;
+    }
     const target = o.target;
     // A shot already in flight when the match was won lands harmlessly.
     if (!target.alive || sim.winner >= 0) continue;
-    const owner = actors[shot.owner];
+    // A wild Pokémon's shot has no trainer behind it: no one earns from it, and a knockout is the wild one's.
+    const wild = shot.wild >= 0 ? sim.wild[shot.wild] : null;
+    const owner = wild ? null : actors[shot.owner];
     const lost = Math.min(target.hp, o.damage);
     target.hp = Math.max(0, target.hp - o.damage);
     target.hurtTime = HURT_SECONDS;
     target.lastHitBy = shot.owner;
     target.lastHitTick = sim.tick;
-    shift(map, target, shot.dx * KNOCKBACK, shot.dy * KNOCKBACK);
+    shift(map, target, o.dirX * KNOCKBACK, o.dirY * KNOCKBACK);
     sim.grid.updateDynamic(target.id, target.x, target.y, ACTOR_RADIUS);
     emit(sim, {
       type: 'hit',
@@ -317,53 +419,115 @@ function battle(sim, dt) {
       id: target.id,
       by: shot.owner,
       move: shot.move,
+      ...(wild ? { wild: wild.id, dex: wild.dex } : {}),
       damage: o.damage,
       effect: o.effect,
       hp: target.hp,
       x: target.x,
       y: target.y,
-      dirX: shot.dx,
-      dirY: shot.dy,
+      dirX: o.dirX,
+      dirY: o.dirY,
     });
-    // EXP for the damage done, to both sides: half as much for taking it.
+    // EXP and special charge for the damage done, to both sides: less for taking it.
     gainExp(owner, lost * EXP_DEALT);
-    if (target.hp > 0) gainExp(target, lost * EXP_TAKEN);
-    else {
+    charge(sim, owner, lost * CHARGE_DEALT);
+    if (target.hp > 0) {
+      gainExp(target, lost * EXP_TAKEN);
+      charge(sim, target, lost * CHARGE_TAKEN);
+    } else {
       if (owner) owner.kos++;
       gainExp(owner, EXP_KO);
-      eliminate(sim, target, 'battle', shot.owner);
+      if (wild) eliminate(sim, target, 'wild', -1, { wild: wild.id, dex: wild.dex });
+      else eliminate(sim, target, 'battle', shot.owner);
     }
   }
 }
 
 /**
  * Partners whose EXP is full evolve, lowest id first: into the next species of their line if the match allows
- * one, or else they power up. Either way the trainer heals and their moves hit harder.
+ * one, or else they power up. Either way the trainer heals and their moves hit harder. Once a partner has evolved
+ * twice, a full EXP bar readies its Mega instead, which its trainer holds until they use it.
  */
 function evolve(sim) {
   if (sim.winner >= 0) return;
   for (const a of sim.actors) {
-    if (!a.alive || a.exp < expToEvolve(a.stage)) continue;
-    a.exp -= expToEvolve(a.stage);
+    if (!a.alive || a.exp < expNeeded(a)) continue;
+    if (a.stage >= MAX_STAGE) {
+      // The Mega is ready; the bar stays full until it is used.
+      a.megaReady = true;
+      a.megaForm = pickMega(a.dex, sim.megaRng, sim.canMegaTo);
+      a.exp = MEGA_EXP;
+      emit(sim, { type: 'megaReady', id: a.id, dex: a.dex, form: a.megaForm, x: a.x, y: a.y });
+      continue;
+    }
+    a.exp -= expNeeded(a);
     a.stage++;
     a.power = powerOf(a.stage);
     const from = a.dex;
     const to = from ? nextSpecies(from, sim.evolveRng, sim.canEvolveTo) : 0;
     if (to) Object.assign(a, partnerFor(to));
+    a.canMega = megaOptions(a.dex, sim.canMegaTo).length > 0;
     const before = a.hp;
     a.hp = Math.min(MAX_HP, a.hp + MAX_HP * EVOLVE_HEAL);
     a.evolveTime = EVOLVE_SECONDS;
-    // A full EXP bar stays full once there's nothing left to evolve into.
-    if (!Number.isFinite(expToEvolve(a.stage))) a.exp = 0;
+    // A full EXP bar stays full once there's nothing left to earn; EXP past the last evolution goes to the Mega.
+    if (!Number.isFinite(expNeeded(a))) a.exp = 0;
     emit(sim, { type: 'evolve', id: a.id, from, to, stage: a.stage, heal: a.hp - before, move: a.move, x: a.x, y: a.y });
   }
 }
 
 /**
- * Takes `a` out of the match, placed by how many were left, and crowns the last one standing. `by` is the
- * rival who knocked them out, or -1.
+ * Trainers who asked to Mega Evolve and can, lowest id first: their partner takes its Mega form, with that form's
+ * types and the move that goes with them; it heals them, its moves hit harder and theirs hurt them less. Not while
+ * evolving, or once the match is won.
  */
-function eliminate(sim, a, cause, by = -1) {
+function megaEvolve(sim) {
+  for (const a of sim.actors) {
+    if (!a.intent.mega) continue;
+    a.intent.mega = false;
+    if (!a.alive || !a.megaReady || a.evolveTime > 0 || sim.winner >= 0) continue;
+    a.megaReady = false;
+    a.mega = a.megaForm;
+    a.exp = 0;
+    const types = megaTypes(a.dex, a.mega);
+    if (types) {
+      a.types = types;
+      a.move = moveFor(types);
+      a.specialMove = specialFor(types);
+    }
+    a.power = powerOf(a.stage, true);
+    const before = a.hp;
+    a.hp = Math.min(MAX_HP, a.hp + MAX_HP * MEGA_HEAL);
+    a.evolveTime = MEGA_SECONDS;
+    emit(sim, { type: 'mega', id: a.id, dex: a.dex, form: a.mega, heal: a.hp - before, move: a.move, x: a.x, y: a.y });
+  }
+}
+
+const caught = [];
+
+/** Poké Balls thrown this step, and every ball on its way or wobbling: what it lands on, and whether it holds. */
+function catchWild(sim, dt) {
+  for (const a of sim.actors) {
+    a.throwCooldown = Math.max(0, a.throwCooldown - dt);
+    if (!a.intent.ball) continue;
+    a.intent.ball = false;
+    const event = tryThrow(sim, a);
+    if (!event) continue;
+    a.facing = facingFromVelocity(event.tx - event.x, event.ty - event.y, a.facing);
+    emit(sim, event);
+  }
+  if (!sim.balls.length) return;
+  caught.length = 0;
+  stepBalls(sim, dt, caught);
+  for (const event of caught) emit(sim, event);
+}
+
+/**
+ * Takes `a` out of the match, placed by how many were left, and crowns the last one standing. `cause` is 'battle',
+ * 'storm' or 'wild'; `by` is the rival who knocked them out, or -1; `extra` goes on the event ({ wild, dex } for
+ * the wild Pokémon that did).
+ */
+function eliminate(sim, a, cause, by = -1, extra = null) {
   const place = sim.alive;
   a.hp = 0;
   a.place = place;
@@ -371,12 +535,13 @@ function eliminate(sim, a, cause, by = -1) {
   a.by = by;
   a.state = 'idle';
   a.intent.mx = a.intent.my = 0;
-  emit(sim, { type: 'eliminated', id: a.id, cause, by, place, x: a.x, y: a.y });
+  emit(sim, { type: 'eliminated', id: a.id, cause, by, place, x: a.x, y: a.y, ...extra });
   if (place - 1 === 1) {
     const winner = sim.actors.find((other) => other.alive);
     winner.place = 1;
     sim.winner = winner.id;
     sim.shots.length = 0;
+    sim.strikes.length = 0;
     emit(sim, { type: 'winner', id: winner.id, x: winner.x, y: winner.y });
   }
 }

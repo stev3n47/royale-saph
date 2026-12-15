@@ -2,12 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/core/loop.js';
 import { AIM_SLACK, blocksShot, clearShot, findCuts, findTarget, firstTouch } from '../../src/gameplay/battle.js';
 import { MAX_RANGE, MOVES, moveFor, partnerFor } from '../../src/gameplay/moves.js';
-import { EVOLVE_EXP, EVOLVE_SECONDS, EXP_TAKEN, MAX_STAGE, gainExp, nextSpecies, powerOf } from '../../src/gameplay/evolution.js';
+import {
+  EVOLVE_EXP,
+  EVOLVE_SECONDS,
+  EXP_TAKEN,
+  MAX_STAGE,
+  MEGA_EXP,
+  MEGA_SECONDS,
+  expNeeded,
+  gainExp,
+  nextSpecies,
+  pickMega,
+  powerOf,
+} from '../../src/gameplay/evolution.js';
 import { EVOLUTION_COUNT, evolutionsOf } from '../../src/gameplay/evolutions.js';
 import { tryStartRoll } from '../../src/gameplay/player.js';
 import { MAX_HP, createSim, drainEvents } from '../../src/gameplay/sim.js';
 import { createRng } from '../../src/core/rng.js';
-import { LAST_DEX, typesOf } from '../../src/gameplay/speciesTypes.js';
+import { LAST_DEX, MEGA_COUNT, megaFormsOf, megaTypes, typesOf } from '../../src/gameplay/speciesTypes.js';
 import { DAMAGE_FACTOR, TYPES, TYPE_COLOURS, effectLabel, effectiveness } from '../../src/gameplay/types.js';
 import { generateMap, tileAt } from '../../src/world/mapGen.js';
 import { TILE, isOutdoorTile } from '../../src/world/tiles.js';
@@ -101,7 +113,7 @@ describe('moves', () => {
       expect(MOVES[type].damage * MOVES[type].shots).toBeGreaterThanOrEqual(9);
       expect(MOVES[type].range).toBeLessThanOrEqual(MAX_RANGE);
     }
-    expect(fire).toEqual({ dex: 4, types: ['fire'], move: 'fire' });
+    expect(fire).toEqual({ dex: 4, types: ['fire'], move: 'fire', specialMove: 'special:fire' });
     expect(MOVES[grass.move].name).toBe('Razor Leaf');
     expect(MOVES[electric.move].name).toBe('Thunder Shock');
     expect(moveFor(['unknown'])).toBe('normal');
@@ -371,7 +383,7 @@ describe('evolving', () => {
 
   it('powers up a partner with nothing to evolve into, and stops after two', () => {
     const charizard = partnerFor(6);
-    const sim = duel([charizard, partnerFor(19)]);
+    const sim = duel([charizard, partnerFor(19)], 4, { canMegaTo: () => false });
     const [a] = sim.actors;
     a.exp = EVOLVE_EXP[0] - 1;
     expect(strike(sim).find((e) => e.type === 'evolve')).toMatchObject({ from: 6, to: 0, stage: 1 });
@@ -394,3 +406,97 @@ describe('evolving', () => {
     expect(eevee).toMatchObject({ dex: 134, types: ['water'], move: 'water' });
   });
 });
+
+describe('Mega Evolution', () => {
+  /** Actor 0 uses its move at actor 1 once; returns every event over the next `seconds`. */
+  function strike(sim, seconds = 1) {
+    const [a, b] = sim.actors;
+    Object.assign(a.intent, { attack: true, aimX: b.x - a.x, aimY: b.y - a.y });
+    return run(sim, seconds);
+  }
+  /** Actor `a` as if its partner had evolved twice. */
+  function evolved(a) {
+    a.stage = MAX_STAGE;
+    a.power = powerOf(MAX_STAGE);
+  }
+
+  it('knows every Mega and Primal form, with its types', () => {
+    expect(MEGA_COUNT).toBeGreaterThan(90);
+    expect(megaFormsOf(6).map((m) => m.form)).toEqual(['mega-x', 'mega-y']);
+    expect(megaTypes(6, 'mega-x')).toEqual(['fire', 'dragon']);
+    expect(megaTypes(6, 'mega-y')).toEqual(['fire', 'flying']);
+    expect(megaTypes(382, 'primal')).toEqual(['water']);
+    expect(megaTypes(181, 'mega')).toEqual(['electric', 'dragon']);
+    expect(megaFormsOf(19)).toEqual([]);
+    expect(megaTypes(19, 'mega')).toBe(null);
+    expect(pickMega(6, createRng(1), (dex, form) => form === 'mega-y')).toBe('mega-y');
+    expect(pickMega(6, createRng(1), () => false)).toBe('');
+    const picks = new Set(Array.from({ length: 20 }, (_, i) => pickMega(6, createRng(i))));
+    expect([...picks].sort()).toEqual(['mega-x', 'mega-y']);
+  });
+
+  it('asks for Mega EXP only of a twice-evolved partner whose species has a Mega', () => {
+    expect(expNeeded({ stage: 0, canMega: true })).toBe(EVOLVE_EXP[0]);
+    expect(expNeeded({ stage: MAX_STAGE, canMega: true })).toBe(MEGA_EXP);
+    expect(expNeeded({ stage: MAX_STAGE, canMega: false })).toBe(Infinity);
+    expect(expNeeded({ stage: MAX_STAGE, canMega: true, megaReady: true })).toBe(Infinity);
+    expect(expNeeded({ stage: MAX_STAGE, canMega: true, mega: 'mega' })).toBe(Infinity);
+    const raticate = duel([partnerFor(20), partnerFor(19)]).actors[0];
+    expect(raticate.canMega).toBe(false);
+    expect(duel([partnerFor(6), partnerFor(19)]).actors[0].canMega).toBe(true);
+    expect(duel([partnerFor(6), partnerFor(19)], 4, { canMegaTo: () => false }).actors[0].canMega).toBe(false);
+  });
+
+  it('readies the Mega when the EXP fills, and holds it until the trainer uses it', () => {
+    const sim = duel([partnerFor(6), partnerFor(1)], 4, { canMegaTo: (dex, form) => form === 'mega-x' });
+    const [charizard] = sim.actors;
+    evolved(charizard);
+    charizard.exp = MEGA_EXP - 1;
+    const events = strike(sim);
+    expect(events.find((e) => e.type === 'megaReady')).toMatchObject({ id: 0, dex: 6, form: 'mega-x' });
+    expect(events.some((e) => e.type === 'mega')).toBe(false);
+    expect(charizard).toMatchObject({ megaReady: true, megaForm: 'mega-x', mega: '', exp: MEGA_EXP });
+    // Held: more hits earn nothing, and nothing happens until it is asked for.
+    run(sim, 1);
+    strike(sim);
+    expect(charizard).toMatchObject({ megaReady: true, mega: '', exp: MEGA_EXP });
+    charizard.hp = 40;
+    charizard.intent.mega = true;
+    const mega = run(sim, 0.1).find((e) => e.type === 'mega');
+    expect(mega).toMatchObject({ id: 0, dex: 6, form: 'mega-x', heal: 50, move: 'fire' });
+    expect(charizard).toMatchObject({ mega: 'mega-x', megaReady: false, types: ['fire', 'dragon'], move: 'fire', hp: 90, exp: 0 });
+    expect(charizard.power).toBeCloseTo(1.3 * 1.25);
+    expect(charizard.evolveTime).toBeGreaterThan(MEGA_SECONDS - 0.2);
+    // Once a match.
+    charizard.intent.mega = true;
+    expect(run(sim, 2).some((e) => e.type === 'mega')).toBe(false);
+  });
+
+  it('ignores the ask without a Mega ready', () => {
+    const sim = duel([partnerFor(6), partnerFor(1)]);
+    sim.actors[0].intent.mega = true;
+    expect(run(sim, 0.2).some((e) => e.type === 'mega')).toBe(false);
+    expect(sim.actors[0].mega).toBe('');
+  });
+
+  it('hits harder with a Mega, and its trainer takes less', () => {
+    const sim = duel([partnerFor(6), partnerFor(3)], 4, { canMegaTo: (dex, form) => form !== 'mega-y' });
+    const [charizard, venusaur] = sim.actors;
+    // Ember on Venusaur, super effective: 10 x 1.5.
+    expect(strike(sim).find((e) => e.type === 'hit').damage).toBe(15);
+    run(sim, 1);
+    // Venusaur Mega Evolved: it takes 85% of that.
+    Object.assign(venusaur, { stage: MAX_STAGE, megaReady: true, megaForm: 'mega' });
+    venusaur.intent.mega = true;
+    run(sim, MEGA_SECONDS + 0.1);
+    expect(venusaur.mega).toBe('mega');
+    expect(strike(sim).find((e) => e.type === 'hit').damage).toBe(13);
+    run(sim, 1);
+    // Charizard Mega Evolved too, at its second stage: 10 x 1.5 x 1.3 x 1.25 x 0.85.
+    Object.assign(charizard, { stage: MAX_STAGE, megaReady: true, megaForm: 'mega-x' });
+    charizard.intent.mega = true;
+    run(sim, MEGA_SECONDS + 0.1);
+    expect(strike(sim).find((e) => e.type === 'hit').damage).toBe(21);
+  });
+});
+

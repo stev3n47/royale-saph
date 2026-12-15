@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STEP } from '../../src/core/loop.js';
 import { createRng } from '../../src/core/rng.js';
 import { createBots, updateBots } from '../../src/gameplay/ai.js';
-import { partnerFor } from '../../src/gameplay/moves.js';
+import { SPECIALS, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents } from '../../src/gameplay/sim.js';
 import { generateMap, tileAt } from '../../src/world/mapGen.js';
 import { isOutdoorTile } from '../../src/world/tiles.js';
@@ -81,6 +81,61 @@ describe('bots in battle', () => {
     expect(cuts.length).toBeGreaterThan(0);
     expect(cuts.every((e) => e.by === 0 && e.id === 1)).toBe(true);
     expect(sim.actors[0].cuts).toBe(cuts.length);
+  });
+
+  it('Mega Evolve in a battle once hurt, and at once when badly hurt', () => {
+    const ready = (a, hp) => Object.assign(a, { stage: 2, megaReady: true, megaForm: 'mega-x', hp });
+    // In a battle, still healthy: not at once, but soon enough.
+    const { sim, bots } = pair(4, 3, [partnerFor(6), partnerFor(7), partnerFor(4)]);
+    ready(sim.actors[0], 100);
+    const events = play(sim, bots, 0.1);
+    expect(events.some((e) => e.type === 'mega')).toBe(false);
+    sim.actors[0].hp = 60;
+    expect(play(sim, bots, 0.5).find((e) => e.type === 'mega')).toMatchObject({ id: 0, form: 'mega-x' });
+    // Badly hurt, with nobody near: at once.
+    const alone = pair(40, 0, [partnerFor(6), partnerFor(7), partnerFor(4)]);
+    ready(alone.sim.actors[0], 30);
+    expect(play(alone.sim, alone.bots, 0.1).some((e) => e.type === 'mega' && e.id === 0)).toBe(true);
+  });
+
+  it('use a full special on a rival in reach, and roll out from under a rain', () => {
+    // Pikachu's Thunder at Charmander four tiles off.
+    const { sim, bots } = pair(4, 3);
+    sim.actors[0].charge = 1;
+    for (const brain of bots.brains.values()) brain.skill = 1;
+    const events = play(sim, bots, 2);
+    const special = events.find((e) => e.type === 'special');
+    expect(special).toMatchObject({ id: 0, kind: 'rain' });
+    // Aimed at the rival, a little ahead of where it is going.
+    const reach = Math.hypot(special.tx - special.x, special.ty - special.y);
+    expect(reach).toBeGreaterThan(2);
+    expect(reach).toBeLessThanOrEqual(SPECIALS.electric.range + 1e-9);
+    // Charmander, under it, rolls away from at least one strike.
+    expect(events.some((e) => e.type === 'roll' && e.id === 1 && e.tick > special.tick)).toBe(true);
+    // Not when the meter isn't full.
+    const empty = pair(4, 3);
+    expect(play(empty.sim, empty.bots, 2).some((e) => e.type === 'special')).toBe(false);
+  });
+
+  it('throw a Poké Ball at a wild Pokémon worth catching, out of battle only', () => {
+    // One bot on its own (the other far off and out), with a Pidgeotto standing near it.
+    const lone = (stage) => {
+      const sim = createSim({ map, seed: 77, actorCount: 3, partners: [partnerFor(1), partnerFor(4), partnerFor(7)], wild: [17] });
+      const at = openSpot(6);
+      Object.assign(sim.actors[0], { kind: 'bot', x: at.x, y: at.y, px: at.x, py: at.y, stage, bag: { greatBall: 1 } });
+      for (const a of sim.actors.slice(1)) Object.assign(a, { kind: 'bot', x: 5.5, y: 5.5, px: 5.5, py: 5.5, alive: false });
+      Object.assign(sim.wild[0], { x: at.x + 3, y: at.y, px: at.x + 3, py: at.y, home: { x: at.x + 3, y: at.y }, wait: 1e9 });
+      Object.assign(sim.storm, { phase: 0, stage: 'wait', timeLeft: 1e9, x: at.x, y: at.y, radius: 1000, next: { x: at.x, y: at.y, radius: 900 } });
+      const bots = createBots(sim);
+      for (const brain of bots.brains.values()) Object.assign(brain, { pause: 1e9 });
+      return { sim, bots };
+    };
+    const keen = lone(1);
+    const events = play(keen.sim, keen.bots, 6);
+    expect(events.find((e) => e.type === 'ballThrow')).toMatchObject({ id: 0, item: 'greatBall', dex: 17 });
+    // Its partner has evolved twice: a Pidgeotto isn't worth the ball.
+    const proud = lone(2);
+    expect(play(proud.sim, proud.bots, 6).some((e) => e.type === 'ballThrow')).toBe(false);
   });
 
   it('knock each other out over a whole match, the same way each time', () => {

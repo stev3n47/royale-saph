@@ -5,7 +5,7 @@ import { limitConcurrency, withTimeout } from '../../src/assets/remote.js';
 import { choosePokemon, loadPartnerModels } from '../../src/assets/roster.js';
 import { LOSE_SECONDS } from '../../src/engine/actorViews.js';
 import { FOLLOW_DISTANCE, PARTNER_MAX_PIXELS, createPartners } from '../../src/engine/partners.js';
-import { EVOLVE_SECONDS } from '../../src/gameplay/evolution.js';
+import { EVOLVE_SECONDS, MEGA_SECONDS } from '../../src/gameplay/evolution.js';
 import { createSpeciesCache, scaleFor } from '../../src/engine/species.js';
 import { createTrail } from '../../src/engine/trail.js';
 
@@ -156,7 +156,7 @@ describe('partners', () => {
       species: createSpeciesCache({ build: turningSpecies }),
       onSendOut: (i) => (thrown.push(i), sendOut),
       onAppear: (x, y) => appeared.push([x, y]),
-      onEvolved: (i, x, y, changed) => evolved.push({ i, changed, at: time }),
+      onEvolved: (i, x, y, changed, mega) => evolved.push({ i, changed, at: time, ...(mega ? { mega } : {}) }),
       revealLead,
     });
     // Seconds of updates so far, so tests can tell when things happened.
@@ -285,6 +285,19 @@ describe('partners', () => {
     expect(partners.shownAs(0)).toBe('wartortle');
     expect(rootsOf(scene, 0)).toHaveLength(1);
     expect(evolved.map((e) => [e.i, e.changed])).toEqual([[1, false], [0, true]]);
+  });
+
+  it('Mega Evolve the same way, a little longer, into the Mega form', () => {
+    const { partners, evolved, step } = setup();
+    partners.add(model('squirtle'));
+    partners.add(model('blastoise-mega'));
+    step(0.1);
+    partners.evolve(0, 'blastoise-mega', { mega: true });
+    step(EVOLVE_SECONDS + 0.05);
+    expect(evolved).toEqual([]); // an evolution would have shown by now
+    step(MEGA_SECONDS - EVOLVE_SECONDS);
+    expect(evolved).toEqual([{ i: 0, changed: true, mega: true, at: expect.closeTo(0.1 + MEGA_SECONDS, 1) }]);
+    expect(partners.shownAs(0)).toBe('blastoise-mega');
   });
 
   it('come out as the new species if their trainer evolved before they were out', () => {

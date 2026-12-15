@@ -6,7 +6,7 @@
 export const SPRITE_COLLAB_COMMIT = '92ea6d78ed54674d89304af604420f63179d57be';
 
 /** Who drew the sprites and portraits (the primary credit of each), from credit_names.txt. */
-export const ARTISTS = Object.freeze(["◥θ┴θ◤","0palite","AllPatchedUp","an unnamed SpriteCollab artist","avalancheman","Aviivix","Axcel","baronessfaron","bwappi","Caitemis","Chesyon","chime","CHUNSOFT","DavKriz","Deeshura","Dejais","Deleca7755","distress","Emboarger","Emmuffin","Estelarists","EzerArt","Fable","FerMrack","FlowerSnek","Fresco","FrivolousAqua","G〜","gromchurch","Ichor","Inv3rse","Jelly","JFain","Jhony-Rex","Johanne2","JustAGunk","Katach314","LazerBlitz","LightBlueBlaze","Limomon","Michael12","mixy:3","MonochromeKirby","mosscoated","mucrush","nataniel-sama","NeroIntruder","Noivern","NOLASMOR","Noo","Novie","pi3.14","Pink_no_tori","Pokejavi.","powercristal","programmedsleepstate","RacieB","Reimu\\_needs\\_$$$","RelicCipher","Riodise","Shadowcrafts","ShyStarryRain","Smalusion","Soulja","stressparticles","TawnySoup","Top_Kec","VOID","XxWindpawxX"]);
+export const ARTISTS = Object.freeze(["◥θ┴θ◤","0palite","AllPatchedUp","an unnamed SpriteCollab artist","avalancheman","Aviivix","Axcel","baronessfaron","bwappi","Caitemis","Chesyon","chime","CHUNSOFT","CinderedPhoenix","DavKriz","Deeshura","Dejais","Deleca7755","distress","Emboarger","Emmuffin","Estelarists","EzerArt","Fable","FerMrack","FlowerSnek","Fresco","FrivolousAqua","G〜","gromchurch","Ichor","Inv3rse","Jelly","JFain","Jhony-Rex","Johanne2","JustAGunk","Katach314","Keldaan","Kevin0itachi","LazerBlitz","LightBlueBlaze","Limomon","Michael12","mixy:3","MonochromeKirby","mosscoated","mucrush","nataniel-sama","NeroIntruder","Noivern","NOLASMOR","Noo","Novie","pi3.14","Pink_no_tori","Pokejavi.","powercristal","programmedsleepstate","RacieB","Reimu\\_needs\\_$$$","RelicCipher","Riodise","Shadowcrafts","ShyStarryRain","Smalusion","Sonikku_A","Soulja","stressparticles","Sugi","TawnySoup","Top_Kec","VOID","XxWindpawxX"]);
 
 /** dex,name,sprite artist,portrait artist per species, as indices into ARTISTS; species split by ';'. */
 const TABLE =
@@ -91,85 +91,85 @@ const TABLE =
   '12,12;476,Probopass,12,12;477,Dusknoir,12,12;478,Froslass,12,12;479,Rotom,12,12;480,Uxie,12,12;481,Mesprit,12,' +
   '12;482,Azelf,12,12;483,Dialga,12,12;484,Palkia,12,12;485,Heatran,12,12;486,Regigigas,12,12;487,Giratina,12,12;' +
   '488,Cresselia,12,12;489,Phione,12,12;490,Manaphy,12,12;491,Darkrai,12,12;492,Shaymin,12,12;493,Arceus,7,7;494,' +
-  'Victini,7,42;495,Snivy,46,19;496,Servine,46,14;497,Serperior,46,19;498,Tepig,46,47;499,Pignite,46,20;500,Emboa' +
-  'r,46,27;501,Oshawott,19,19;502,Dewott,32,7;503,Samurott,66,19;504,Patrat,52,7;505,Watchog,7,7;506,Lillipup,7,7' +
-  ';507,Herdier,38,7;508,Stoutland,32,66;509,Purrloin,7,7;510,Liepard,38,7;511,Pansage,53,66;512,Simisage,7,27;51' +
-  '3,Pansear,2,3;515,Panpour,53,19;517,Munna,7,44;518,Musharna,7,7;519,Pidove,54,65;521,Unfezant,66,20;524,Roggen' +
-  'rola,54,20;525,Boldore,63,19;526,Gigalith,63,27;527,Woobat,46,19;528,Swoobat,46,44;529,Drilbur,7,20;530,Excadr' +
-  'ill,63,7;531,Audino,7,7;532,Timburr,36,27;533,Gurdurr,63,27;534,Conkeldurr,30,44;535,Tympole,32,27;536,Palpito' +
-  'ad,32,44;537,Seismitoad,63,27;539,Sawk,19,44;540,Sewaddle,18,19;541,Swadloon,7,19;542,Leavanny,7,7;543,Veniped' +
-  'e,63,63;544,Whirlipede,27,27;545,Scolipede,7,19;546,Cottonee,19,19;547,Whimsicott,32,7;548,Petilil,19,19;549,L' +
-  'illigant,54,19;550,Basculin,52,27;551,Sandile,47,47;552,Krokorok,63,19;553,Krookodile,63,7;554,Darumaka,52,19;' +
-  '555,Darmanitan,63,27;556,Maractus,32,7;557,Dwebble,52,19;559,Scraggy,63,63;560,Scrafty,7,46;561,Sigilyph,63,27' +
-  ';562,Yamask,40,19;563,Cofagrigus,52,66;566,Archen,63,19;567,Archeops,66,66;568,Trubbish,54,54;569,Garbodor,7,1' +
-  '9;570,Zorua,19,7;571,Zoroark,7,1;572,Minccino,54,44;573,Cinccino,7,19;574,Gothita,7,7;575,Gothorita,7,7;576,Go' +
-  'thitelle,7,7;577,Solosis,0,19;578,Duosion,54,0;579,Reuniclus,19,19;580,Ducklett,7,18;581,Swanna,36,27;582,Vani' +
-  'llite,7,48;583,Vanillish,32,44;584,Vanilluxe,7,27;585,Deerling,7,7;586,Sawsbuck,7,7;587,Emolga,7,19;588,Karrab' +
-  'last,52,44;589,Escavalier,32,7;590,Foongus,32,20;594,Alomomola,30,20;595,Joltik,7,66;596,Galvantula,32,20;597,' +
-  'Ferroseed,27,27;598,Ferrothorn,66,27;599,Klink,64,19;600,Klang,7,19;601,Klinklang,7,19;602,Tynamo,43,19;603,Ee' +
-  'lektrik,54,20;604,Eelektross,63,20;605,Elgyem,39,49;606,Beheeyem,63,49;607,Litwick,19,19;608,Lampent,7,19;609,' +
-  'Chandelure,7,19;610,Axew,26,27;611,Fraxure,66,14;612,Haxorus,52,19;613,Cubchoo,18,27;614,Beartic,7,20;615,Cryo' +
-  'gonal,7,27;617,Accelgor,34,7;619,Mienfoo,32,25;620,Mienshao,7,7;621,Druddigon,7,14;622,Golett,63,7;623,Golurk,' +
-  '63,7;624,Pawniard,7,47;625,Bisharp,19,19;627,Rufflet,0,19;628,Braviary,9,49;629,Vullaby,7,19;630,Mandibuzz,54,' +
-  '19;631,Heatmor,7,7;632,Durant,7,7;633,Deino,33,44;634,Zweilous,52,19;635,Hydreigon,66,7;636,Larvesta,7,7;637,V' +
-  'olcarona,51,27;638,Cobalion,54,14;639,Terrakion,19,49;640,Virizion,7,7;641,Tornadus,66,27;642,Thundurus,66,27;' +
-  '643,Reshiram,66,19;644,Zekrom,66,7;645,Landorus,66,27;646,Kyurem,19,49;647,Keldeo,7,3;648,Meloetta,7,16;649,Ge' +
-  'nesect,18,11;650,Chespin,19,49;651,Quilladin,0,7;652,Chesnaught,63,63;653,Fennekin,62,27;654,Braixen,19,19;655' +
-  ',Delphox,33,19;656,Froakie,19,19;657,Frogadier,9,7;658,Greninja,33,19;659,Bunnelby,51,7;660,Diggersby,51,5;661' +
-  ',Fletchling,6,19;662,Fletchinder,19,10;663,Talonflame,63,27;664,Scatterbug,59,27;665,Spewpa,19,19;666,Vivillon' +
-  ',19,19;667,Litleo,9,27;669,Flabébé,7,7;670,Floette,7,7;671,Florges,7,7;672,Skiddo,65,19;673,Gogoat,32,27;674,P' +
-  'ancham,7,19;675,Pangoro,63,7;676,Furfrou,7,5;677,Espurr,46,7;678,Meowstic,46,19;679,Honedge,19,27;680,Doublade' +
-  ',19,7;681,Aegislash,66,7;682,Spritzee,7,7;684,Swirlix,41,7;685,Slurpuff,41,41;686,Inkay,7,5;687,Malamar,63,7;6' +
-  '88,Binacle,63,7;689,Barbaracle,63,27;690,Skrelp,66,7;691,Dragalge,7,7;692,Clauncher,33,7;693,Clawitzer,52,7;69' +
-  '4,Helioptile,19,49;695,Heliolisk,19,19;696,Tyrunt,46,46;697,Tyrantrum,33,46;698,Amaura,19,19;699,Aurorus,19,19' +
-  ';700,Sylveon,7,19;701,Hawlucha,19,63;702,Dedenne,30,19;703,Carbink,9,7;704,Goomy,19,56;705,Sliggoo,46,7;706,Go' +
-  'odra,19,7;707,Klefki,0,7;708,Phantump,19,7;709,Trevenant,7,7;710,Pumpkaboo,7,7;711,Gourgeist,32,7;712,Bergmite' +
-  ',7,47;713,Avalugg,7,47;714,Noibat,32,47;715,Noivern,63,47;716,Xerneas,7,7;717,Yveltal,66,66;718,Zygarde,63,49;' +
-  '719,Diancie,19,7;720,Hoopa,55,55;721,Volcanion,15,66;722,Rowlet,57,19;723,Dartrix,57,0;724,Decidueye,57,7;725,' +
-  'Litten,66,19;726,Torracat,0,7;727,Incineroar,4,7;728,Popplio,0,22;729,Brionne,0,7;730,Primarina,7,7;731,Pikipe' +
-  'k,24,5;734,Yungoos,7,19;736,Grubbin,63,32;737,Charjabug,63,14;738,Vikavolt,63,7;739,Crabrawler,63,19;740,Crabo' +
-  'minable,63,19;741,Oricorio,7,19;742,Cutiefly,7,7;743,Ribombee,7,19;744,Rockruff,7,19;745,Lycanroc,7,19;746,Wis' +
-  'hiwashi,7,11;747,Mareanie,7,5;748,Toxapex,7,27;749,Mudbray,29,8;750,Mudsdale,8,8;751,Dewpider,63,63;752,Araqua' +
-  'nid,63,63;753,Fomantis,19,5;754,Lurantis,7,19;755,Morelull,7,19;757,Salandit,7,7;758,Salazzle,63,7;759,Stufful' +
-  ',32,7;760,Bewear,7,7;761,Bounsweet,7,7;762,Steenee,32,32;763,Tsareena,7,7;764,Comfey,7,7;766,Passimian,7,27;76' +
-  '7,Wimpod,63,63;768,Golisopod,63,16;769,Sandygast,19,32;770,Palossand,7,19;771,Pyukumuku,27,63;772,Type: Null,6' +
-  '6,7;773,Silvally,66,19;774,Minior,7,7;775,Komala,19,66;776,Turtonator,19,65;777,Togedemaru,19,19;778,Mimikyu,7' +
-  ',19;779,Bruxish,7,7;780,Drampa,19,7;781,Dhelmise,7,19;782,Jangmo-o,63,7;783,Hakamo-o,66,27;784,Kommo-o,66,19;7' +
-  '85,Tapu Koko,7,7;786,Tapu Lele,7,7;787,Tapu Bulu,32,7;788,Tapu Fini,32,7;789,Cosmog,18,68;790,Cosmoem,7,18;791' +
-  ',Solgaleo,45,1;792,Lunala,7,14;793,Nihilego,19,28;794,Buzzwole,66,63;795,Pheromosa,7,7;796,Xurkitree,66,19;797' +
-  ',Celesteela,66,7;798,Kartana,66,32;799,Guzzlord,66,18;800,Necrozma,33,1;801,Magearna,7,7;802,Marshadow,15,66;8' +
-  '03,Poipole,18,68;804,Naganadel,66,18;805,Stakataka,66,18;806,Blacephalon,66,18;807,Zeraora,19,19;808,Meltan,24' +
-  ',27;809,Melmetal,33,27;810,Grookey,8,27;811,Thwackey,7,19;812,Rillaboom,7,27;813,Scorbunny,46,46;814,Raboot,19' +
-  ',46;815,Cinderace,46,19;816,Sobble,32,19;817,Drizzile,32,19;818,Inteleon,65,19;819,Skwovet,33,27;820,Greedent,' +
-  '33,27;821,Rookidee,40,27;822,Corvisquire,19,19;823,Corviknight,45,21;824,Blipbug,63,19;825,Dottler,63,19;826,O' +
-  'rbeetle,33,7;827,Nickit,66,66;828,Thievul,62,19;829,Gossifleur,7,19;830,Eldegoss,66,21;831,Wooloo,19,19;832,Du' +
-  'bwool,66,27;833,Chewtle,45,21;834,Drednaw,45,21;835,Yamper,58,58;836,Boltund,66,19;837,Rolycoly,7,3;840,Applin' +
-  ',19,19;841,Flapple,19,21;842,Appletun,19,19;843,Silicobra,63,31;844,Sandaconda,63,7;845,Cramorant,27,27;846,Ar' +
-  'rokuda,33,9;847,Barraskewda,63,7;848,Toxel,7,21;849,Toxtricity,7,19;850,Sizzlipede,63,19;851,Centiskorch,63,7;' +
-  '852,Clobbopus,19,19;853,Grapploct,63,63;854,Sinistea,7,21;855,Polteageist,32,21;856,Hatenna,7,21;857,Hattrem,7' +
-  ',7;858,Hatterene,7,7;859,Impidimp,7,19;860,Morgrem,32,7;861,Grimmsnarl,7,27;862,Obstagoon,7,7;863,Perrserker,3' +
-  '4,7;864,Cursola,32,19;867,Runerigus,66,7;869,Alcremie,19,19;871,Pincurchin,40,19;872,Snom,32,31;873,Frosmoth,3' +
-  '3,19;875,Eiscue,7,7;876,Indeedee,32,19;877,Morpeko,19,19;878,Cufant,19,20;880,Dracozolt,63,19;881,Arctozolt,63' +
-  ',63;882,Dracovish,7,19;884,Duraludon,63,21;885,Dreepy,33,27;886,Drakloak,33,19;887,Dragapult,19,19;888,Zacian,' +
-  '7,19;889,Zamazenta,23,27;890,Eternatus,63,63;891,Kubfu,66,35;892,Urshifu,7,19;894,Regieleki,7,21;895,Regidrago' +
-  ',7,21;896,Glastrier,32,7;897,Spectrier,7,19;898,Calyrex,23,21;899,Wyrdeer,67,27;900,Kleavor,63,63;901,Ursaluna' +
-  ',19,27;902,Basculegion,63,27;903,Sneasler,63,19;904,Overqwil,32,50;905,Enamorus,7,7;906,Sprigatito,19,19;907,F' +
-  'loragato,0,19;908,Meowscarada,37,17;909,Fuecoco,32,27;910,Crocalor,63,0;911,Skeledirge,63,0;912,Quaxly,32,19;9' +
-  '13,Quaxwell,19,0;914,Quaquaval,66,66;915,Lechonk,18,19;916,Oinkologne,13,19;918,Spidops,7,27;919,Nymble,32,7;9' +
-  '20,Lokix,63,27;921,Pawmi,61,19;922,Pawmo,61,27;923,Pawmot,7,19;924,Tandemaus,7,27;925,Maushold,7,27;926,Fidoug' +
-  'h,19,19;927,Dachsbun,7,19;928,Smoliv,19,19;930,Arboliva,51,19;932,Nacli,13,19;933,Naclstack,63,27;934,Garganac' +
-  'l,7,27;935,Charcadet,19,19;936,Armarouge,63,27;937,Ceruledge,7,7;938,Tadbulb,30,0;939,Bellibolt,27,27;940,Watt' +
-  'rel,63,5;941,Kilowattrel,63,27;946,Bramblin,34,19;951,Capsakid,51,27;952,Scovillain,51,27;953,Rellor,34,47;955' +
-  ',Flittle,19,19;957,Tinkatink,32,19;958,Tinkatuff,32,19;959,Tinkaton,19,19;960,Wiglett,39,19;961,Wugtrio,7,19;9' +
-  '62,Bombirdier,32,7;963,Finizen,7,0;964,Palafin,7,0;965,Varoom,63,27;966,Revavroom,63,27;967,Cyclizar,7,27;969,' +
-  'Glimmet,27,27;970,Glimmora,27,27;971,Greavard,51,19;972,Houndstone,7,19;974,Cetoddle,51,19;975,Cetitan,51,19;9' +
-  '76,Veluza,24,27;977,Dondozo,63,7;978,Tatsugiri,19,19;979,Annihilape,66,7;980,Clodsire,36,19;981,Farigiraf,66,7' +
-  ';982,Dudunsparce,51,19;983,Kingambit,66,27;984,Great Tusk,27,65;985,Scream Tail,7,27;987,Flutter Mane,7,7;988,' +
-  'Slither Wing,63,7;989,Sandy Shocks,63,19;991,Iron Bundle,32,7;992,Iron Hands,51,27;994,Iron Moth,51,7;995,Iron' +
-  ' Thorns,63,27;996,Frigibax,63,27;997,Arctibax,63,0;998,Baxcalibur,63,27;1000,Gholdengo,7,19;1004,Chi-Yu,51,19;' +
-  '1005,Roaring Moon,23,17;1006,Iron Valiant,19,7;1007,Koraidon,7,19;1009,Walking Wake,27,19;1010,Iron Leaves,51,' +
-  '19;1011,Dipplin,63,19;1012,Poltchageist,60,19;1013,Sinistcha,60,19;1015,Munkidori,32,19;1016,Fezandipiti,19,19' +
-  ';1017,Ogerpon,7,0;1018,Archaludon,63,19;1019,Hydrapple,63,19;1024,Terapagos,27,19';
+  'Victini,7,45;495,Snivy,49,20;496,Servine,49,15;497,Serperior,49,20;498,Tepig,49,50;499,Pignite,49,21;500,Emboa' +
+  'r,49,28;501,Oshawott,20,20;502,Dewott,33,7;503,Samurott,71,20;504,Patrat,55,7;505,Watchog,7,7;506,Lillipup,7,7' +
+  ';507,Herdier,41,7;508,Stoutland,33,71;509,Purrloin,7,7;510,Liepard,41,7;511,Pansage,56,71;512,Simisage,7,28;51' +
+  '3,Pansear,2,3;515,Panpour,56,20;517,Munna,7,47;518,Musharna,7,7;519,Pidove,57,70;521,Unfezant,71,21;524,Roggen' +
+  'rola,57,21;525,Boldore,67,20;526,Gigalith,67,28;527,Woobat,49,20;528,Swoobat,49,47;529,Drilbur,7,21;530,Excadr' +
+  'ill,67,7;531,Audino,7,7;532,Timburr,37,28;533,Gurdurr,67,28;534,Conkeldurr,31,47;535,Tympole,33,28;536,Palpito' +
+  'ad,33,47;537,Seismitoad,67,28;539,Sawk,20,47;540,Sewaddle,19,20;541,Swadloon,7,20;542,Leavanny,7,7;543,Veniped' +
+  'e,67,67;544,Whirlipede,28,28;545,Scolipede,7,20;546,Cottonee,20,20;547,Whimsicott,33,7;548,Petilil,20,20;549,L' +
+  'illigant,57,20;550,Basculin,55,28;551,Sandile,50,50;552,Krokorok,67,20;553,Krookodile,67,7;554,Darumaka,55,20;' +
+  '555,Darmanitan,67,28;556,Maractus,33,7;557,Dwebble,55,20;559,Scraggy,67,67;560,Scrafty,7,49;561,Sigilyph,67,28' +
+  ';562,Yamask,43,20;563,Cofagrigus,55,71;566,Archen,67,20;567,Archeops,71,71;568,Trubbish,57,57;569,Garbodor,7,2' +
+  '0;570,Zorua,20,7;571,Zoroark,7,1;572,Minccino,57,47;573,Cinccino,7,20;574,Gothita,7,7;575,Gothorita,7,7;576,Go' +
+  'thitelle,7,7;577,Solosis,0,20;578,Duosion,57,0;579,Reuniclus,20,20;580,Ducklett,7,19;581,Swanna,37,28;582,Vani' +
+  'llite,7,51;583,Vanillish,33,47;584,Vanilluxe,7,28;585,Deerling,7,7;586,Sawsbuck,7,7;587,Emolga,7,20;588,Karrab' +
+  'last,55,47;589,Escavalier,33,7;590,Foongus,33,21;594,Alomomola,31,21;595,Joltik,7,71;596,Galvantula,33,21;597,' +
+  'Ferroseed,28,28;598,Ferrothorn,71,28;599,Klink,68,20;600,Klang,7,20;601,Klinklang,7,20;602,Tynamo,46,20;603,Ee' +
+  'lektrik,57,21;604,Eelektross,67,21;605,Elgyem,42,52;606,Beheeyem,67,52;607,Litwick,20,20;608,Lampent,7,20;609,' +
+  'Chandelure,7,20;610,Axew,27,28;611,Fraxure,71,15;612,Haxorus,55,20;613,Cubchoo,19,28;614,Beartic,7,21;615,Cryo' +
+  'gonal,7,28;617,Accelgor,35,7;619,Mienfoo,33,26;620,Mienshao,7,7;621,Druddigon,7,15;622,Golett,67,7;623,Golurk,' +
+  '67,7;624,Pawniard,7,50;625,Bisharp,20,20;627,Rufflet,0,20;628,Braviary,9,52;629,Vullaby,7,20;630,Mandibuzz,57,' +
+  '20;631,Heatmor,7,7;632,Durant,7,7;633,Deino,34,47;634,Zweilous,55,20;635,Hydreigon,71,7;636,Larvesta,7,7;637,V' +
+  'olcarona,54,28;638,Cobalion,57,15;639,Terrakion,20,52;640,Virizion,7,7;641,Tornadus,71,28;642,Thundurus,71,28;' +
+  '643,Reshiram,71,20;644,Zekrom,71,7;645,Landorus,71,28;646,Kyurem,20,52;647,Keldeo,7,3;648,Meloetta,7,17;649,Ge' +
+  'nesect,19,11;650,Chespin,20,52;651,Quilladin,0,7;652,Chesnaught,67,67;653,Fennekin,65,28;654,Braixen,20,20;655' +
+  ',Delphox,34,20;656,Froakie,20,20;657,Frogadier,9,7;658,Greninja,34,20;659,Bunnelby,54,7;660,Diggersby,54,5;661' +
+  ',Fletchling,6,20;662,Fletchinder,20,10;663,Talonflame,67,28;664,Scatterbug,62,28;665,Spewpa,20,20;666,Vivillon' +
+  ',20,20;667,Litleo,9,28;669,Flabébé,7,7;670,Floette,7,7;671,Florges,7,7;672,Skiddo,70,20;673,Gogoat,33,28;674,P' +
+  'ancham,7,20;675,Pangoro,67,7;676,Furfrou,7,5;677,Espurr,49,7;678,Meowstic,49,20;679,Honedge,20,28;680,Doublade' +
+  ',20,7;681,Aegislash,71,7;682,Spritzee,7,7;684,Swirlix,44,7;685,Slurpuff,44,44;686,Inkay,7,5;687,Malamar,67,7;6' +
+  '88,Binacle,67,7;689,Barbaracle,67,28;690,Skrelp,71,7;691,Dragalge,7,7;692,Clauncher,34,7;693,Clawitzer,55,7;69' +
+  '4,Helioptile,20,52;695,Heliolisk,20,20;696,Tyrunt,49,49;697,Tyrantrum,34,49;698,Amaura,20,20;699,Aurorus,20,20' +
+  ';700,Sylveon,7,20;701,Hawlucha,20,67;702,Dedenne,31,20;703,Carbink,9,7;704,Goomy,20,59;705,Sliggoo,49,7;706,Go' +
+  'odra,20,7;707,Klefki,0,7;708,Phantump,20,7;709,Trevenant,7,7;710,Pumpkaboo,7,7;711,Gourgeist,33,7;712,Bergmite' +
+  ',7,50;713,Avalugg,7,50;714,Noibat,33,50;715,Noivern,67,50;716,Xerneas,7,7;717,Yveltal,71,71;718,Zygarde,67,52;' +
+  '719,Diancie,20,7;720,Hoopa,58,58;721,Volcanion,16,71;722,Rowlet,60,20;723,Dartrix,60,0;724,Decidueye,60,7;725,' +
+  'Litten,71,20;726,Torracat,0,7;727,Incineroar,4,7;728,Popplio,0,23;729,Brionne,0,7;730,Primarina,7,7;731,Pikipe' +
+  'k,25,5;734,Yungoos,7,20;736,Grubbin,67,33;737,Charjabug,67,15;738,Vikavolt,67,7;739,Crabrawler,67,20;740,Crabo' +
+  'minable,67,20;741,Oricorio,7,20;742,Cutiefly,7,7;743,Ribombee,7,20;744,Rockruff,7,20;745,Lycanroc,7,20;746,Wis' +
+  'hiwashi,7,11;747,Mareanie,7,5;748,Toxapex,7,28;749,Mudbray,30,8;750,Mudsdale,8,8;751,Dewpider,67,67;752,Araqua' +
+  'nid,67,67;753,Fomantis,20,5;754,Lurantis,7,20;755,Morelull,7,20;757,Salandit,7,7;758,Salazzle,67,7;759,Stufful' +
+  ',33,7;760,Bewear,7,7;761,Bounsweet,7,7;762,Steenee,33,33;763,Tsareena,7,7;764,Comfey,7,7;766,Passimian,7,28;76' +
+  '7,Wimpod,67,67;768,Golisopod,67,17;769,Sandygast,20,33;770,Palossand,7,20;771,Pyukumuku,28,67;772,Type: Null,7' +
+  '1,7;773,Silvally,71,20;774,Minior,7,7;775,Komala,20,71;776,Turtonator,20,70;777,Togedemaru,20,20;778,Mimikyu,7' +
+  ',20;779,Bruxish,7,7;780,Drampa,20,7;781,Dhelmise,7,20;782,Jangmo-o,67,7;783,Hakamo-o,71,28;784,Kommo-o,71,20;7' +
+  '85,Tapu Koko,7,7;786,Tapu Lele,7,7;787,Tapu Bulu,33,7;788,Tapu Fini,33,7;789,Cosmog,19,73;790,Cosmoem,7,19;791' +
+  ',Solgaleo,48,1;792,Lunala,7,15;793,Nihilego,20,29;794,Buzzwole,71,67;795,Pheromosa,7,7;796,Xurkitree,71,20;797' +
+  ',Celesteela,71,7;798,Kartana,71,33;799,Guzzlord,71,19;800,Necrozma,34,1;801,Magearna,7,7;802,Marshadow,16,71;8' +
+  '03,Poipole,19,73;804,Naganadel,71,19;805,Stakataka,71,19;806,Blacephalon,71,19;807,Zeraora,20,20;808,Meltan,25' +
+  ',28;809,Melmetal,34,28;810,Grookey,8,28;811,Thwackey,7,20;812,Rillaboom,7,28;813,Scorbunny,49,49;814,Raboot,20' +
+  ',49;815,Cinderace,49,20;816,Sobble,33,20;817,Drizzile,33,20;818,Inteleon,70,20;819,Skwovet,34,28;820,Greedent,' +
+  '34,28;821,Rookidee,43,28;822,Corvisquire,20,20;823,Corviknight,48,22;824,Blipbug,67,20;825,Dottler,67,20;826,O' +
+  'rbeetle,34,7;827,Nickit,71,71;828,Thievul,65,20;829,Gossifleur,7,20;830,Eldegoss,71,22;831,Wooloo,20,20;832,Du' +
+  'bwool,71,28;833,Chewtle,48,22;834,Drednaw,48,22;835,Yamper,61,61;836,Boltund,71,20;837,Rolycoly,7,3;840,Applin' +
+  ',20,20;841,Flapple,20,22;842,Appletun,20,20;843,Silicobra,67,32;844,Sandaconda,67,7;845,Cramorant,28,28;846,Ar' +
+  'rokuda,34,9;847,Barraskewda,67,7;848,Toxel,7,22;849,Toxtricity,7,20;850,Sizzlipede,67,20;851,Centiskorch,67,7;' +
+  '852,Clobbopus,20,20;853,Grapploct,67,67;854,Sinistea,7,22;855,Polteageist,33,22;856,Hatenna,7,22;857,Hattrem,7' +
+  ',7;858,Hatterene,7,7;859,Impidimp,7,20;860,Morgrem,33,7;861,Grimmsnarl,7,28;862,Obstagoon,7,7;863,Perrserker,3' +
+  '5,7;864,Cursola,33,20;867,Runerigus,71,7;869,Alcremie,20,20;871,Pincurchin,43,20;872,Snom,33,32;873,Frosmoth,3' +
+  '4,20;875,Eiscue,7,7;876,Indeedee,33,20;877,Morpeko,20,20;878,Cufant,20,21;880,Dracozolt,67,20;881,Arctozolt,67' +
+  ',67;882,Dracovish,7,20;884,Duraludon,67,22;885,Dreepy,34,28;886,Drakloak,34,20;887,Dragapult,20,20;888,Zacian,' +
+  '7,20;889,Zamazenta,24,28;890,Eternatus,67,67;891,Kubfu,71,36;892,Urshifu,7,20;894,Regieleki,7,22;895,Regidrago' +
+  ',7,22;896,Glastrier,33,7;897,Spectrier,7,20;898,Calyrex,24,22;899,Wyrdeer,72,28;900,Kleavor,67,67;901,Ursaluna' +
+  ',20,28;902,Basculegion,67,28;903,Sneasler,67,20;904,Overqwil,33,53;905,Enamorus,7,7;906,Sprigatito,20,20;907,F' +
+  'loragato,0,20;908,Meowscarada,40,18;909,Fuecoco,33,28;910,Crocalor,67,0;911,Skeledirge,67,0;912,Quaxly,33,20;9' +
+  '13,Quaxwell,20,0;914,Quaquaval,71,71;915,Lechonk,19,20;916,Oinkologne,14,20;918,Spidops,7,28;919,Nymble,33,7;9' +
+  '20,Lokix,67,28;921,Pawmi,64,20;922,Pawmo,64,28;923,Pawmot,7,20;924,Tandemaus,7,28;925,Maushold,7,28;926,Fidoug' +
+  'h,20,20;927,Dachsbun,7,20;928,Smoliv,20,20;930,Arboliva,54,20;932,Nacli,14,20;933,Naclstack,67,28;934,Garganac' +
+  'l,7,28;935,Charcadet,20,20;936,Armarouge,67,28;937,Ceruledge,7,7;938,Tadbulb,31,0;939,Bellibolt,28,28;940,Watt' +
+  'rel,67,5;941,Kilowattrel,67,28;946,Bramblin,35,20;951,Capsakid,54,28;952,Scovillain,54,28;953,Rellor,35,50;955' +
+  ',Flittle,20,20;957,Tinkatink,33,20;958,Tinkatuff,33,20;959,Tinkaton,20,20;960,Wiglett,42,20;961,Wugtrio,7,20;9' +
+  '62,Bombirdier,33,7;963,Finizen,7,0;964,Palafin,7,0;965,Varoom,67,28;966,Revavroom,67,28;967,Cyclizar,7,28;969,' +
+  'Glimmet,28,28;970,Glimmora,28,28;971,Greavard,54,20;972,Houndstone,7,20;974,Cetoddle,54,20;975,Cetitan,54,20;9' +
+  '76,Veluza,25,28;977,Dondozo,67,7;978,Tatsugiri,20,20;979,Annihilape,71,7;980,Clodsire,37,20;981,Farigiraf,71,7' +
+  ';982,Dudunsparce,54,20;983,Kingambit,71,28;984,Great Tusk,28,70;985,Scream Tail,7,28;987,Flutter Mane,7,7;988,' +
+  'Slither Wing,67,7;989,Sandy Shocks,67,20;991,Iron Bundle,33,7;992,Iron Hands,54,28;994,Iron Moth,54,7;995,Iron' +
+  ' Thorns,67,28;996,Frigibax,67,28;997,Arctibax,67,0;998,Baxcalibur,67,28;1000,Gholdengo,7,20;1004,Chi-Yu,54,20;' +
+  '1005,Roaring Moon,24,18;1006,Iron Valiant,20,7;1007,Koraidon,7,20;1009,Walking Wake,28,20;1010,Iron Leaves,54,' +
+  '20;1011,Dipplin,67,20;1012,Poltchageist,63,20;1013,Sinistcha,63,20;1015,Munkidori,33,20;1016,Fezandipiti,20,20' +
+  ';1017,Ogerpon,7,0;1018,Archaludon,67,20;1019,Hydrapple,67,20;1024,Terapagos,28,20';
 
 /** Ids that do not follow from the name: lower case, letters and digits only. */
 const IDS = {"29":"nidoranf","32":"nidoranm","669":"flabebe"};
@@ -181,5 +181,54 @@ export const SPRITE_COLLAB_SPECIES = Object.freeze(
     const number = Number(dex);
     const id = IDS[number] ?? name.toLowerCase().replace(/[^a-z0-9]/g, '');
     return Object.freeze({ dex: number, id, name, spriteBy: ARTISTS[Number(sprite)], portraitBy: ARTISTS[Number(portrait)] });
+  }),
+);
+
+/**
+ * Mega Evolutions and Primal Reversions as dex,form,folder,sprite artist,portrait artist, split by ';': the form is
+ * 'mega', 'mega-x', 'mega-y', 'mega-z' or 'primal', in the species' sub-folder `folder`; the sprite artist is
+ * empty where only the portrait is drawn.
+ */
+const MEGA_TABLE =
+  '3,mega,0001,,19;6,mega-x,0001,39,19;6,mega-y,0002,,69;9,mega,0001,,7;15,mega,0001,,19;18,mega,0001,,9;26,mega-' +
+  'x,0002,,15;26,mega-y,0003,,20;36,mega,0001,,20;65,mega,0001,43,7;71,mega,0001,,20;80,mega,0002,67,20;94,mega,0' +
+  '001,43,28;121,mega,0001,,15;127,mega,0001,,7;130,mega,0001,,20;142,mega,0001,9,7;149,mega,0001,,15;150,mega-x,' +
+  '0001,,7;150,mega-y,0002,33,7;154,mega,0001,,20;160,mega,0001,,20;181,mega,0001,,30;208,mega,0001,7,30;212,mega' +
+  ',0001,,20;214,mega,0001,,20;227,mega,0001,35,66;229,mega,0001,71,71;248,mega,0001,33,69;254,mega,0001,20,1;257' +
+  ',mega,0001,,69;260,mega,0001,,20;282,mega,0001,7,7;302,mega,0001,20,30;303,mega,0001,7,7;306,mega,0001,,20;308' +
+  ',mega,0001,33,20;310,mega,0001,71,7;319,mega,0001,7,20;323,mega,0001,9,7;334,mega,0001,20,30;354,mega,0001,7,1' +
+  '1;358,mega,0001,,15;359,mega,0001,19,20;359,mega-z,0002,,20;362,mega,0001,7,20;373,mega,0001,,20;376,mega,0001' +
+  ',,7;380,mega,0001,20,71;381,mega,0001,20,71;382,primal,0001,7,38;383,primal,0001,7,20;384,mega,0001,71,71;398,' +
+  'mega,0001,,20;428,mega,0001,33,7;445,mega,0001,,28;445,mega-z,0002,,15;448,mega,0001,7,9;448,mega-z,0002,,15;4' +
+  '60,mega,0001,,20;475,mega,0001,33,20;478,mega,0001,,20;483,primal,0002,12,12;485,mega,0001,,15;491,mega,0002,3' +
+  '5,15;500,mega,0001,,20;530,mega,0001,67,28;531,mega,0001,,13;545,mega,0001,,20;560,mega,0001,54,20;604,mega,00' +
+  '01,71,20;609,mega,0001,,20;623,mega,0001,,20;652,mega,0001,,15;655,mega,0001,,71;658,mega,0002,,20;670,mega,00' +
+  '06,54,20;678,mega,0001,,20;687,mega,0001,,15;689,mega,0001,,67;691,mega,0001,67,20;701,mega,0001,20,15;718,meg' +
+  'a,0005,54,28;719,mega,0001,7,7;740,mega,0001,,67;768,mega,0001,,67;780,mega,0001,54,20;801,mega,0002,,20;807,m' +
+  'ega,0001,54,20;952,mega,0001,,20;970,mega,0001,,28;978,mega,0003,20,20;998,mega,0001,,28';
+
+const speciesByDex = new Map(SPRITE_COLLAB_SPECIES.map((s) => [s.dex, s]));
+/** 'Mega Charizard X', 'Primal Kyogre'. */
+const megaName = (name, form) => (form === 'primal' ? `Primal ${name}` : `Mega ${name}${form.length > 4 ? ` ${form.slice(-1).toUpperCase()}` : ''}`);
+
+/**
+ * Every Mega and Primal form SpriteCollab draws: { dex, form, folder, id, name, base, spriteBy, portraitBy }, where
+ * `base` is its species' id, `id` is that and the form ('charizard-mega-x') and `spriteBy` is null when only its
+ * portrait is drawn.
+ */
+export const SPRITE_COLLAB_MEGAS = Object.freeze(
+  MEGA_TABLE.split(';').map((row) => {
+    const [dex, form, folder, sprite, portrait] = row.split(',');
+    const base = speciesByDex.get(Number(dex));
+    return Object.freeze({
+      dex: base.dex,
+      form,
+      folder,
+      id: `${base.id}-${form}`,
+      name: megaName(base.name, form),
+      base: base.id,
+      spriteBy: sprite === '' ? null : ARTISTS[Number(sprite)],
+      portraitBy: ARTISTS[Number(portrait)],
+    });
   }),
 );

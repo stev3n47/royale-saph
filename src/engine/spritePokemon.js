@@ -2,6 +2,8 @@
 // engine/species.js, which partners and wild Pokémon use. Each is a lit card
 // (spriteCard.js) showing its sheets' frames: standing, walking, attacking, hurt and fainting, each in eight
 // facings. Cards always face the camera; where a Pokémon faces is which row of its sheet shows.
+// A Mega Evolution shimmers in Mega colours: faintly when it has sprites of its own, strongly when it is drawn with
+// its species' sprite.
 import { Group } from 'three';
 import { animTicks, onceColumn } from '../assets/animData.js';
 import { openSpriteCollab } from '../assets/spriteCollab.js';
@@ -15,6 +17,12 @@ const RUN_RATE = 1.6;
 const FACING_SLACK = 0.12;
 const HOP_SECONDS = 0.28;
 const SHRINK_SECONDS = 0.5;
+/** The colours a Mega shimmers through, and how long each lasts. */
+export const MEGA_AURA = [0xff5ad7, 0xffa43a, 0x5ae0ff];
+const AURA_SECONDS = 0.45;
+/** How strongly a Mega shimmers, low and high, with sprites of its own and with its species'. */
+const AURA_DRAWN = [0.08, 0.18];
+const AURA_STAND_IN = [0.3, 0.55];
 
 /** The eight-way facing for a heading (a yaw; fronts face -z), kept at `current` while it is close enough. */
 export function facingFor(heading, current = -1) {
@@ -39,6 +47,9 @@ export function createSpriteSpecies(model) {
     credit: model.credit,
     sheets: model.sheets,
     body: model.body,
+    /** The Mega form ('mega', 'mega-x', 'primal'...) it is, or null; standIn when drawn with its species' sprite. */
+    mega: model.mega ?? null,
+    standIn: Boolean(model.standIn),
     /** Body height in pixels: what scaleFor() measures against. */
     height: model.body.height,
     textureOf(sheet) {
@@ -76,6 +87,8 @@ export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, ya
   let hopFor = 0;
   let flinchFor = 0;
   let lastHeading = yaw;
+  let shimmer = next() * AURA_SECONDS * MEGA_AURA.length;
+  const [auraLow, auraHigh] = species.standIn ? AURA_STAND_IN : AURA_DRAWN;
 
   const sheet = (role) => species.sheets[role];
 
@@ -156,6 +169,13 @@ export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, ya
         if (s) draw('idle', pmdColumn(s.durations, ticks));
       }
       if (fainted !== null) fainted += dt;
+      if (species.mega) {
+        // A colour a beat, brighter at its start: in steps, as pixel art does.
+        shimmer += dt;
+        const beat = shimmer / AURA_SECONDS;
+        const into = beat - Math.floor(beat);
+        card.aura(MEGA_AURA[Math.floor(beat) % MEGA_AURA.length], fainted === null ? (into < 0.5 ? auraHigh : auraLow) : 0);
+      }
       card.tick(dt);
       hopFor = Math.max(0, hopFor - dt);
       flinchFor = Math.max(0, flinchFor - dt);

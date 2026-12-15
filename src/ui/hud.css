@@ -1004,3 +1004,797 @@
     opacity: 0;
   }
 }
+
+/* ---------------------------------------------------------------- Mega Evolution */
+
+/* Fully evolved with a Mega to come: the meter charges again, in Mega colours, and shimmers once it is ready. */
+.hud-evo-tag.mega {
+  color: #ffffff;
+  background: linear-gradient(90deg, #8e1f86, #d63fa8 55%, #ff7a5a);
+}
+
+.hud-evo-bar[data-mega] i {
+  background: linear-gradient(90deg, #8e1f86, #d63fa8 45%, #ffb53a 80%, #ffe58a);
+}
+
+.hud-evo-bar[data-mega=''] i {
+  background: linear-gradient(90deg, #2f7cc8, #74c2f2 70%, #d8f3ff);
+}
+
+.hud-evo-bar.max[data-mega=''] i {
+  background: linear-gradient(90deg, #d8a515, #ffd21f 60%, #fff4bc);
+}
+
+.hud-evo-bar[data-mega='ready'] {
+  border-color: #ffe58a;
+  box-shadow: 0 0 10px #ff5ad7;
+}
+
+.hud-evo-bar[data-mega='ready'] i {
+  background: linear-gradient(90deg, #ff5ad7, #ffa43a, #5ae0ff, #ff5ad7);
+  background-size: 300% 100%;
+  animation: hud-mega-shimmer 1.2s steps(12) infinite;
+}
+
+/* The prompt beside the move card while your partner's Mega Evolution is ready. */
+.hud-mega {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  font-weight: 900;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  background: linear-gradient(90deg, #8e1f86, #d63fa8 55%, #ff7a5a);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink), 0 0 18px rgba(255, 90, 215, 0.7);
+  animation: hud-mega-pulse 0.9s ease-in-out infinite;
+}
+
+.hud-mega[hidden] {
+  display: none;
+}
+
+.hud-mega kbd {
+  display: inline-block;
+  min-width: 1.2rem;
+  padding: 0 0.25rem;
+  font: inherit;
+  font-weight: 900;
+  text-align: center;
+  color: #8e1f86;
+  text-shadow: none;
+  background: #ffffff;
+  border-radius: 4px;
+}
+
+/* The touch Mega button: over the roll button, while it is ready. */
+.mega-button {
+  position: absolute;
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 7.5rem);
+  bottom: 6.8rem;
+  width: 4.2rem;
+  height: 4.2rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 0 var(--ink);
+  background: linear-gradient(135deg, #8e1f86, #d63fa8 50%, #ff7a5a);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink), 0 0 16px rgba(255, 90, 215, 0.8);
+  pointer-events: auto;
+  touch-action: none;
+  animation: hud-mega-pulse 0.9s ease-in-out infinite;
+}
+
+.mega-button[hidden] {
+  display: none;
+}
+
+.mega-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* Your Mega Evolution's banner, in Mega colours. */
+.hud-evolve[data-kind='mega'] {
+  background: linear-gradient(180deg, #4a1256, #2a0b33);
+  box-shadow: 0 4px 0 var(--ink), 0 0 26px rgba(255, 90, 215, 0.6);
+}
+
+.hud-evolve[data-kind='mega'] .hud-evolve-arrow::before {
+  color: #ffb53a;
+}
+
+.hud-evolve[data-kind='mega'][data-phase='during'] .hud-evolve-to::after {
+  color: #ffe58a;
+}
+
+.hud-number.mega {
+  color: #ffd0f2;
+  font-size: 1.15rem;
+}
+
+.hud-number.mega small {
+  color: #9dffb0;
+}
+
+/* A cut-in: a slanted band sweeps in across the middle of the screen with a face and a title, holds, and goes. */
+.hud-cutin {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hud-cutin[hidden] {
+  display: none;
+}
+
+.hud-cutin-band {
+  --a: #8e1f86;
+  --b: #d63fa8;
+  --c: #ffb53a;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  height: clamp(7rem, 22vh, 11rem);
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.08) 0 6px, transparent 6px 22px),
+    linear-gradient(90deg, var(--a), var(--b) 50%, var(--c));
+  border-block: 4px solid var(--ink);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 40px rgba(0, 0, 0, 0.5);
+  transform: skewY(-6deg);
+}
+
+.hud-cutin[data-kind='special'] .hud-cutin-band {
+  --a: color-mix(in srgb, var(--type, #a8a77a) 55%, #14182b);
+  --b: var(--type, #a8a77a);
+  --c: color-mix(in srgb, var(--type, #a8a77a) 55%, #ffffff);
+}
+
+.hud-cutin.show .hud-cutin-band {
+  animation: hud-cutin-band var(--cutin, 1.25s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* SpriteCollab's portraits are 40 x 40 pixels: here at four times that, pixel for pixel. */
+.hud-cutin-portrait {
+  width: clamp(96px, 18vh, 160px);
+  height: clamp(96px, 18vh, 160px);
+  image-rendering: pixelated;
+  background: rgba(255, 255, 255, 0.15);
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 5px 0 var(--ink);
+  transform: skewY(6deg);
+}
+
+.hud-cutin.show .hud-cutin-portrait {
+  animation: hud-cutin-face var(--cutin, 1.25s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.hud-cutin-portrait.missing {
+  visibility: hidden;
+}
+
+.hud-cutin-words {
+  display: grid;
+  margin: 0;
+  color: #ffffff;
+  text-shadow: 0 3px 0 var(--ink);
+  transform: skewY(6deg);
+}
+
+.hud-cutin-kicker {
+  font-weight: 900;
+  font-size: clamp(0.8rem, 2.2vh, 1.05rem);
+  letter-spacing: 0.3em;
+  color: #ffe58a;
+}
+
+.hud-cutin-title {
+  font-weight: 900;
+  font-size: clamp(1.5rem, 5.4vh, 2.6rem);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+@keyframes hud-cutin-band {
+  0% {
+    transform: skewY(-6deg) translateX(-110%);
+  }
+  18%,
+  80% {
+    transform: skewY(-6deg) translateX(0);
+  }
+  100% {
+    transform: skewY(-6deg) translateX(110%);
+    opacity: 0.6;
+  }
+}
+
+@keyframes hud-cutin-face {
+  0%,
+  10% {
+    transform: skewY(6deg) translateX(60vw) scale(1.2);
+  }
+  28%,
+  82% {
+    transform: skewY(6deg) translateX(0) scale(1);
+  }
+  100% {
+    transform: skewY(6deg) translateX(-30vw);
+  }
+}
+
+@keyframes hud-mega-shimmer {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+@keyframes hud-mega-pulse {
+  50% {
+    filter: brightness(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-cutin.show .hud-cutin-band,
+  .hud-cutin.show .hud-cutin-portrait,
+  .hud-mega,
+  .mega-button,
+  .hud-evo-bar[data-mega='ready'] i {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- specials */
+
+/* Beside the move card: your partner's special and its meter, glowing in its type's colour once full. */
+.hud-special {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0.2rem;
+  padding: 0.3rem 0.7rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--line);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  white-space: nowrap;
+}
+
+.hud-special[hidden] {
+  display: none;
+}
+
+.hud-special-tag {
+  justify-self: start;
+  padding: 0 0.3rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  background: var(--type, #a8a77a);
+  border-radius: 4px;
+}
+
+.hud-special-name {
+  justify-self: end;
+  font-size: 0.9rem;
+}
+
+.hud-special-bar {
+  position: relative;
+  height: 0.5rem;
+  overflow: hidden;
+  background: #4a4458;
+  border: 2px solid #3b3550;
+  border-radius: 999px;
+}
+
+.hud-special-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--type, #a8a77a);
+  border-radius: inherit;
+  transition: width 0.25s ease-out;
+}
+
+.hud-special .hud-move-keys {
+  grid-row: 2;
+}
+
+.hud-special.ready {
+  box-shadow: 0 4px 0 var(--ink), 0 0 0 3px var(--type, #a8a77a), 0 0 18px var(--type, #a8a77a);
+  animation: hud-mega-pulse 0.9s ease-in-out infinite;
+}
+
+.hud-special.ready .hud-special-bar i {
+  background: linear-gradient(90deg, var(--type, #a8a77a), #ffffff, var(--type, #a8a77a));
+  background-size: 200% 100%;
+  animation: hud-mega-shimmer 1s steps(10) infinite;
+}
+
+/* The touch special button: left of the move button, filling up in its type's colour. */
+.special-button {
+  position: absolute;
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 7rem);
+  bottom: 6.6rem;
+  display: grid;
+  place-items: center;
+  width: 4.6rem;
+  height: 4.6rem;
+  padding: 0.3rem;
+  overflow: hidden;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #ffffff;
+  text-shadow: 0 2px 0 var(--ink);
+  background: #4a4458;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.special-name {
+  position: relative;
+  z-index: 1;
+}
+
+.special-charge {
+  position: absolute;
+  inset: 0;
+  background: var(--type, #a8a77a);
+  transform: scaleY(var(--charge, 0));
+  transform-origin: bottom;
+}
+
+.special-button.ready {
+  box-shadow: 0 4px 0 var(--ink), 0 0 16px var(--type, #a8a77a);
+  animation: hud-mega-pulse 0.9s ease-in-out infinite;
+}
+
+.special-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* The Mega button moves up while the special button is there. */
+.touch-controls .mega-button {
+  bottom: 11.6rem;
+}
+
+.hud-number.special {
+  color: #ffffff;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-special.ready,
+  .hud-special.ready .hud-special-bar i,
+  .special-button.ready {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- catching */
+
+/* Above the dock: which wild Pokémon a ball would be thrown at, and how likely it is to hold. */
+.hud-catch {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.3rem 0.7rem 0.3rem 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fffdf6, #efe6cf);
+  border: 3px solid var(--ink);
+  border-left: 0.6rem solid var(--ball, #e23b35);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  animation: hud-catch-in 0.18s ease-out;
+}
+
+.hud-catch[hidden] {
+  display: none;
+}
+
+.hud-catch b {
+  font-weight: 900;
+}
+
+.hud-catch-chance {
+  margin-left: 0.2rem;
+  padding: 0 0.35rem;
+  font-weight: 900;
+  color: #ffffff;
+  background: var(--ball, #e23b35);
+  border-radius: 6px;
+}
+
+.hud-catch kbd {
+  display: inline-block;
+  min-width: 1.2rem;
+  padding: 0 0.25rem;
+  font: inherit;
+  font-weight: 900;
+  text-align: center;
+  color: #ffffff;
+  background: var(--ink);
+  border-radius: 4px;
+}
+
+@keyframes hud-catch-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+/* The touch ball button, above the potion: a Poké Ball in the colours of the best you hold. */
+.ball-button {
+  position: absolute;
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 1.5rem);
+  bottom: 13.6rem;
+  display: grid;
+  place-items: end center;
+  width: 3.6rem;
+  height: 3.6rem;
+  padding: 0 0 0.45rem;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: var(--ink);
+  text-shadow: 0 1px 0 #ffffff;
+  background: linear-gradient(180deg, var(--ball, #e23b35) 0 44%, var(--ink) 44% 56%, #f4f0ea 56%);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink);
+  opacity: 0.6;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.ball-button[hidden] {
+  display: none;
+}
+
+/* No ball in the bag: greyed out, but still there to tap, and to say so. */
+.ball-button.empty {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.ball-icon {
+  display: none;
+}
+
+.ball-button.ready {
+  opacity: 1;
+  box-shadow: 0 4px 0 var(--ink), 0 0 14px var(--ball, #e23b35);
+  animation: hud-mega-pulse 0.9s ease-in-out infinite;
+}
+
+.ball-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* Your catch's banner, in Poké Ball red and white: both faces are known from the start. */
+.hud-evolve[data-kind='catch'][data-phase='during'] .hud-evolve-from {
+  animation: none;
+}
+
+.hud-evolve[data-kind='catch'][data-phase='during'] .hud-evolve-to img {
+  filter: none;
+  opacity: 1;
+}
+
+.hud-evolve[data-kind='catch'][data-phase='during'] .hud-evolve-to::after {
+  content: none;
+}
+
+.hud-evolve[data-kind='catch'] {
+  background: linear-gradient(180deg, #c8302c 0 50%, #2a1f24 50% 54%, #3a2f36 54%);
+  box-shadow: 0 4px 0 var(--ink), 0 0 20px rgba(255, 120, 100, 0.45);
+}
+
+.hud-evolve[data-kind='catch'] .hud-evolve-arrow::before {
+  color: #ffd84a;
+}
+
+.hud-number.catch {
+  font-size: 1.15rem;
+  color: #ffe3dd;
+}
+
+.hud-number.catch small {
+  color: #ffffff;
+}
+
+.hud-number.escape {
+  font-size: 1rem;
+  color: #ffd0c8;
+}
+
+/* Health bars over hurt wild Pokémon near you; match.js projects them onto the screen. */
+.hud-wild-bars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hud-wild-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 7px;
+  padding: 1px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: rgba(20, 16, 30, 0.75);
+  will-change: transform;
+}
+
+.hud-wild-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: #5ee06a;
+  transition: width 0.2s ease-out;
+}
+
+.hud-wild-bar[data-level='mid'] i {
+  background: #ffd23f;
+}
+
+.hud-wild-bar[data-level='low'] i {
+  background: #ff5a4f;
+}
+
+/* Fighting you. */
+.hud-wild-bar.angry {
+  border-color: #ff3b30;
+  box-shadow: 0 0 0 1px var(--ink), 0 0 6px rgba(255, 59, 48, 0.8);
+}
+
+.hud-number.wildAngry {
+  font-size: 2rem;
+  color: #ff5a4f;
+}
+
+.hud-number.wildFaint,
+.hud-number.ballMiss {
+  font-size: 1.05rem;
+  color: #ffd0c8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-catch,
+  .ball-button.ready {
+    animation: none;
+  }
+}
+
+/* Out of the match: the result screen makes way for the match, following a trainer still in. */
+.hud.spectating .hud-dock,
+.hud.spectating .hud-vignette {
+  display: none;
+}
+
+.hud-spectate {
+  position: absolute;
+  left: 50%;
+  bottom: max(0.9rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: min(94vw, 34rem);
+  padding: 0.45rem 0.55rem;
+  background: var(--panel);
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 6px 0 var(--ink), 0 12px 30px rgba(0, 0, 0, 0.45);
+  animation: hud-fade-in 0.3s ease-out;
+}
+
+.hud-spectate[hidden] {
+  display: none;
+}
+
+.hud-spectate-step {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--line);
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hud-spectate-step[hidden] {
+  display: none;
+}
+
+.hud-spectate-step:hover,
+.hud-spectate-step:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.hud-spectate-step:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* Their partner's face (SpriteCollab's portraits, 40 x 40 pixels), drawn pixel for pixel. */
+.hud-spectate-portrait {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hud-spectate-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0 0.2rem;
+  line-height: 1.15;
+}
+
+.hud-spectate-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8fe3ff;
+}
+
+.hud-spectate[data-won='true'] .hud-spectate-kicker {
+  color: var(--gold);
+}
+
+.hud-spectate-name {
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.hud-spectate-detail {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.btn.hud-spectate-results {
+  min-width: 0;
+  padding: 0.5em 0.9em;
+  margin-left: 0.2rem;
+}
+
+.hud-spectate-results kbd {
+  margin-left: 0.3em;
+  font-size: 0.7em;
+  opacity: 0.7;
+}
+
+/* A tip in your first matches, under the minimap. */
+.hud-tip {
+  position: absolute;
+  top: calc(max(0.8rem, env(safe-area-inset-top)) + clamp(110px, 18vmin, 180px) + 1rem);
+  left: max(0.8rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: min(19rem, 42vw);
+  padding: 0.5rem 0.7rem;
+  background: var(--panel);
+  border: 3px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  pointer-events: none;
+  animation: hud-tip-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.hud-tip[hidden] {
+  display: none;
+}
+
+.hud-tip.leaving {
+  opacity: 0;
+  transform: translateX(-0.6rem);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.hud-tip-tag {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 4px;
+}
+
+.hud-tip-text {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.hud-tip-text b {
+  color: var(--gold);
+}
+
+@keyframes hud-tip-in {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+}
+
+/* Landscape phones: the minimap is small, the tip smaller. */
+@media (max-height: 560px) {
+  .hud-tip {
+    max-width: min(16rem, 38vw);
+    padding: 0.35rem 0.55rem;
+  }
+
+  .hud-tip-text {
+    font-size: 0.76rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-tip,
+  .hud-spectate {
+    animation: none;
+  }
+}

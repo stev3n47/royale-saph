@@ -1,4 +1,6 @@
-// Main menu and trainer/starter select. DOM only; the game state machine lives in main.js.
+// Main menu, How to play and trainer/starter select. DOM only; the game state machine lives in main.js.
+
+import { howToPlayHtml } from './howToPlay.js';
 
 const DISCLAIMER = 'Unofficial fan game — not affiliated with Nintendo, Game Freak or The Pokémon Company';
 
@@ -61,7 +63,7 @@ function choiceButton(label, media, selected) {
  * @param {(starter: object) => string|null} [options.starterCredit] - who drew a starter, shown under the partners
  *   for the one picked
  */
-export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicked, starterPortrait, starterCredit }) {
+export function createMenu(root, { mobile = false, onQuickMatch, onBack, onStart, onStarterPicked, onResetTips, starterPortrait, starterCredit }) {
   const el = document.createElement('div');
   el.className = 'menu';
   el.innerHTML = `
@@ -70,10 +72,19 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
       <p class="tagline">24 trainers. One island. Last one standing.</p>
       <nav class="menu-buttons">
         <button id="btn-quick-match" class="btn primary" type="button">Quick Match</button>
+        <button id="btn-howto" class="btn" type="button">How to play</button>
         <button class="btn" type="button" disabled>Rooms <small>coming soon</small></button>
         <button class="btn" type="button" disabled>Story <small>coming soon</small></button>
         <button class="btn" type="button" disabled>Ranked <small>coming soon</small></button>
       </nav>
+    </section>
+    <section class="menu-screen menu-howto" data-screen="howto" aria-labelledby="howto-title" hidden>
+      <h2 id="howto-title">How to play</h2>
+      <div class="howto-cards">${howToPlayHtml(mobile)}</div>
+      <div class="select-actions">
+        <button class="btn" type="button" data-action="howto-back">Back</button>
+        <button class="btn" type="button" data-action="tips-reset">Show tips again</button>
+      </div>
     </section>
     <section class="menu-screen menu-loading" data-screen="loading" hidden>
       <p class="loading-text">Loading assets…</p>
@@ -105,6 +116,21 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
   };
 
   el.querySelector('#btn-quick-match').addEventListener('click', () => onQuickMatch());
+  el.querySelector('#btn-howto').addEventListener('click', () => {
+    show('howto');
+    el.scrollTop = 0;
+    el.querySelector('[data-action="howto-back"]').focus({ preventScroll: true });
+  });
+  el.querySelector('[data-action="howto-back"]').addEventListener('click', () => {
+    show('main');
+    el.querySelector('#btn-howto').focus();
+  });
+  const resetTips = el.querySelector('[data-action="tips-reset"]');
+  resetTips.addEventListener('click', () => {
+    onResetTips?.();
+    resetTips.textContent = 'Tips will show again';
+    resetTips.disabled = true;
+  });
   el.querySelector('[data-action="back"]').addEventListener('click', () => onBack());
   el.querySelector('#btn-start').addEventListener('click', () => onStart({ ...selection }));
 
@@ -161,6 +187,8 @@ export function createMenu(root, { onQuickMatch, onBack, onStart, onStarterPicke
 
   return {
     showMain() {
+      resetTips.textContent = 'Show tips again';
+      resetTips.disabled = false;
       show('main');
       el.querySelector('#btn-quick-match').focus();
     },

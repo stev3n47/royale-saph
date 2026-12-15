@@ -7,17 +7,25 @@
 // potions. A bot that sees a rival in its sight, or is hit, battles: it keeps to
 // its move's range, circles, aims ahead of a moving rival, rolls out of the way
 // of shots, and backs off when hurt with nothing to heal. The storm comes first:
-// a bot heading for safety fights only on the way. THREE-free and deterministic
-// for a given seed.
+// a bot heading for safety fights only on the way. A bot with its special meter
+// full uses its special on a rival in its reach, and rolls out from where a
+// rival's rain is about to land. A bot holding a Mega uses it in a battle once it
+// is hurt, or at once when it is badly hurt. Out of battle, a bot holding a Poké
+// Ball now and then goes for a wild Pokémon in reach that is at least as far
+// along its line as its own partner: it weakens a strong one with its move first,
+// then throws. It fights back at any wild Pokémon that turns on it. THREE-free
+// and deterministic for a given seed.
 import { STEP } from '../core/loop.js';
 import { roomAt, tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
 import { clearShot, findTarget } from './battle.js';
 import { overlapsSolid } from './collision.js';
+import { stageOf } from './evolution.js';
 import { POTIONS } from './items.js';
-import { MOVES } from './moves.js';
+import { MOVES, MOVE_INFO } from './moves.js';
 import { ACTOR_RADIUS } from './sim.js';
 import { inStorm, safeCircle } from './storm.js';
+import { catchTarget, healthOf } from './wild.js';
 
 const STUCK_TIME = 2.0; // seconds without progress before unsticking
 const STUCK_PROGRESS = 0.5; // units of progress that count
@@ -47,6 +55,14 @@ const PEACE = 2.5; // before the first circle starts to close, how near a rival 
 const CHASE = 3; // seconds a bot follows a rival out of its move's reach before letting them go
 const TIMID = 0.3; // of bots, the share that never start a battle at a distance
 const BOLD_AFTER = 300; // seconds into a match without the storm by which bots are at their boldest
+const MEGA_HURT = 70; // health under which a bot in a battle Mega Evolves
+const MEGA_DESPERATE = 35; // health under which it Mega Evolves wherever it is
+const MEGA_EAGER = 0.5; // chance a second that a bot in a battle Mega Evolves anyway
+const SPECIAL_EAGER = 2.5; // chance a second, times its skill, that a bot with a rival in reach uses its special
+const SPECIAL_REACH = 0.85; // of a special's range, how near a rival must be for a bot to use it on them
+const RAIN_WARNING = 0.45; // seconds before a rain strike lands that a bot under it may roll away
+const CATCH_EAGER = 0.8; // chance a second that a bot out of battle throws a ball at a wild Pokémon worth catching
+const WEAKEN_ABOVE = 0.6; // share of its health above which a bot weakens a wild Pokémon before throwing a ball
 
 /** True if the room still holds an item nobody has picked up. */
 const hasLoot = (sim, room) => sim.lootByRoom[room.id].some((item) => item.takenBy < 0);
@@ -227,6 +243,9 @@ export function createBots(sim) {
   const stormRng = rng.fork('storm');
   const battleRng = rng.fork('battle');
   const cutRng = rng.fork('cuts');
+  const megaRng = rng.fork('mega');
+  const specialRng = rng.fork('special');
+  const catchRng = rng.fork('catch');
   const brains = new Map();
   for (const actor of sim.actors) {
     if (actor.kind !== 'bot') continue;
@@ -264,12 +283,49 @@ export function createBots(sim) {
       strafeIn: battleRng.range(0.6, 1.6),
       seenShot: -1, // the last shot it decided about rolling away from
       seenCut: -1, // the last shot it decided about striking at
+      seenStrike: -1, // the last rain strike it decided about rolling away from
       blindFor: 0, // seconds it hasn't seen its rival
       chaseFor: 0, // seconds its rival has been out of its move's reach
     });
     brains.set(actor.id, brain);
   }
-  return { rng, battleRng, cutRng, brains };
+  return { rng, battleRng, cutRng, megaRng, specialRng, catchRng, brains };
+}
+
+/**
+ * What a bot out of battle does now about catching: goes for a wild Pokémon in reach that is at least as far along
+ * its line as its partner, unless its partner has a Mega in hand or has taken one. Returns { hit: wild } to weaken
+ * a strong one with its move first, { ball: true } to throw, or null.
+ */
+function catchPlan(sim, a, brain, rng, dt) {
+  if (brain.foe >= 0 || a.megaReady || a.mega || a.throwCooldown > 0) return null;
+  const target = catchTarget(sim, a);
+  if (!target || stageOf(target.wild.dex) < a.stage || !rng.chance(dt * CATCH_EAGER)) return null;
+  const w = target.wild;
+  const reach = MOVES[a.move].range * 0.95;
+  if (healthOf(w) > WEAKEN_ABOVE && a.attackCooldown <= 0 && Math.hypot(w.x - a.x, w.y - a.y) <= reach) return { hit: w };
+  return { ball: true };
+}
+
+/** The nearest wild Pokémon fighting bot `a` that its move can reach, or null. */
+function angryWild(sim, a) {
+  const reach = MOVES[a.move].range * 0.95;
+  let best = null;
+  let bestDist = reach;
+  for (const w of sim.wild) {
+    if (w.state !== 'free' || w.angryAt !== a.id) continue;
+    const d = Math.hypot(w.x - a.x, w.y - a.y);
+    if (d > bestDist || !clearShot(sim.map, a.x, a.y, w.x, w.y)) continue;
+    best = w;
+    bestDist = d;
+  }
+  return best;
+}
+
+/** Whether a bot holding a Mega uses it now: in a battle once hurt (or now and then anyway), or when badly hurt. */
+function wantsMega(a, brain, rng, dt) {
+  if (a.hp < MEGA_DESPERATE) return true;
+  return brain.foe >= 0 && (a.hp < MEGA_HURT || rng.chance(dt * MEGA_EAGER));
 }
 
 const nearby = [];
@@ -316,14 +372,37 @@ function dodge(sim, a, brain, rng) {
     const along = rx * shot.dx + ry * shot.dy;
     if (along <= 0 || along > DODGE_RANGE) continue;
     const across = rx * shot.dy - ry * shot.dx;
-    if (Math.abs(across) > MOVES[shot.move].radius + 0.5) continue;
+    if (Math.abs(across) > MOVE_INFO[shot.move].radius + 0.5) continue;
     brain.seenShot = shot.id;
     if (!rng.chance(brain.skill * 0.5)) continue;
     // Out of its path, to whichever side the bot already stands.
     const side = across >= 0 ? 1 : -1;
     return { x: shot.dy * side, y: -shot.dx * side };
   }
+  // A rain strike about to land on it: out, away from where it lands.
+  for (const strike of sim.strikes) {
+    if (strike.owner === a.id || strike.id <= brain.seenStrike || strike.delay > RAIN_WARNING) continue;
+    const rx = a.x - strike.x;
+    const ry = a.y - strike.y;
+    const d = Math.hypot(rx, ry);
+    if (d > MOVE_INFO[strike.move].radius + 0.6) continue;
+    brain.seenStrike = strike.id;
+    if (!rng.chance(brain.skill * 0.6)) continue;
+    return d > 1e-3 ? { x: rx / d, y: ry / d } : { x: 1, y: 0 };
+  }
   return null;
+}
+
+/**
+ * Whether a bot uses its special on its rival `d` units away now, and where to aim it: { x, y } from the bot (for a
+ * rain, the spot to bring it down on, ahead of where the rival is going), or null.
+ */
+function aimSpecial(a, foe, d, brain, rng, dt) {
+  if (a.charge < 1 || a.rollTime > 0) return null;
+  const move = MOVE_INFO[a.specialMove];
+  if (!move || d > move.range * SPECIAL_REACH || !rng.chance(dt * SPECIAL_EAGER * brain.skill)) return null;
+  const lead = (move.kind === 'rain' ? move.delay : d / Math.max(1, move.speed)) * brain.skill;
+  return { x: foe.x - a.x + foe.vx * lead, y: foe.y - a.y + foe.vy * lead };
 }
 
 /**
@@ -335,13 +414,13 @@ function cutDown(sim, a, brain, rng) {
   const move = MOVES[a.move];
   if (!move.melee || a.attackCooldown > 0 || a.rollTime > 0) return null;
   for (const shot of sim.shots) {
-    if (shot.owner === a.id || shot.id <= brain.seenCut) continue;
+    if (shot.owner === a.id || shot.id <= brain.seenCut || MOVE_INFO[shot.move].special) continue;
     const rx = a.x - shot.x;
     const ry = a.y - shot.y;
     const along = rx * shot.dx + ry * shot.dy;
     if (along <= 0 || along > move.range * CUT_REACH) continue;
     const across = rx * shot.dy - ry * shot.dx;
-    if (Math.abs(across) > MOVES[shot.move].radius + 0.5) continue;
+    if (Math.abs(across) > MOVE_INFO[shot.move].radius + 0.5) continue;
     brain.seenCut = shot.id;
     if (!rng.chance(brain.skill * CUT_CHANCE)) continue;
     return { x: -rx, y: -ry };
@@ -371,7 +450,7 @@ function progress(sim) {
  * Battles: finds a rival, uses the move on them, and says where to go, as a direction, or null when the bot
  * isn't battling or the storm sends it elsewhere.
  */
-function battle(sim, a, brain, rng, dt, cutRng = rng) {
+function battle(sim, a, brain, rng, dt, cutRng = rng, specialRng = rng) {
   const move = MOVES[a.move];
   let foe = brain.foe >= 0 ? sim.actors[brain.foe] : null;
   if (foe && (!foe.alive || Math.hypot(foe.x - a.x, foe.y - a.y) > brain.sight * STICK)) foe = null;
@@ -412,8 +491,16 @@ function battle(sim, a, brain, rng, dt, cutRng = rng) {
     a.intent.aimX = ax * Math.cos(miss) - ay * Math.sin(miss);
     a.intent.aimY = ax * Math.sin(miss) + ay * Math.cos(miss);
   }
+  // The special, once its meter is full and the rival is in its reach.
+  const special = sees && brain.fireIn <= 0 ? aimSpecial(a, foe, d, brain, specialRng, dt) : null;
+  if (special) {
+    a.intent.special = true;
+    a.intent.attack = false;
+    a.intent.aimX = special.x;
+    a.intent.aimY = special.y;
+  }
   // A shot coming in: strike it down if the move can, else perhaps roll out of its way.
-  const cut = cutDown(sim, a, brain, cutRng);
+  const cut = special ? null : cutDown(sim, a, brain, cutRng);
   if (cut) {
     a.intent.attack = true;
     a.intent.aimX = cut.x;
@@ -453,7 +540,18 @@ export function updateBots(sim, bots, dt) {
     if (a.hp < HEAL_BELOW && hasPotion(a)) intent.heal = true;
     if (watchStorm(sim, a, brain, dt)) pickWaypoint(sim, a, brain, rng);
 
-    const fight = battle(sim, a, brain, bots.battleRng, dt, bots.cutRng);
+    const fight = battle(sim, a, brain, bots.battleRng, dt, bots.cutRng, bots.specialRng);
+    if (a.megaReady && wantsMega(a, brain, bots.megaRng, dt)) intent.mega = true;
+    if (!fight) {
+      // A wild Pokémon fighting it gets its move back; one worth catching gets weakened, then a ball.
+      const foe = a.attackCooldown <= 0 ? angryWild(sim, a) : null;
+      const plan = foe ? { hit: foe } : catchPlan(sim, a, brain, bots.catchRng, dt);
+      if (plan?.hit) {
+        intent.attack = true;
+        intent.aimX = plan.hit.x - a.x;
+        intent.aimY = plan.hit.y - a.y;
+      } else if (plan?.ball) intent.ball = true;
+    }
     if (fight) {
       brain.fighting = true;
       brain.pause = 0;

@@ -1,13 +1,13 @@
 // Gen 4 overworld trainers (assets/arenaAssets.js) as lit cards (spriteCard.js), with the trainer view interface
 // that engine/actorViews.js drives: update(x, y, dt, { speed, rolling, facingYaw }),
-// sendOut(), lose(), win() and fallenFor. Their sheets have only standing and walking in eight facings, so the
-// rest is done here: a roll spins them through their facings, a send-out throws a Poké Ball, a loss spins them
-// round and down, a win hops.
-import { CanvasTexture, Group } from 'three';
+// sendOut(), throwBall(), lose(), win() and fallenFor. Their sheets have only standing and walking in eight facings,
+// so the rest is done here: a roll spins them through their facings, a send-out throws a Poké Ball, a loss spins
+// them round and down, a win hops.
+import { Group } from 'three';
 import { REQUEST_MS, limitConcurrency, withTimeout } from '../assets/remote.js';
-import { configurePixelTexture } from '../assets/pixelTexture.js';
 import { GEN4_TRAINERS, TRAINER_ROLES, trainerDir } from '../assets/arenaAssets.js';
 import { createSheetLoader } from '../assets/spriteSheets.js';
+import { BALL_SHEET, ballTexture } from './ballSprites.js';
 import { createSpriteCard, sheetTexture } from './spriteCard.js';
 import { pmdColumn, pmdRow } from './spriteAnim.js';
 import { facingFor } from './spritePokemon.js';
@@ -21,30 +21,6 @@ const MAX_REQUESTS = 6;
 
 /** Facings in the order a clockwise spin shows them (down, down-left, left, ...), as pmd8 indices. */
 const SPIN = [0, 7, 6, 5, 4, 3, 2, 1];
-
-/** A Poké Ball, 8 x 8 pixels, drawn once. */
-let ballTexture = null;
-function pokeBallTexture() {
-  if (ballTexture) return ballTexture;
-  const canvas = document.createElement('canvas');
-  canvas.width = 8;
-  canvas.height = 8;
-  const ctx = canvas.getContext('2d');
-  const rows = ['..kkkk..', '.krrrrk.', 'krrrrrrk', 'kkkwwkkk', 'kkwkkwkk', 'kwwwwwwk', '.kwwwwk.', '..kkkk..'];
-  const colours = { k: '#1c1820', r: '#e0403a', w: '#f4f0ea' };
-  rows.forEach((row, y) =>
-    [...row].forEach((c, x) => {
-      if (c === '.') return;
-      ctx.fillStyle = colours[c];
-      ctx.fillRect(x, y, 1, 1);
-    }),
-  );
-  ballTexture = configurePixelTexture(new CanvasTexture(canvas));
-  return ballTexture;
-}
-
-/** The sheet's 8 x 8 ball as a sheet, for spriteCard. */
-const BALL_SHEET = { frameWidth: 8, frameHeight: 8, rows: 1, image: { width: 8, height: 8 } };
 
 /** Loads trainers' sheets, `ids` from GEN4_TRAINERS; resolves to the kinds that arrived, keyed by id (never rejects). */
 export async function loadSpriteTrainers(ids = GEN4_TRAINERS.map((t) => t.id), { load, budgetMs = REQUEST_MS } = {}) {
@@ -97,7 +73,8 @@ export function createSpriteTrainerView(kind, { seed = 1 } = {}) {
   let ticks = (seed % 97) * 3;
   let facing = -1;
   let heading = 0;
-  let throwing = null; // seconds into a send-out
+  let throwing = null; // seconds into a send-out or a throw
+  let ownBall = true; // the throw's ball is drawn here: a send-out's
   let fallen = null; // seconds since losing
   let won = null; // seconds since winning
 
@@ -114,7 +91,15 @@ export function createSpriteTrainerView(kind, { seed = 1 } = {}) {
       return card.top;
     },
     sendOut() {
-      if (fallen === null) throwing = 0;
+      if (fallen !== null) return;
+      throwing = 0;
+      ownBall = true;
+    },
+    /** A throw at a wild Pokémon: the same hop, but its ball is drawn on its way by ballViews.js. */
+    throwBall() {
+      if (fallen !== null) return;
+      throwing = 0;
+      ownBall = false;
     },
     lose() {
       if (fallen !== null) return;
@@ -177,10 +162,10 @@ export function createSpriteTrainerView(kind, { seed = 1 } = {}) {
         throwing += dt;
         if (throwing < 0.12) card.mesh.position.y += Math.sin((throwing / 0.12) * Math.PI) * 0.06;
         const flight = (throwing - 0.1) / BALL_SECONDS;
-        if (flight >= 0 && flight < 1) {
+        if (ownBall && flight >= 0 && flight < 1) {
           const fx = -Math.sin(heading);
           const fz = -Math.cos(heading);
-          ball.show(pokeBallTexture(), BALL_SHEET, 0, 0, { scale: 1, foot: 0 });
+          ball.show(ballTexture(), BALL_SHEET, 0, 0, { scale: 1, foot: 0 });
           ball.mesh.position.set(fx * (0.2 + flight * 1.0), 0.55 + Math.sin(flight * Math.PI) * 0.55 - flight * 0.45, fz * (0.2 + flight * 1.0));
           ball.mesh.visible = true;
         }

@@ -1,174 +1,146 @@
-// Wild Pokémon wandering the island: SpriteCollab's sprites, view only, like the partners. Each strolls to a spot
-// nearby, waits, and strolls again; when a trainer comes close it runs away. They stay on open ground: a stroll
-// is only taken if the straight line to it crosses no water, tree or house, and they never go indoors.
+// Wild Pokémon wandering the island (gameplay/wild.js): SpriteCollab's sprites, drawn where the simulation puts them
+// once their species has loaded, like the partners. One is hidden while it is inside a Poké Ball; when its species
+// changes, as when a trainer lets their old partner go in its place, it is drawn anew as the new one. A hit makes
+// it flinch and flash; a faint plays out and it goes in a puff, and when it comes back it is drawn anew.
 import { Group } from 'three';
-import { createRng } from '../core/rng.js';
-import { isOutdoorTile } from '../world/tiles.js';
-import { tileAt } from '../world/mapGen.js';
 import { createSpeciesCache, scaleFor } from './species.js';
 
 /** Wild Pokémon per match, by quality tier. */
 export const WILD_COUNT = { high: 36, med: 28, low: 18 };
 /** Wild Pokémon taller than this many pixels are drawn smaller. */
 export const WILD_MAX_PIXELS = 64;
-const WANDER_RADIUS = 4;
-const WALK_SPEED = 1.1; // units per second
-const FLEE_SPEED = 3.4;
-const FLEE_RADIUS = 2.5;
-const FLEE_DISTANCE = 3.5;
-const PAUSE = [1.5, 5]; // seconds between strolls
-const CLEARANCE = 1; // tiles of open ground around a spawn
-
-const openAt = (map, x, y) => isOutdoorTile(tileAt(map, Math.floor(x), Math.floor(y)));
-
-/** True if the straight line from (x0, y0) to (x1, y1) stays on walkable tiles. */
-export function clearPath(map, x0, y0, x1, y1) {
-  const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.25);
-  for (let s = 1; s <= steps; s++) {
-    const f = s / steps;
-    if (!openAt(map, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f)) return false;
-  }
-  return true;
-}
-
-/** `count` spots on open ground, spread over the island, from `rng`. */
-export function wildSpots(map, count, rng) {
-  const spots = [];
-  const minDist = 5;
-  for (let tries = 0; spots.length < count && tries < count * 400; tries++) {
-    const tx = rng.int(0, map.size - 1);
-    const ty = rng.int(0, map.size - 1);
-    let open = true;
-    for (let dy = -CLEARANCE; dy <= CLEARANCE && open; dy++) {
-      for (let dx = -CLEARANCE; dx <= CLEARANCE && open; dx++) open = isOutdoorTile(tileAt(map, tx + dx, ty + dy));
-    }
-    if (!open) continue;
-    const x = tx + 0.5;
-    const y = ty + 0.5;
-    if (spots.some((s) => (s.x - x) ** 2 + (s.y - y) ** 2 < minDist * minDist)) continue;
-    spots.push({ x, y });
-  }
-  return spots;
-}
+/** Seconds a fainted wild Pokémon stays down before it goes. */
+const FAINT_SECONDS = 1.3;
+/** Seconds a wild Pokémon keeps facing where it used its move, whichever way it steps. */
+const FACE_SECONDS = 0.6;
 
 /**
  * @param {import('three').Scene} scene
  * @param {object} options
- * @param {object} options.map - from generateMap()
- * @param {object[]} options.actors - sim actors, whom wild Pokémon run from
- * @param {string[]} options.choices - species id per wild Pokémon
+ * @param {object[]} options.wild - sim.wild: { id, x, y, px, py, state, fleeing }
+ * @param {(i: number) => string | null} options.speciesOf - the species id wild Pokémon i is now
  * @param {number} options.seed
  * @param {ReturnType<typeof createSpeciesCache>} [options.species] - shared with other Pokémon in the match
+ * @param {(x: number, y: number) => void} [options.onVanish] - a fainted one goes, here
  */
-export function createWildPokemon(scene, { map, actors, choices, seed, species = createSpeciesCache() }) {
+export function createWildPokemon(scene, { wild, speciesOf, seed, species = createSpeciesCache(), onVanish }) {
   const group = new Group();
   group.name = 'wild-pokemon';
   scene.add(group);
-  const rng = createRng(seed).fork('wild');
-  const spots = wildSpots(map, choices.length, rng);
-  const wild = spots.map((spot, i) => ({ id: choices[i], x: spot.x, y: spot.y, home: spot, view: null, wait: rng.range(...PAUSE), target: null, speed: 0, fleeing: false }));
-  const report = { active: 0, species: new Set(choices).size };
+  const views = wild.map(() => null);
+  const report = { active: 0, species: new Set(wild.map((w, i) => speciesOf(i)).filter(Boolean)).size };
 
-  function spawn(w, i) {
-    const kind = species.get(w.id);
-    w.view = kind.view({ scale: scaleFor(kind, WILD_MAX_PIXELS), seed: seed + i * 104729, yaw: rng.range(-Math.PI, Math.PI) });
-    w.view.root.name = `wild-${w.id}-${i}`;
-    w.view.root.position.set(w.x, 0, w.y);
-    group.add(w.view.root);
-    report.active++;
+  function build(w, i, id) {
+    const kind = species.get(id);
+    // Which way each first faces, from its seed.
+    const yaw = ((((seed + i * 2654435761) >>> 0) % 6283) / 1000) - Math.PI;
+    const pokemon = kind.view({ scale: scaleFor(kind, WILD_MAX_PIXELS), seed: seed + i * 104729, yaw });
+    pokemon.root.name = `wild-${id}-${i}`;
+    pokemon.root.position.set(w.x, 0, w.y);
+    group.add(pokemon.root);
+    return { id, pokemon, x: w.x, y: w.y, heading: yaw, speed: 0, hidden: false, downFor: null, faceFor: 0 };
   }
 
-  /** A stroll target within `radius` of (cx, cy), reachable in a straight line from where `w` is, or null. */
-  function pickTarget(w, cx, cy, radius) {
-    for (let tries = 0; tries < 6; tries++) {
-      const angle = rng.range(-Math.PI, Math.PI);
-      const r = rng.range(radius * 0.4, radius);
-      const x = cx + Math.cos(angle) * r;
-      const y = cy + Math.sin(angle) * r;
-      if (clearPath(map, w.x, w.y, x, y)) return { x, y };
-    }
-    return null;
-  }
-
-  function nearestTrainer(w) {
-    let best = null;
-    let bestDist = FLEE_RADIUS * FLEE_RADIUS;
-    for (const actor of actors) {
-      if (!actor.alive) continue;
-      const d = (actor.x - w.x) ** 2 + (actor.y - w.y) ** 2;
-      if (d < bestDist) {
-        best = actor;
-        bestDist = d;
-      }
-    }
-    return best;
-  }
-
-  function think(w, dt) {
-    const threat = nearestTrainer(w);
-    if (threat && !w.fleeing) {
-      // Run directly away, or as near to that as the ground allows.
-      const away = Math.atan2(w.y - threat.y, w.x - threat.x);
-      for (const turn of [0, 0.5, -0.5, 1, -1]) {
-        const x = w.x + Math.cos(away + turn) * FLEE_DISTANCE;
-        const y = w.y + Math.sin(away + turn) * FLEE_DISTANCE;
-        if (!clearPath(map, w.x, w.y, x, y)) continue;
-        w.target = { x, y };
-        w.fleeing = true;
-        break;
-      }
-    }
-    if (!w.target) {
-      w.wait -= dt;
-      if (w.wait > 0) return;
-      w.wait = rng.range(...PAUSE);
-      // Mostly around where it lives, so the island stays evenly dotted with Pokémon.
-      const fromHome = Math.hypot(w.x - w.home.x, w.y - w.home.y) > WANDER_RADIUS * 1.5;
-      w.target = pickTarget(w, fromHome ? w.home.x : w.x, fromHome ? w.home.y : w.y, WANDER_RADIUS);
-    }
+  function drop(i) {
+    const view = views[i];
+    if (!view) return;
+    group.remove(view.pokemon.root);
+    view.pokemon.dispose();
+    views[i] = null;
   }
 
   return {
     group,
     report,
     species,
-    /** The wild Pokémon of the species in `model` (from openSpritePokemon().species()) appear. */
+    /** The species in `model` (from openSpritePokemon().species()) can be drawn: its wild Pokémon appear. */
     add(model) {
-      if (!species.add(model)) return;
-      wild.forEach((w, i) => {
-        if (w.id === model.id && !w.view) spawn(w, i);
-      });
+      species.add(model);
     },
-    update(dt) {
-      for (const w of wild) {
-        if (!w.view) continue;
-        think(w, dt);
-        let moved = 0;
-        let heading;
-        if (w.target) {
-          const dx = w.target.x - w.x;
-          const dy = w.target.y - w.y;
-          const dist = Math.hypot(dx, dy);
-          const step = Math.min(dist, (w.fleeing ? FLEE_SPEED : WALK_SPEED) * dt);
-          if (dist > 1e-3) {
-            w.x += (dx / dist) * step;
-            w.y += (dy / dist) * step;
-            heading = Math.atan2(-dx, -dy); // model fronts face -z
-            moved = step;
+    /** Where wild Pokémon i is drawn, as [x, y], or null while it isn't. */
+    positionOf(i) {
+      const view = views[i];
+      return view && view.pokemon.root.visible ? [view.x, view.y] : null;
+    },
+    /** How tall wild Pokémon i is drawn, in world units, or 0 while it isn't. */
+    heightOf(i) {
+      const view = views[i];
+      return view && view.pokemon.root.visible ? view.pokemon.height : 0;
+    },
+    /** Wild Pokémon i was hit: it flinches and flashes. */
+    hurt(i) {
+      views[i]?.pokemon.hurt();
+    },
+    /** Wild Pokémon i uses its move along (dirX, dirY): it turns that way and plays its attack. */
+    attack(i, dirX, dirY, melee = false) {
+      const view = views[i];
+      if (!view) return;
+      view.heading = Math.atan2(-dirX, -dirY);
+      view.faceFor = FACE_SECONDS;
+      view.pokemon.attack(melee);
+    },
+    /**
+     * @param {number} alpha - interpolation between the previous and current sim step
+     * @param {number} dt - frame time, for animation
+     */
+    update(alpha, dt) {
+      let active = 0;
+      wild.forEach((w, i) => {
+        const id = speciesOf(i);
+        if (views[i] && views[i].id !== id) drop(i);
+        if (!views[i] && id && species.has(id)) views[i] = build(w, i, id);
+        let view = views[i];
+        if (!view) return;
+        if (w.state === 'fainted') {
+          // Down a moment where it fainted, then gone in a puff.
+          if (view.downFor === null) {
+            view.downFor = 0;
+            view.pokemon.faint();
           }
-          if (dist - step < 0.05) {
-            w.target = null;
-            w.fleeing = false;
-          }
+          const was = view.downFor;
+          view.downFor += dt;
+          view.hidden = true;
+          view.pokemon.root.visible = view.downFor < FAINT_SECONDS;
+          if (view.pokemon.root.visible) view.pokemon.update(dt, { speed: 0 });
+          else if (was < FAINT_SECONDS) onVanish?.(view.x, view.y);
+          return;
         }
-        if (dt > 0) w.speed = moved / dt;
-        w.view.root.position.set(w.x, 0, w.y);
-        w.view.update(dt, { speed: w.speed, heading, run: w.fleeing });
-      }
+        if (view.downFor !== null) {
+          // Back from a faint: drawn anew, standing.
+          drop(i);
+          view = views[i] = build(w, i, id);
+        }
+        const free = w.state === 'free';
+        view.pokemon.root.visible = free;
+        if (!free) {
+          view.hidden = true;
+          return;
+        }
+        active++;
+        const x = w.px + (w.x - w.px) * alpha;
+        const y = w.py + (w.y - w.py) * alpha;
+        // Out of a ball, or let go somewhere new: it is there at once.
+        if (view.hidden) {
+          view.hidden = false;
+          view.x = x;
+          view.y = y;
+        }
+        const dx = x - view.x;
+        const dy = y - view.y;
+        const moved = Math.hypot(dx, dy);
+        view.faceFor = Math.max(0, view.faceFor - dt);
+        if (moved > 1e-4 && view.faceFor <= 0) view.heading = Math.atan2(-dx, -dy); // model fronts face -z
+        if (dt > 0) view.speed = moved / dt;
+        view.x = x;
+        view.y = y;
+        view.pokemon.root.position.set(x, 0, y);
+        view.pokemon.update(dt, { speed: view.speed, heading: view.heading, run: w.fleeing, turn: view.faceFor > 0 });
+      });
+      report.active = active;
     },
     dispose() {
       scene.remove(group);
-      for (const w of wild) w.view?.dispose();
+      views.forEach((view, i) => view && drop(i));
     },
   };
 }
