@@ -30,6 +30,7 @@ If Playwright's own Chromium is not installed, point it at another one with `PW_
 - Throw a Poké Ball at a wild Pokémon in reach: E, or the BALL button on touch screens, greyed out while you hold no ball. With nothing in reach, or no ball, a message says so.
 - Drink a potion: Q or H, or the HEAL button on touch screens.
 - Pick up loot: walk over it.
+- Once you are out: Spectate on the result screen. The arrow keys, A and D, or the ‹ › buttons step through the trainers left; Esc or Results goes back to the result screen.
 - Sound: the volume, music and effects sliders are in the pause menu; the menus have a Sound on/off button.
 - On phones and tablets, quick repeated taps and pinches don't zoom the page.
 
@@ -47,7 +48,11 @@ Outside the circle you lose health: 1 HP a second in the first phase, 14 in the 
 
 A Potion gives back 25 HP and a Super Potion 60. Q (or H) drinks the smallest one that makes up what you have lost, at most one a second. Bots notice each new circle within 2 to 18 seconds (a careless few only after half a minute or more), head inside it, and drink their potions when they are hurt.
 
-When your match ends, won or lost, the world plays on behind a result screen with your place and time, and Play again starts a new match with the same trainer and partner. The storm is part of the seeded simulation (`src/gameplay/storm.js`). `src/world/stormView.js` draws it in whole texels: a wall of violet energy at the circle, bright where it meets the ground, and a swirling tint over the land and sea outside it. `window.__GAME__.hp`, `window.__GAME__.storm` and `window.__GAME__.result` show your health, the storm and how your match ended.
+When your match ends, won or lost, the world plays on behind a result screen with your place and time, and Play again starts a new match with the same trainer and partner. Once you are out you can watch the rest of the match (see Spectating). The storm is part of the seeded simulation (`src/gameplay/storm.js`). `src/world/stormView.js` draws it in whole texels: a wall of violet energy at the circle, bright where it meets the ground, and a swirling tint over the land and sea outside it. `window.__GAME__.hp`, `window.__GAME__.storm` and `window.__GAME__.result` show your health, the storm and how your match ended.
+
+### Spectating
+
+Once you are out, the camera holds a moment where you fell, then follows whoever knocked you out, or the trainer still in nearest you if the storm or a wild Pokémon did. When that trainer goes out, it moves on the same way to whoever knocked them out, and at the end to the winner. Spectate on the result screen puts the match in its place, with a bar at the bottom naming the trainer you watch, with their partner's portrait, health, knockouts and how many are left. The ‹ › buttons, the arrow keys or A and D step through the trainers left; Results or Esc brings the result screen back. The minimap marks the one you watch in blue, the wild Pokémon health bars are theirs, and sounds are heard from where they stand. Whom to watch is worked out in `src/gameplay/spectate.js`; `window.__GAME__.spectating` shows the id of the trainer followed, -1 while the camera holds.
 
 ### Battles
 
@@ -151,7 +156,7 @@ To bring either back into the game, revert the retirement commit (`git log --gre
 - `schema/manifest.schema.json`: the asset manifest contract (JSON Schema Draft 2020-12).
 - `public/assets/`: game assets and `manifest.json`.
 - `tools/assets/`: the asset pipeline.
-- `src/core/`, `src/gameplay/`: the fixed-step simulation, the storm (`storm.js`), battles (`battle.js`, with moves and specials in `moves.js`, the type chart in `types.js` and each species' types in `speciesTypes.js`), specials (`specials.js`), evolving and Mega Evolution (`evolution.js`, with each species' evolutions in `evolutions.js`), the wild Pokémon, battling and catching them (`wild.js`) and the bots (`ai.js`) included. It never imports three.js.
+- `src/core/`, `src/gameplay/`: the fixed-step simulation, the storm (`storm.js`), battles (`battle.js`, with moves and specials in `moves.js`, the type chart in `types.js` and each species' types in `speciesTypes.js`), specials (`specials.js`), evolving and Mega Evolution (`evolution.js`, with each species' evolutions in `evolutions.js`), the wild Pokémon, battling and catching them (`wild.js`), whom to watch once you are out (`spectate.js`) and the bots (`ai.js`) included. It never imports three.js.
 - `src/world/`: island generation (`mapGen.js`, plain data, rooms included); the land, coast and sea (`terrain.js`, `water.js`); its meshes (`mapBuild.js`), with HeartGold/SoulSilver's buildings (`hgssHouses.js`, loaded by `glbModels.js`) or the houses built in code (`houses.js`); the wind and see-through trees (`wind.js`, `seeThrough.js`); the rooms inside the houses you can enter (`interiors.js`); and the storm's wall and tint (`stormView.js`).
 - `src/engine/`: renderer, camera, lighting, billboards, drifting motes and post-processing; `src/engine/vfx/` for effects; `spriteCard.js` (a lit pixel-art card), `spritePokemon.js` and `spriteTrainers.js` for Pokémon and trainers; `actorViews.js` for the trainers in a match; `species.js`, `partners.js`, `trail.js` and `wildPokemon.js` for the Pokémon in a match; `lootViews.js` for the items on the floors; `battleViews.js` for moves in flight and where they land; `ballSprites.js` and `ballViews.js` for thrown Poké Balls.
 - `public/vendor/`: third-party runtime files and their licences. Engine-owned, unlike `public/assets/`.

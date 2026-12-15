@@ -49,6 +49,7 @@ const game = {
   hp: 0, // per match: the player's health, 0-100
   storm: null, // per match: { enabled, phase, stage, timeLeft, x, y, radius }
   result: null, // per match, once it is over for the player: { won, place, of, seconds }
+  spectating: -1, // per match, once you are out: the id of the trainer the camera follows (-1 while it holds)
   audio: null, // { state, music, loaded, failed, played, voices }: the sound, once a tap or key has turned it on
 };
 window.__GAME__ = game;
@@ -152,6 +153,7 @@ const hud = createHud(ui, {
   onResume: () => resume(),
   onQuit: () => quitToMenu(),
   onPlayAgain: () => playAgain(),
+  onSpectate: (step) => match?.spectate(step),
 });
 
 /** A SpriteCollab portrait (40 x 40 pixels) for a card. */
@@ -285,6 +287,7 @@ function endMatch() {
   game.hp = 0;
   game.storm = null;
   game.result = null;
+  game.spectating = -1;
   game.battle = null;
 }
 
@@ -303,6 +306,16 @@ function playAgain() {
 }
 
 input.on('pause', () => (game.state === 'match' ? pause() : resume()));
+
+// Out of the match: arrows (or A and D) step through the trainers left to watch, and Esc goes back to the result.
+window.addEventListener('keydown', (event) => {
+  if (game.state !== 'over' || !hud.watching || event.repeat) return;
+  const step = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[event.code];
+  if (step) {
+    event.preventDefault();
+    match?.spectate(step);
+  } else if (event.code === 'Escape') hud.setWatching(false);
+});
 
 // A click for each button in the menus and the HUD (not the touch controls, which play the game's own sounds).
 ui.addEventListener('click', (event) => {
@@ -353,6 +366,8 @@ renderer.setAnimationLoop((time) => {
     audio.preload(['victory', 'defeat']);
   }
   game.tick = match.sim.tick;
+  const spectating = match.spectating;
+  game.spectating = spectating?.id ?? -1;
   game.tier = match.tier;
   game.drawCalls = renderer.info.render.calls;
   game.loot = match.loot;
@@ -399,8 +414,9 @@ renderer.setAnimationLoop((time) => {
       lootByRoom: match.sim.lootByRoom,
       notices: match.takeNotices(),
       project: match.project,
-      catchable: match.catchable,
+      catchable: game.battle.catchable,
       wildBars: match.wildBars,
+      spectating,
     },
     running ? dt : 0,
   );

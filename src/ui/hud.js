@@ -200,7 +200,7 @@ export function healthLevel(hp, max = 100) {
  * @param {HTMLElement | null} [options.ballButton] - the touch ball button (input.js), greyed out while you hold no ball
  * @param {HTMLElement | null} [options.soundPanel] - the volume sliders (soundPanel.js), shown in the pause menu
  */
-export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, specialButton = null, ballButton = null, soundPanel = null, onPause, onResume, onQuit, onPlayAgain }) {
+export function createHud(root, { debug = false, mobile = false, attackButton = null, megaButton = null, specialButton = null, ballButton = null, soundPanel = null, onPause, onResume, onQuit, onPlayAgain, onSpectate }) {
   const el = document.createElement('div');
   el.className = 'hud';
   el.hidden = true;
@@ -260,6 +260,17 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         <div class="hud-mega" data-testid="mega-prompt" hidden><kbd>R</kbd> MEGA EVOLVE</div>
       </div>
     </div>
+    <div class="hud-spectate" data-testid="spectate" hidden>
+      <button class="hud-spectate-step" type="button" data-action="watch-prev" aria-label="Watch the trainer before">‹</button>
+      <img class="hud-spectate-portrait" alt="" hidden>
+      <p class="hud-spectate-who" aria-live="polite">
+        <small class="hud-spectate-kicker">Spectating</small>
+        <b class="hud-spectate-name"></b>
+        <span class="hud-spectate-detail"></span>
+      </p>
+      <button class="hud-spectate-step" type="button" data-action="watch-next" aria-label="Watch the next trainer">›</button>
+      <button class="btn hud-spectate-results" type="button" data-action="results">Results${mobile ? '' : ' <kbd>Esc</kbd>'}</button>
+    </div>
     <button class="hud-pause-button" type="button" aria-label="Pause" ${mobile ? '' : 'hidden'}>II</button>
     <pre class="hud-debug" ${debug ? '' : 'hidden'}></pre>
     <div class="pause-menu" role="dialog" aria-modal="true" aria-label="Paused" hidden>
@@ -279,6 +290,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         <p class="result-detail"></p>
         <div class="result-actions">
           <button class="btn primary" type="button" data-action="again">Play again</button>
+          <button class="btn" type="button" data-action="watch" hidden>Spectate</button>
           <button class="btn" type="button" data-action="menu">Main menu</button>
         </div>
         <p class="notice">${DISCLAIMER}</p>
@@ -351,6 +363,19 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   $('[data-action="quit"]').addEventListener('click', () => onQuit?.());
   $('[data-action="again"]').addEventListener('click', () => onPlayAgain?.());
   $('[data-action="menu"]').addEventListener('click', () => onQuit?.());
+  const spectateEl = $('.hud-spectate');
+  const watchButton = $('[data-action="watch"]');
+  const watchSteps = [...el.querySelectorAll('.hud-spectate-step')];
+  const watchKicker = $('.hud-spectate-kicker');
+  const watchName = $('.hud-spectate-name');
+  const watchDetail = $('.hud-spectate-detail');
+  const watchPortrait = $('.hud-spectate-portrait');
+  watchPortrait.crossOrigin = 'anonymous';
+  watchPortrait.addEventListener('error', () => (watchPortrait.hidden = true));
+  watchButton.addEventListener('click', () => setWatching(true));
+  $('[data-action="results"]').addEventListener('click', () => setWatching(false));
+  $('[data-action="watch-prev"]').addEventListener('click', () => onSpectate?.(-1));
+  $('[data-action="watch-next"]').addEventListener('click', () => onSpectate?.(1));
 
   let base = null;
   let rooms = [];
@@ -366,6 +391,10 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   let feed = []; // { li, time }
   let result = null; // { won, place, of, seconds } while it waits to show
   let resultDelay = 0;
+  /** Whether the result screen has made way for the spectate bar, and what the bar last showed. */
+  let watching = false;
+  let lastWatch = '';
+  let lastWatchPartner = '';
   let lastKos = -1;
   let lastMove = '';
   let lastCooldown = -1;
@@ -440,12 +469,15 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         mctx.fillRect(x - 1, room.door.y - 1, 3, 3);
       }
     }
+    // The trainers still in, the one you watch once you are out larger and blue.
+    const watched = state.spectating?.id ?? -1;
     for (const a of state.actors) {
       if (!a.alive || a.kind === 'player') continue;
+      const r = a.id === watched ? 3 : 2;
       mctx.fillStyle = '#1c1a2a';
-      mctx.fillRect(Math.round(a.x) - 2, Math.round(a.y) - 2, 4, 4);
-      mctx.fillStyle = '#ffffff';
-      mctx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 1, 2, 2);
+      mctx.fillRect(Math.round(a.x) - r, Math.round(a.y) - r, r * 2, r * 2);
+      mctx.fillStyle = a.id === watched ? '#5fd4ff' : '#ffffff';
+      mctx.fillRect(Math.round(a.x) - r + 1, Math.round(a.y) - r + 1, r * 2 - 2, r * 2 - 2);
     }
     const p = state.player;
     if (p?.alive) {
@@ -820,6 +852,43 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     toastTime = TOAST_SECONDS;
   }
 
+  /** Out of the match: the result screen (false) or the match behind it, following a trainer still in (true). */
+  function setWatching(on) {
+    watching = on;
+    el.classList.toggle('spectating', on);
+    spectateEl.hidden = !on;
+    resultEl.hidden = on;
+    lastWatch = '';
+    if (on) spectateEl.querySelector('[data-action="watch-next"]').focus({ preventScroll: true });
+    else $('[data-action="again"]').focus();
+  }
+
+  /**
+   * The spectate bar: the trainer followed (match.js's `spectating`: { id, name, hp, kos, partner, left, won }), their
+   * partner's face, and the buttons to step through those left. The result screen offers it once there is someone.
+   */
+  function drawSpectate(spec) {
+    watchButton.hidden = !spec || spec.left < 1;
+    if (!watching) return;
+    if (!spec) return setWatching(false);
+    const key = `${spec.id}|${spec.hp}|${spec.kos}|${spec.left}|${spec.won}|${spec.partner}`;
+    if (key === lastWatch) return;
+    lastWatch = key;
+    watchKicker.textContent = spec.won ? 'Winner' : spec.id < 0 ? 'Out' : 'Spectating';
+    watchName.textContent = spec.id < 0 ? 'Finding a trainer…' : spec.name;
+    const kos = `${spec.kos} KO`;
+    watchDetail.textContent = spec.id < 0 ? `${spec.left} left` : spec.won ? `${spec.hp} HP · ${kos}` : `${spec.hp} HP · ${kos} · ${spec.left} left`;
+    spectateEl.dataset.won = String(spec.won);
+    for (const b of watchSteps) b.hidden = spec.left < 2;
+    const partner = spec.partner ?? '';
+    if (partner !== lastWatchPartner) {
+      lastWatchPartner = partner;
+      const url = partner ? about(partner)?.portraitUrl : '';
+      watchPortrait.hidden = !url;
+      if (url) watchPortrait.src = url;
+    }
+  }
+
   function revealResult() {
     const text = resultText(result);
     resultEl.dataset.won = String(result.won);
@@ -857,6 +926,12 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       feedEl.replaceChildren();
       result = null;
       resultEl.hidden = true;
+      watching = false;
+      el.classList.remove('spectating');
+      spectateEl.hidden = true;
+      watchButton.hidden = true;
+      lastWatch = '';
+      lastWatchPartner = '';
       pauseButton.hidden = !mobile;
       vignette.classList.remove('on');
       flash.classList.remove('on');
@@ -887,6 +962,16 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       el.hidden = true;
       pauseMenu.hidden = true;
       resultEl.hidden = true;
+      spectateEl.hidden = true;
+    },
+    /** Whether you are out and watching the match rather than the result screen. */
+    get watching() {
+      return watching;
+    },
+    /** Out of the match: shows the match behind the result screen, following a trainer still in (true), or back. */
+    setWatching(on) {
+      if (on ? watchButton.hidden || resultEl.hidden : !watching) return;
+      setWatching(on);
     },
     showPause(on) {
       pauseMenu.hidden = !on;
@@ -900,8 +985,9 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     },
     /**
      * state: { actors, alive, storm, fps, drawCalls, seed, tier, tick, report, player, lootByRoom, notices,
-     * project, catchable, wildBars }, where project(x, y, height) puts a sim point on screen, catchable is what a
-     * ball would be thrown at and wildBars the health of the hurt wild Pokémon near you (match.js).
+     * project, catchable, wildBars, spectating }, where project(x, y, height) puts a sim point on screen, catchable is
+     * what a ball would be thrown at, wildBars the health of the hurt wild Pokémon near you and spectating the
+     * trainer followed once you are out (match.js).
      */
     update(state, dt) {
       if (state.alive !== lastAlive) {
@@ -921,6 +1007,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       drawSpecial(p);
       drawCatch(state.catchable ?? null, p);
       drawWildBars(state.wildBars, state.project);
+      drawSpectate(state.spectating ?? null);
       drawStormTimer(state.storm);
       vignette.classList.toggle('on', Boolean(p?.alive && inStorm(state.storm, p.x, p.y)));
       let text = '';

@@ -23,6 +23,7 @@ import { ITEMS } from './gameplay/items.js';
 import { MOVE_INFO, partnerFor } from './gameplay/moves.js';
 import { applyPlayerInput } from './gameplay/player.js';
 import { ACTOR_COUNT, createSim, drainEvents } from './gameplay/sim.js';
+import { cycleWatch, successor } from './gameplay/spectate.js';
 import { bestBall, catchTarget, healthOf } from './gameplay/wild.js';
 import { generateMap } from './world/mapGen.js';
 import { buildWorld } from './world/mapBuild.js';
@@ -38,6 +39,8 @@ const EVOLVE_NOTICE_RANGE = 14;
 const SPECIAL_FX_RANGE = 20;
 /** How near a hurt wild Pokémon is for its health bar to show. */
 const WILD_BAR_RANGE = 14;
+/** Once you are out, the camera stays this many seconds where the one it follows fell before moving on. */
+const WATCH_HOLD = 1.4;
 
 /** National Dex numbers by species id, from a source's roster; the starters when there is none. */
 export function dexBySpecies(roster) {
@@ -100,10 +103,27 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     onVanish: (x, y) => vfx.play('poof', x, y),
   });
 
-  /** The sounds of these events, heard from where the player is. */
+  /** The trainer the camera follows once you are out (spectate.js), or -1 for you; and how long it has held. */
+  let watchId = -1;
+  let watchHold = 0;
+  /** Who the camera follows: you, or once you are out, the trainer you watch. */
+  const followed = () => (watchId >= 0 && !sim.player.alive ? sim.actors[watchId] : sim.player);
+  /** Once you are out and the one the camera follows is too, it holds where they fell a moment, then moves on. */
+  function updateWatch(dt) {
+    const current = followed();
+    if (sim.player.alive || current.alive) return;
+    watchHold += dt;
+    if (watchHold < WATCH_HOLD) return;
+    watchHold = 0;
+    const next = successor(sim, current);
+    if (next >= 0) watchId = next;
+  }
+
+  /** The sounds of these events, heard from where the player is, or once you are out, the trainer you watch. */
   function sounds(events) {
     if (!audio) return;
-    audio.listen(sim.player.id, sim.player.x, sim.player.y);
+    const at = followed();
+    audio.listen(at.id, at.x, at.y);
     audio.handle(events);
   }
   // The sounds this match's trainers will need, before they need them.
@@ -429,6 +449,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
           notice(e);
         }
       }
+      updateWatch(dt);
       return result;
     },
     /**
@@ -442,11 +463,11 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       return { name: speciesOf(w.dex)?.name ?? null, ball, ballName: ITEMS[ball].name, chance, x: w.x, y: w.y };
     },
     /**
-     * Health bars for the hurt wild Pokémon near you, and any fighting you: { id, x, y, height, health, angry }
+     * Health bars for the hurt wild Pokémon near you (or the trainer you watch), and any fighting you: { id, x, y, height, health, angry }
      * each, where they are drawn, how tall, how much health they have left (0 to 1), and whether it fights you.
      */
     get wildBars() {
-      const p = sim.player;
+      const p = followed();
       const bars = [];
       for (const w of sim.wild) {
         if (w.state !== 'free' || (w.hp >= w.maxHp && w.angryAt !== p.id) || Math.hypot(w.x - p.x, w.y - p.y) > WILD_BAR_RANGE) continue;
@@ -460,6 +481,33 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     /** How your match ended ({ won, place, of, seconds }), or null while you are still in it. */
     get result() {
       return result;
+    },
+    /**
+     * Once you are out: the trainer the camera follows, { id, name, hp, kos, partner, left, won }, with their partner's
+     * species, how many trainers are left and whether they won; id -1 while it holds where you fell. Null while you
+     * are in the match.
+     */
+    get spectating() {
+      if (sim.player.alive) return null;
+      const w = followed();
+      const watching = w !== sim.player;
+      return {
+        id: watching ? w.id : -1,
+        name: watching ? nameOf(w.id) : null,
+        hp: watching ? Math.ceil(w.hp) : 0,
+        kos: watching ? w.kos : 0,
+        partner: watching ? partners.shownAs(w.id) : null,
+        left: sim.alive,
+        won: watching && sim.winner === w.id,
+      };
+    },
+    /** Once you are out, follows the next trainer still in (`step` 1) or the one before (-1). */
+    spectate(step) {
+      if (sim.player.alive) return;
+      const next = cycleWatch(sim, watchId, step);
+      if (next < 0) return;
+      watchId = next;
+      watchHold = 0;
     },
     /** Returns what happened since the last call that the HUD tells of, oldest first (see `notices`). */
     takeNotices() {
@@ -475,7 +523,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
     },
     render(dt, alpha) {
       elapsed += dt;
-      const p = sim.player;
+      const p = followed();
       const px = p.px + (p.x - p.px) * alpha;
       const pz = p.py + (p.y - p.py) * alpha;
       cam.follow(px, pz, dt);
