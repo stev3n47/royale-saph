@@ -13,6 +13,7 @@ import { inStorm, safeCircle } from '../gameplay/storm.js';
 import { TYPE_COLOURS } from '../gameplay/types.js';
 import { bestBall } from '../gameplay/wild.js';
 import { TILE } from '../world/tiles.js';
+import { TIP_SECONDS } from './tips.js';
 
 const TILE_COLOURS = {
   [TILE.WATER]: [47, 111, 184],
@@ -28,6 +29,8 @@ const FEED_SECONDS = 7;
 const FEED_LINES = 4;
 /** Seconds between the end of your match and the result screen, to watch it happen. */
 const RESULT_DELAY = 1.6;
+/** A tip fades out over its last this many seconds. */
+const TIP_FADE = 0.4;
 /** Seconds the health bar shows it is falling after the last loss. */
 const HURT_SECONDS = 0.35;
 const ROOF_COLOURS = { red: '#c8463c', blue: '#3f6fc8' };
@@ -219,6 +222,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
     </div>
     <canvas class="hud-minimap" aria-label="Minimap"></canvas>
     <div class="hud-toast" role="status" aria-live="polite" hidden></div>
+    <div class="hud-tip" data-testid="tip" role="status" aria-live="polite" hidden><span class="hud-tip-tag">TIP</span><p class="hud-tip-text"></p></div>
     <div class="hud-cutin" data-testid="cutin" aria-hidden="true" hidden>
       <div class="hud-cutin-band">
         <img class="hud-cutin-portrait" alt="">
@@ -363,6 +367,8 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   $('[data-action="quit"]').addEventListener('click', () => onQuit?.());
   $('[data-action="again"]').addEventListener('click', () => onPlayAgain?.());
   $('[data-action="menu"]').addEventListener('click', () => onQuit?.());
+  const tipEl = $('.hud-tip');
+  const tipText = $('.hud-tip-text');
   const spectateEl = $('.hud-spectate');
   const watchButton = $('[data-action="watch"]');
   const watchSteps = [...el.querySelectorAll('.hud-spectate-step')];
@@ -391,6 +397,8 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   let feed = []; // { li, time }
   let result = null; // { won, place, of, seconds } while it waits to show
   let resultDelay = 0;
+  /** Seconds left of the tip showing. */
+  let tipTime = 0;
   /** Whether the result screen has made way for the spectate bar, and what the bar last showed. */
   let watching = false;
   let lastWatch = '';
@@ -926,6 +934,8 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       feedEl.replaceChildren();
       result = null;
       resultEl.hidden = true;
+      tipTime = 0;
+      tipEl.hidden = true;
       watching = false;
       el.classList.remove('spectating');
       spectateEl.hidden = true;
@@ -963,6 +973,13 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       pauseMenu.hidden = true;
       resultEl.hidden = true;
       spectateEl.hidden = true;
+    },
+    /** Shows a tip (tips.js; HTML of our own) under the minimap for `seconds`. */
+    showTip(html, seconds = TIP_SECONDS) {
+      tipText.innerHTML = html;
+      tipEl.classList.remove('leaving');
+      tipEl.hidden = false;
+      tipTime = seconds;
     },
     /** Whether you are out and watching the match rather than the result screen. */
     get watching() {
@@ -1057,6 +1074,14 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         if (toastTime <= 0) toastEl.hidden = true;
       }
       ageFeed(dt);
+      if (tipTime > 0) {
+        tipTime -= dt;
+        // Gone with you, or faded out at the end.
+        if (tipTime <= 0 || !p?.alive) {
+          tipTime = 0;
+          tipEl.hidden = true;
+        } else if (tipTime < TIP_FADE) tipEl.classList.add('leaving');
+      }
       if (result) {
         resultDelay -= dt;
         if (resultDelay <= 0) revealResult();

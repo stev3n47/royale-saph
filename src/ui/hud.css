@@ -1722,7 +1722,78 @@
   opacity: 0.7;
 }
 
+/* A tip in your first matches, under the minimap. */
+.hud-tip {
+  position: absolute;
+  top: calc(max(0.8rem, env(safe-area-inset-top)) + clamp(110px, 18vmin, 180px) + 1rem);
+  left: max(0.8rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: min(19rem, 42vw);
+  padding: 0.5rem 0.7rem;
+  background: var(--panel);
+  border: 3px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  pointer-events: none;
+  animation: hud-tip-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.hud-tip[hidden] {
+  display: none;
+}
+
+.hud-tip.leaving {
+  opacity: 0;
+  transform: translateX(-0.6rem);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.hud-tip-tag {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 4px;
+}
+
+.hud-tip-text {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.hud-tip-text b {
+  color: var(--gold);
+}
+
+@keyframes hud-tip-in {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+}
+
+/* Landscape phones: the minimap is small, the tip smaller. */
+@media (max-height: 560px) {
+  .hud-tip {
+    max-width: min(16rem, 38vw);
+    padding: 0.35rem 0.55rem;
+  }
+
+  .hud-tip-text {
+    font-size: 0.76rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hud-tip,
   .hud-spectate {
     animation: none;
   }

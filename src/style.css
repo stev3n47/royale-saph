@@ -269,6 +269,86 @@ body:not([data-state='menu']):not([data-state='select']) .menu {
   min-width: 9rem;
 }
 
+/* How to play: a card for each part of the game, the controls for this device among them. */
+.menu-howto {
+  width: min(100%, 64rem);
+}
+
+.menu-howto h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.howto-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.7rem;
+  width: 100%;
+}
+
+.howto-card {
+  padding: 0.8rem 1rem;
+  background: var(--panel);
+  border: 3px solid #2d3458;
+  border-radius: 10px;
+}
+
+.howto-card h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.howto-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.howto-card b {
+  color: var(--gold);
+}
+
+.howto-controls {
+  grid-row: span 2;
+}
+
+.howto-controls dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.howto-controls dt {
+  color: var(--muted);
+}
+
+.howto-controls dd {
+  margin: 0;
+}
+
+.howto-card kbd,
+.hud-tip kbd {
+  display: inline-block;
+  min-width: 1.3em;
+  margin: 0 0.1em;
+  padding: 0 0.3em;
+  font: inherit;
+  font-weight: 900;
+  text-align: center;
+  color: var(--ink);
+  background: var(--line);
+  border-radius: 4px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
 .loading-text {
   font-weight: 700;
   color: var(--muted);

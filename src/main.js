@@ -15,6 +15,7 @@ import { createInput, preventZoom } from './input/input.js';
 import { createMatch } from './match.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
+import { createTips } from './ui/tips.js';
 import { createMuteButton, createSoundPanel } from './ui/soundPanel.js';
 import { loadHgssEnv } from './assets/hgssEnv.js';
 import { loadHgssHouses } from './world/hgssHouses.js';
@@ -178,7 +179,12 @@ function starterPortrait(starter) {
   return starterPortraits.get(starter.id).catch(() => null);
 }
 
+// Tips in your first matches, each shown once.
+const tips = createTips({ mobile });
+
 const menu = createMenu(ui, {
+  mobile,
+  onResetTips: () => tips.reset(),
   starterPortrait,
   starterCredit: (starter) => sprites.credit(starter.id),
   async onQuickMatch() {
@@ -243,6 +249,7 @@ async function startMatch(trainerIndex, starterId) {
     return entry ? { name: entry.name, portraitUrl: sprites.portraitUrl(id), credit: sprites.credit(id) } : null;
   };
   hud.start(match.map, about(starterId), about);
+  tips.start();
   canvas.classList.add('active');
   input.setActive(true);
   applyViewport();
@@ -420,6 +427,10 @@ renderer.setAnimationLoop((time) => {
     },
     running ? dt : 0,
   );
+  if (game.state === 'match') {
+    const tip = tips.next({ player, storm, catchable: game.battle.catchable }, dt);
+    if (tip) hud.showTip(tip.html);
+  }
   if (game.state === 'match' && match.result) finish();
 });
 
