@@ -27,6 +27,12 @@ export const ACTOR_REACH = 0.34;
 export const AIM_SLACK = 1.15;
 /** A wild Pokémon's body, as far as shots are concerned. */
 export const WILD_REACH = 0.4;
+/** How hard a wild Pokémon's move hits, against a partner's at its first stage. */
+export const WILD_POWER = 0.6;
+const WILD_ATTACKER = Object.freeze({ power: WILD_POWER });
+
+/** Who a shot's damage comes from: its trainer, or for a wild Pokémon's (`shot.wild` its id), one as strong as they are. */
+export const attackerOf = (sim, shot) => (shot.wild >= 0 ? WILD_ATTACKER : sim.actors[shot.owner]);
 
 /** True if a shot can't pass the point (x, y): a building, a tree, a room's wall or furniture. Not water. */
 export function blocksShot(map, x, y) {
@@ -140,17 +146,28 @@ export function tryAttack(sim, actor) {
   actor.attackCooldown = move.cooldown;
   actor.aimX = dx;
   actor.aimY = dy;
+  fireMove(sim, actor.move, actor.x, actor.y, dx, dy, actor.id);
+  return { type: 'attack', id: actor.id, move: actor.move, x: actor.x, y: actor.y, dirX: dx, dirY: dy, target, wildTarget };
+}
+
+/**
+ * Sends move `moveId`'s shots out from (x, y) along the unit direction (dx, dy), fanned out as the move does:
+ * trainer `owner`'s, or with `wild` a wild Pokémon's (its id; `owner` is then -1, so they can hit any trainer).
+ */
+export function fireMove(sim, moveId, x, y, dx, dy, owner, wild = -1) {
+  const move = MOVES[moveId];
   for (let i = 0; i < move.shots; i++) {
     const angle = (i - (move.shots - 1) / 2) * move.spread;
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     const sx = dx * c - dy * s;
     const sy = dx * s + dy * c;
-    const x = actor.x + sx * MUZZLE;
-    const y = actor.y + sy * MUZZLE;
-    sim.shots.push({ id: sim.nextShot++, owner: actor.id, move: actor.move, x, y, px: x, py: y, dx: sx, dy: sy, left: move.range - MUZZLE, dodged: [] });
+    const sx0 = x + sx * MUZZLE;
+    const sy0 = y + sy * MUZZLE;
+    const shot = { id: sim.nextShot++, owner, move: moveId, x: sx0, y: sy0, px: sx0, py: sy0, dx: sx, dy: sy, left: move.range - MUZZLE, dodged: [] };
+    if (wild >= 0) shot.wild = wild;
+    sim.shots.push(shot);
   }
-  return { type: 'attack', id: actor.id, move: actor.move, x: actor.x, y: actor.y, dirX: dx, dirY: dy, target, wildTarget };
 }
 
 /**
@@ -262,9 +279,9 @@ export function stepShots(sim, dt, out = []) {
         hit = a;
         hitD = d;
       }
-      // A wild Pokémon nearer than any trainer takes the shot instead.
+      // A wild Pokémon nearer than any trainer takes the shot instead; a wild Pokémon's own shots pass them by.
       let wildHit = null;
-      for (const w of sim.wild ?? []) {
+      for (const w of shot.wild >= 0 ? [] : sim.wild ?? []) {
         if (w.state !== 'free' || shot.wildHits?.includes(w.id)) continue;
         const d = Math.hypot(w.x - shot.x, w.y - shot.y);
         if (d > move.radius + WILD_REACH || d >= hitD) continue;
@@ -272,11 +289,11 @@ export function stepShots(sim, dt, out = []) {
         hitD = d;
       }
       if (wildHit) {
-        out.push({ type: 'wildHit', shot, wild: wildHit, ...damageOf(move, actors[shot.owner], wildHit), dirX: shot.dx, dirY: shot.dy });
+        out.push({ type: 'wildHit', shot, wild: wildHit, ...damageOf(move, attackerOf(sim, shot), wildHit), dirX: shot.dx, dirY: shot.dy });
         if (move.pierce) (shot.wildHits ??= []).push(wildHit.id);
         else ended = 'hit';
       } else if (hit) {
-        out.push({ type: 'hit', shot, target: hit, ...damageOf(move, actors[shot.owner], hit), dirX: shot.dx, dirY: shot.dy });
+        out.push({ type: 'hit', shot, target: hit, ...damageOf(move, attackerOf(sim, shot), hit), dirX: shot.dx, dirY: shot.dy });
         if (move.pierce) (shot.hits ??= []).push(hit.id);
         else ended = 'hit';
       }

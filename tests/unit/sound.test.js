@@ -116,6 +116,9 @@ describe('what each event sounds like', () => {
     expect(faint.map((c) => c.sound ?? c.cry)).toEqual(['ko', 16]);
     expect(faint[1].rate).toBeLessThan(1);
     expect(soundsFor({ type: 'ballMiss', id: 0, x: 11, y: 10 }, at)[0].sound).toBe('wobble');
+    // A wild Pokémon fighting back: its move, and a cry as it turns on someone, full volume when that's you.
+    expect(soundsFor({ type: 'wildAttack', wild: 3, dex: 16, move: 'normal', at: 4, x: 14, y: 10 }, at)[0].sound).toBe('move:normal');
+    expect(soundsFor({ type: 'wildAngry', wild: 3, dex: 16, at: 0, x: 30, y: 10 }, at)).toEqual([{ cry: 16, gain: 1, pan: 0, delay: 0, rate: expect.any(Number) }]);
   });
 
   it('marks your big moments: a cut-in and quieter music for your special, a fanfare for your catch', () => {

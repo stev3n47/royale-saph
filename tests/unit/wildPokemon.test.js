@@ -73,6 +73,10 @@ describe('wild Pokémon views', () => {
     views.hurt(0);
     views.update(1, 1 / 60);
     expect(root.visible).toBe(true);
+    // Fighting back: it turns to face where it used its move.
+    views.attack(0, 1, 0, true);
+    views.update(1, 1 / 60);
+    expect(root.visible).toBe(true);
 
     // Fainted: down a moment, then gone in a puff, once.
     wild[0].state = 'fainted';

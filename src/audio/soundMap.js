@@ -205,6 +205,8 @@ export const MEGA_CRY_RATE = 0.85;
 /** A wild Pokémon's faint: its knockout sound this much quieter than a trainer's, and its cry this much lower. */
 const WILD_KO_GAIN = 0.6;
 const FAINT_CRY_RATE = 0.8;
+/** A wild Pokémon turning on a trainer cries out a little higher. */
+const ANGRY_CRY_RATE = 1.1;
 /** A partner's cry follows its ball opening by this much. */
 const CRY_AFTER_OPEN = 0.12;
 
@@ -217,7 +219,7 @@ const CRY_AFTER_OPEN = 0.12;
  */
 export function soundsFor(e, { playerId, px, py }) {
   const you = e.id === playerId;
-  const involved = you || e.by === playerId;
+  const involved = you || e.by === playerId || (e.type.startsWith('wild') && e.at === playerId);
   const where = involved || e.x === undefined ? { gain: 1, pan: 0 } : placement(e.x - px, e.y - py);
   if (!where) return [];
   const cue = (sound, extra = {}) => ({ sound, gain: where.gain, pan: where.pan, delay: 0, rate: 1, ...extra });
@@ -232,6 +234,11 @@ export function soundsFor(e, { playerId, px, py }) {
     case 'hit':
     case 'wildHit':
       return [cue(e.effect === 'super' ? 'hitSuper' : e.effect === 'weak' ? 'hitWeak' : 'hit')];
+    case 'wildAttack':
+      return moveSound(e.move) ? [cue(moveSound(e.move))] : [];
+    case 'wildAngry':
+      // It cries out as it turns on someone.
+      return cry(e.dex, { rate: ANGRY_CRY_RATE });
     case 'wildFaint':
       // A wild Pokémon faints with its cry, lower, as in the games.
       return [cue('ko', { gain: where.gain * WILD_KO_GAIN }), ...cry(e.dex, { delay: 0.05, rate: FAINT_CRY_RATE })];

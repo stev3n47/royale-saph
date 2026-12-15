@@ -1580,6 +1580,17 @@
   background: #ff5a4f;
 }
 
+/* Fighting you. */
+.hud-wild-bar.angry {
+  border-color: #ff3b30;
+  box-shadow: 0 0 0 1px var(--ink), 0 0 6px rgba(255, 59, 48, 0.8);
+}
+
+.hud-number.wildAngry {
+  font-size: 2rem;
+  color: #ff5a4f;
+}
+
 .hud-number.wildFaint,
 .hud-number.ballMiss {
   font-size: 1.05rem;

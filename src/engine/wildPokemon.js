@@ -11,6 +11,8 @@ export const WILD_COUNT = { high: 36, med: 28, low: 18 };
 export const WILD_MAX_PIXELS = 64;
 /** Seconds a fainted wild Pokémon stays down before it goes. */
 const FAINT_SECONDS = 1.3;
+/** Seconds a wild Pokémon keeps facing where it used its move, whichever way it steps. */
+const FACE_SECONDS = 0.6;
 
 /**
  * @param {import('three').Scene} scene
@@ -36,7 +38,7 @@ export function createWildPokemon(scene, { wild, speciesOf, seed, species = crea
     pokemon.root.name = `wild-${id}-${i}`;
     pokemon.root.position.set(w.x, 0, w.y);
     group.add(pokemon.root);
-    return { id, pokemon, x: w.x, y: w.y, heading: yaw, speed: 0, hidden: false, downFor: null };
+    return { id, pokemon, x: w.x, y: w.y, heading: yaw, speed: 0, hidden: false, downFor: null, faceFor: 0 };
   }
 
   function drop(i) {
@@ -68,6 +70,14 @@ export function createWildPokemon(scene, { wild, speciesOf, seed, species = crea
     /** Wild Pokémon i was hit: it flinches and flashes. */
     hurt(i) {
       views[i]?.pokemon.hurt();
+    },
+    /** Wild Pokémon i uses its move along (dirX, dirY): it turns that way and plays its attack. */
+    attack(i, dirX, dirY, melee = false) {
+      const view = views[i];
+      if (!view) return;
+      view.heading = Math.atan2(-dirX, -dirY);
+      view.faceFor = FACE_SECONDS;
+      view.pokemon.attack(melee);
     },
     /**
      * @param {number} alpha - interpolation between the previous and current sim step
@@ -118,12 +128,13 @@ export function createWildPokemon(scene, { wild, speciesOf, seed, species = crea
         const dx = x - view.x;
         const dy = y - view.y;
         const moved = Math.hypot(dx, dy);
-        if (moved > 1e-4) view.heading = Math.atan2(-dx, -dy); // model fronts face -z
+        view.faceFor = Math.max(0, view.faceFor - dt);
+        if (moved > 1e-4 && view.faceFor <= 0) view.heading = Math.atan2(-dx, -dy); // model fronts face -z
         if (dt > 0) view.speed = moved / dt;
         view.x = x;
         view.y = y;
         view.pokemon.root.position.set(x, 0, y);
-        view.pokemon.update(dt, { speed: view.speed, heading: view.heading, run: w.fleeing });
+        view.pokemon.update(dt, { speed: view.speed, heading: view.heading, run: w.fleeing, turn: view.faceFor > 0 });
       });
       report.active = active;
     },

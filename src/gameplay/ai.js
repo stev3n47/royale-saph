@@ -11,8 +11,10 @@
 // full uses its special on a rival in its reach, and rolls out from where a
 // rival's rain is about to land. A bot holding a Mega uses it in a battle once it
 // is hurt, or at once when it is badly hurt. Out of battle, a bot holding a Poké
-// Ball now and then throws it at a wild Pokémon in reach that is at least as far
-// along its line as its own partner. THREE-free and deterministic for a given seed.
+// Ball now and then goes for a wild Pokémon in reach that is at least as far
+// along its line as its own partner: it weakens a strong one with its move first,
+// then throws. It fights back at any wild Pokémon that turns on it. THREE-free
+// and deterministic for a given seed.
 import { STEP } from '../core/loop.js';
 import { roomAt, tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
@@ -23,7 +25,7 @@ import { POTIONS } from './items.js';
 import { MOVES, MOVE_INFO } from './moves.js';
 import { ACTOR_RADIUS } from './sim.js';
 import { inStorm, safeCircle } from './storm.js';
-import { catchTarget } from './wild.js';
+import { catchTarget, healthOf } from './wild.js';
 
 const STUCK_TIME = 2.0; // seconds without progress before unsticking
 const STUCK_PROGRESS = 0.5; // units of progress that count
@@ -60,6 +62,7 @@ const SPECIAL_EAGER = 2.5; // chance a second, times its skill, that a bot with 
 const SPECIAL_REACH = 0.85; // of a special's range, how near a rival must be for a bot to use it on them
 const RAIN_WARNING = 0.45; // seconds before a rain strike lands that a bot under it may roll away
 const CATCH_EAGER = 0.8; // chance a second that a bot out of battle throws a ball at a wild Pokémon worth catching
+const WEAKEN_ABOVE = 0.6; // share of its health above which a bot weakens a wild Pokémon before throwing a ball
 
 /** True if the room still holds an item nobody has picked up. */
 const hasLoot = (sim, room) => sim.lootByRoom[room.id].some((item) => item.takenBy < 0);
@@ -290,14 +293,33 @@ export function createBots(sim) {
 }
 
 /**
- * Whether a bot out of battle throws a ball now: at a wild Pokémon in reach that is at least as far along its
- * line as its partner, unless its partner has a Mega in hand or has taken one.
+ * What a bot out of battle does now about catching: goes for a wild Pokémon in reach that is at least as far along
+ * its line as its partner, unless its partner has a Mega in hand or has taken one. Returns { hit: wild } to weaken
+ * a strong one with its move first, { ball: true } to throw, or null.
  */
-function wantsCatch(sim, a, brain, rng, dt) {
-  if (brain.foe >= 0 || a.megaReady || a.mega || a.throwCooldown > 0) return false;
+function catchPlan(sim, a, brain, rng, dt) {
+  if (brain.foe >= 0 || a.megaReady || a.mega || a.throwCooldown > 0) return null;
   const target = catchTarget(sim, a);
-  if (!target || stageOf(target.wild.dex) < a.stage) return false;
-  return rng.chance(dt * CATCH_EAGER);
+  if (!target || stageOf(target.wild.dex) < a.stage || !rng.chance(dt * CATCH_EAGER)) return null;
+  const w = target.wild;
+  const reach = MOVES[a.move].range * 0.95;
+  if (healthOf(w) > WEAKEN_ABOVE && a.attackCooldown <= 0 && Math.hypot(w.x - a.x, w.y - a.y) <= reach) return { hit: w };
+  return { ball: true };
+}
+
+/** The nearest wild Pokémon fighting bot `a` that its move can reach, or null. */
+function angryWild(sim, a) {
+  const reach = MOVES[a.move].range * 0.95;
+  let best = null;
+  let bestDist = reach;
+  for (const w of sim.wild) {
+    if (w.state !== 'free' || w.angryAt !== a.id) continue;
+    const d = Math.hypot(w.x - a.x, w.y - a.y);
+    if (d > bestDist || !clearShot(sim.map, a.x, a.y, w.x, w.y)) continue;
+    best = w;
+    bestDist = d;
+  }
+  return best;
 }
 
 /** Whether a bot holding a Mega uses it now: in a battle once hurt (or now and then anyway), or when badly hurt. */
@@ -520,7 +542,16 @@ export function updateBots(sim, bots, dt) {
 
     const fight = battle(sim, a, brain, bots.battleRng, dt, bots.cutRng, bots.specialRng);
     if (a.megaReady && wantsMega(a, brain, bots.megaRng, dt)) intent.mega = true;
-    if (!fight && wantsCatch(sim, a, brain, bots.catchRng, dt)) intent.ball = true;
+    if (!fight) {
+      // A wild Pokémon fighting it gets its move back; one worth catching gets weakened, then a ball.
+      const foe = a.attackCooldown <= 0 ? angryWild(sim, a) : null;
+      const plan = foe ? { hit: foe } : catchPlan(sim, a, brain, bots.catchRng, dt);
+      if (plan?.hit) {
+        intent.attack = true;
+        intent.aimX = plan.hit.x - a.x;
+        intent.aimY = plan.hit.y - a.y;
+      } else if (plan?.ball) intent.ball = true;
+    }
     if (fight) {
       brain.fighting = true;
       brain.pause = 0;

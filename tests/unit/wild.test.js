@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../src/core/rng.js';
-import { autoAim, damageOf } from '../../src/gameplay/battle.js';
+import { WILD_POWER, autoAim, damageOf, fireMove } from '../../src/gameplay/battle.js';
 import { EXP_WILD, EXP_WILD_FAINT, stageOf } from '../../src/gameplay/evolution.js';
-import { MOVE_INFO, partnerFor } from '../../src/gameplay/moves.js';
+import { MOVES, MOVE_INFO, partnerFor } from '../../src/gameplay/moves.js';
 import { createSim, drainEvents } from '../../src/gameplay/sim.js';
 import {
   BALL_CATCH,
@@ -10,6 +10,8 @@ import {
   STAGE_CATCH,
   THROW_RANGE,
   WEAKEN_CATCH,
+  WILD_ANGER_SECONDS,
+  WILD_FLEE_HEALTH,
   WILD_HP,
   WILD_RETURN_SECONDS,
   WOBBLES,
@@ -222,7 +224,6 @@ describe('battling wild Pokémon', () => {
     placeNear(sim, a, w, 3);
     a.bag.pokeBall = 1;
     const chanceBefore = catchTarget(sim, a).chance;
-    const startX = w.x;
     const expBefore = a.exp;
     const events = attack(sim);
     expect(events.find((e) => e.type === 'attack')).toMatchObject({ id: a.id, target: -1, wildTarget: w.id });
@@ -235,7 +236,8 @@ describe('battling wild Pokémon', () => {
     expect(w.hp).toBe(w.maxHp - dealt);
     expect(hits.at(-1).hp).toBe(w.hp);
     expect(w.state).toBe('free');
-    expect(w.x).toBeGreaterThan(startX); // knocked back and running, away from the player
+    expect(w.angryAt).toBe(a.id); // it has plenty of health left, so it turns on the player
+    expect(events.find((e) => e.type === 'wildAngry')).toMatchObject({ wild: w.id, dex: 16, at: a.id });
     expect(a.exp).toBeCloseTo(expBefore + dealt * EXP_WILD);
     expect(catchTarget(sim, a)?.chance ?? chanceBefore).toBeGreaterThanOrEqual(chanceBefore);
     expect(catchChance('pokeBall', 16, healthOf(w))).toBeGreaterThan(chanceBefore);
@@ -308,5 +310,95 @@ describe('battling wild Pokémon', () => {
     const first = play();
     expect(first.out.some((e) => e.startsWith('wildHit'))).toBe(true);
     expect(play()).toEqual(first);
+  });
+});
+
+describe('wild Pokémon fighting back', () => {
+  const hitBy = (sim, a, w) => {
+    Object.assign(a, { attackCooldown: 0 });
+    Object.assign(a.intent, { attack: true, aimX: w.x - a.x, aimY: w.y - a.y });
+  };
+
+  it('turn on whoever hit them, close in and use their own move, softer than a partner\'s', () => {
+    const sim = island();
+    const a = sim.player;
+    const w = sim.wild[0]; // a Pidgey: Tackle, a close-range strike
+    expect(w.move).toBe('normal');
+    placeNear(sim, a, w, 3.5);
+    hitBy(sim, a, w);
+    const events = run(sim, 2.5);
+    expect(w.angryAt).toBe(a.id);
+    // It closed in: Tackle only reaches so far.
+    expect(Math.hypot(w.x - a.x, w.y - a.y)).toBeLessThan(MOVES.normal.range + 0.5);
+    const attacks = events.filter((e) => e.type === 'wildAttack');
+    expect(attacks.length).toBeGreaterThan(0);
+    expect(attacks[0]).toMatchObject({ wild: w.id, dex: 16, move: 'normal', at: a.id });
+    const hit = events.find((e) => e.type === 'hit' && e.wild === w.id);
+    expect(hit).toMatchObject({ id: a.id, by: -1, dex: 16, damage: damageOf(MOVES.normal, { power: WILD_POWER }, a).damage });
+    expect(a.hp).toBeLessThan(100);
+    expect(a.kos).toBe(0);
+    // Nobody earns from a wild Pokémon's hit but the one it hit, who earns as from any hit taken.
+    expect(sim.actors.slice(1).every((t) => t.exp === 0)).toBe(true);
+  });
+
+  it('run instead once weakened, and calm down when their foe gets away', () => {
+    const sim = island();
+    const a = sim.player;
+    const w = sim.wild[0];
+    placeNear(sim, a, w, 3.5);
+    w.hp = Math.floor(w.maxHp * WILD_FLEE_HEALTH);
+    hitBy(sim, a, w);
+    const events = run(sim, 0.6);
+    expect(events.some((e) => e.type === 'wildHit')).toBe(true);
+    expect(events.some((e) => e.type === 'wildAngry')).toBe(false);
+    expect(w).toMatchObject({ angryAt: -1, state: 'free' });
+
+    // Healthy again and angry: it lets the player go once they are well out of its reach.
+    const other = island();
+    const b = other.player;
+    const v = other.wild[0];
+    placeNear(other, b, v, 3.5);
+    hitBy(other, b, v);
+    run(other, 0.5);
+    expect(v.angryAt).toBe(b.id);
+    Object.assign(b, { x: v.x - 20, px: v.x - 20 });
+    run(other, DT * 2);
+    expect(v.angryAt).toBe(-1);
+    // Left alone long enough, it calms down by itself too.
+    placeNear(other, b, v, 3.5);
+    hitBy(other, b, v);
+    run(other, 0.5);
+    expect(v.angryAt).toBe(b.id);
+    Object.assign(b, { alive: false });
+    run(other, DT * 2);
+    expect(v.angryAt).toBe(-1);
+    expect(WILD_ANGER_SECONDS).toBeGreaterThan(3);
+  });
+
+  it('can knock a trainer out, as a cause of its own', () => {
+    const sim = island();
+    const a = sim.player;
+    const w = sim.wild[0];
+    placeNear(sim, a, w, 3.5);
+    hitBy(sim, a, w);
+    run(sim, 0.5);
+    a.hp = 1;
+    const events = run(sim, 3);
+    const out = events.find((e) => e.type === 'eliminated' && e.id === a.id);
+    expect(out).toMatchObject({ cause: 'wild', by: -1, wild: w.id, dex: 16 });
+    expect(a.alive).toBe(false);
+    expect(w.angryAt).toBe(-1);
+  });
+
+  it('never hit each other', () => {
+    const sim = island();
+    const [w, v] = sim.wild;
+    placeNear(sim, sim.player, w, 2);
+    Object.assign(sim.player, { x: 1, y: 1, px: 1, py: 1 });
+    Object.assign(v, { x: w.x + 2, y: w.y, px: w.x + 2, py: w.y, target: null, wait: 99 });
+    fireMove(sim, w.move, w.x, w.y, 1, 0, -1, w.id);
+    const events = run(sim, 1);
+    expect(events.some((e) => e.type === 'wildHit')).toBe(false);
+    expect(v.hp).toBe(v.maxHp);
   });
 });

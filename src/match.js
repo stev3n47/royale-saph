@@ -215,10 +215,11 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
    * let go, `to` the one caught), { kind: 'breakOut', name, wobbles, x, y } when one breaks out of your ball,
    * { kind: 'hit', dealt: true, wild: true, ... } for your hits on wild Pokémon, { kind: 'wildFaint', name, x, y }
    * when one you hit faints, { kind: 'ballMiss', name, x, y } when your ball falls empty, and { kind: 'noCatch',
-   * reason: 'noBall' | 'noWild' } when you try to throw a ball and can't.
+   * reason: 'noBall' | 'noWild' } when you try to throw a ball and can't, and { kind: 'wildAngry', name, x, y }
+   * when a wild Pokémon turns on you. An elimination by a wild Pokémon has cause 'wild' and its `wildName`.
    */
   let notices = [];
-  /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName }. */
+  /** How your match ended, once it has: { won, place, of, seconds, kos, cause, byName, wildName }. */
   let result = null;
   const nameOf = (id) => appearances[id]?.name ?? `Trainer ${id}`;
   function notice(e) {
@@ -297,11 +298,14 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       notices.push({ kind: 'ballMiss', name: speciesOf(sim.wild[e.wild]?.dex)?.name ?? null, x: e.x, y: e.y });
     } else if (e.type === 'wildHit' && e.by === player.id) {
       notices.push({ kind: 'hit', dealt: true, wild: true, target: `wild:${e.wild}`, damage: e.damage, effect: e.effect, move: e.move, x: e.x, y: e.y });
+    } else if (e.type === 'wildAngry' && e.at === player.id) {
+      notices.push({ kind: 'wildAngry', name: speciesOf(e.dex)?.name ?? null, x: e.x, y: e.y });
     } else if (e.type === 'wildFaint' && e.by === player.id) {
       notices.push({ kind: 'wildFaint', name: speciesOf(e.dex)?.name ?? null, x: e.x, y: e.y });
     } else if (e.type === 'eliminated') {
       const by = e.by >= 0 ? { by: e.by, byName: nameOf(e.by), byYou: e.by === player.id } : { by: -1, byName: null, byYou: false };
-      notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you, cause: e.cause, ...by });
+      const wildName = e.cause === 'wild' ? speciesOf(e.dex)?.name ?? null : null;
+      notices.push({ kind: 'eliminated', id: e.id, name: nameOf(e.id), place: e.place, you, cause: e.cause, wildName, ...by });
     } else if (e.type === 'winner') notices.push({ kind: 'winner', id: e.id, name: nameOf(e.id), you });
     else if (e.type === 'storm') notices.push({ kind: 'storm', stage: e.stage, phase: e.phase });
     if (you && !result && (e.type === 'eliminated' || e.type === 'winner')) {
@@ -314,6 +318,7 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
         kos: player.kos,
         cause: won ? null : e.cause,
         byName: !won && e.by >= 0 ? nameOf(e.by) : null,
+        wildName: !won && e.cause === 'wild' ? speciesOf(e.dex)?.name ?? null : null,
       };
     }
   }
@@ -437,16 +442,16 @@ export function createMatch({ renderer, library, seed, playerTrainerIndex, tier,
       return { name: speciesOf(w.dex)?.name ?? null, ball, ballName: ITEMS[ball].name, chance, x: w.x, y: w.y };
     },
     /**
-     * Health bars for the hurt wild Pokémon near you: { id, x, y, height, health } each, where they are drawn, how
-     * tall, and how much health they have left (0 to 1).
+     * Health bars for the hurt wild Pokémon near you, and any fighting you: { id, x, y, height, health, angry }
+     * each, where they are drawn, how tall, how much health they have left (0 to 1), and whether it fights you.
      */
     get wildBars() {
       const p = sim.player;
       const bars = [];
       for (const w of sim.wild) {
-        if (w.state !== 'free' || w.hp >= w.maxHp || Math.hypot(w.x - p.x, w.y - p.y) > WILD_BAR_RANGE) continue;
+        if (w.state !== 'free' || (w.hp >= w.maxHp && w.angryAt !== p.id) || Math.hypot(w.x - p.x, w.y - p.y) > WILD_BAR_RANGE) continue;
         const at = wild.positionOf(w.id);
-        if (at) bars.push({ id: w.id, x: at[0], y: at[1], height: wild.heightOf(w.id), health: healthOf(w) });
+        if (at) bars.push({ id: w.id, x: at[0], y: at[1], height: wild.heightOf(w.id), health: healthOf(w), angry: w.angryAt === p.id });
       }
       return bars;
     },

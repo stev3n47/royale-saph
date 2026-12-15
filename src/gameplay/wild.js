@@ -9,15 +9,17 @@
 // types, move and special and no EXP or Mega; the old partner is let go next to its trainer, as a wild Pokémon, and
 // runs off. A ball whose thrower is knocked out opens.
 //
-// Moves hit wild Pokémon too (battle.js), by the type chart: each has health by its stage, flinches and runs from
-// whoever hit it, and at none it faints. A fainted one comes back a while later somewhere away from the trainers,
-// as good as new. THREE-free and deterministic for a given seed.
+// Moves hit wild Pokémon too (battle.js), by the type chart: each has health by its stage and flinches when hit. While
+// it has a fair share of its health left it turns on whoever hit it and fights back with its species' move, which
+// hits softer than a partner's, until they get away or it calms down; weakened, it runs from them instead. At no
+// health it faints, and comes back a while later somewhere away from the trainers, as good as new. THREE-free and
+// deterministic for a given seed.
 import { createRng } from '../core/rng.js';
 import { tileAt } from '../world/mapGen.js';
 import { isOutdoorTile } from '../world/tiles.js';
-import { clearShot } from './battle.js';
+import { clearShot, fireMove } from './battle.js';
 import { megaOptions, powerOf, stageOf } from './evolution.js';
-import { partnerFor } from './moves.js';
+import { MOVES, moveFor, partnerFor } from './moves.js';
 import { typesOf } from './speciesTypes.js';
 
 const WANDER_RADIUS = 4;
@@ -59,6 +61,19 @@ export const WILD_HURT_SECONDS = 0.25;
 export const WILD_RETURN_SECONDS = 30;
 const RETURN_AWAY = 12;
 
+/** Below this share of its health a wild Pokémon that is hit runs; above it, it fights back. */
+export const WILD_FLEE_HEALTH = 0.35;
+/** Seconds a wild Pokémon stays angry after its last hit, and before its first move back. */
+export const WILD_ANGER_SECONDS = 7;
+export const WILD_WINDUP = 0.6;
+/** Its move waits this many times as long between uses as a partner's. */
+export const WILD_COOLDOWN = 1.6;
+/** Units a second an angry wild Pokémon closes in at, and how far past its move's reach a trainer gets away. */
+const WILD_CHASE = 2.2;
+const WILD_LEASH = 4;
+/** A wild Pokémon that is not angry at anyone. */
+const CALM = Object.freeze({ angryAt: -1, angryTime: 0, attackCooldown: 0 });
+
 const openAt = (map, x, y) => isOutdoorTile(tileAt(map, Math.floor(x), Math.floor(y)));
 
 /** True if the straight line from (x0, y0) to (x1, y1) stays on open ground outside. */
@@ -90,17 +105,19 @@ export function wildSpots(map, count, rng) {
   return spots;
 }
 
-/** Species `dex`'s types and full health, for a wild Pokémon: { types, hp, maxHp }. */
+/** Species `dex`'s types, move and full health, for a wild Pokémon: { types, move, hp, maxHp }. */
 export function wildStats(dex) {
   const maxHp = WILD_HP[Math.min(stageOf(dex), WILD_HP.length - 1)];
-  return { types: typesOf(dex), hp: maxHp, maxHp };
+  const types = typesOf(dex);
+  return { types, move: moveFor(types), hp: maxHp, maxHp };
 }
 
 /**
  * The wild Pokémon of a match, one per species in `dexes` (National Dex numbers) that finds a spot, and the stream
- * their strolls draw from. Each is { id, dex, types, hp, maxHp, x, y, px, py, home, wait, target, fleeing, state,
- * ball, hurtTime, returnTime }: `state` is 'free', 'held' while inside a ball (`ball` is that ball's id), or
- * 'fainted' until it comes back (`returnTime` seconds on).
+ * their strolls draw from. Each is { id, dex, types, move, hp, maxHp, x, y, px, py, home, wait, target, fleeing,
+ * state, ball, hurtTime, returnTime, angryAt, angryTime, attackCooldown }: `state` is 'free', 'held' while inside a
+ * ball (`ball` is that ball's id), or 'fainted' until it comes back (`returnTime` seconds on); `angryAt` is the id
+ * of the trainer it is fighting, or -1.
  */
 export function createWild(map, dexes, seed) {
   const rng = createRng(seed).fork('wild');
@@ -121,6 +138,7 @@ export function createWild(map, dexes, seed) {
     ball: -1,
     hurtTime: 0,
     returnTime: 0,
+    ...CALM,
   }));
   return { wild, rng };
 }
@@ -165,8 +183,9 @@ function runFrom(map, w, fromX, fromY) {
 }
 
 /**
- * Wild Pokémon `w` takes `damage` from trainer `by`'s move, pushed along (dirX, dirY): it flinches and runs from
- * them, or faints at no health left. Returns the health it lost.
+ * Wild Pokémon `w` takes `damage` from trainer `by`'s move, pushed along (dirX, dirY): it flinches, and turns on
+ * them while it has health to spare, runs from them once weakened, or faints at no health left. Returns the health
+ * it lost.
  */
 export function hurtWild(sim, w, by, damage, dirX, dirY) {
   const lost = Math.min(w.hp, damage);
@@ -184,8 +203,48 @@ export function hurtWild(sim, w, by, damage, dirX, dirY) {
     w.returnTime = WILD_RETURN_SECONDS;
     w.target = null;
     w.fleeing = false;
-  } else if (by) runFrom(sim.map, w, by.x, by.y);
+    Object.assign(w, CALM);
+  } else if (by && healthOf(w) >= WILD_FLEE_HEALTH) {
+    // It fights back, a moment after the first hit.
+    if (w.angryAt !== by.id) w.attackCooldown = Math.max(w.attackCooldown, WILD_WINDUP);
+    w.angryAt = by.id;
+    w.angryTime = WILD_ANGER_SECONDS;
+    w.target = null;
+    w.fleeing = false;
+  } else if (by) {
+    Object.assign(w, CALM);
+    runFrom(sim.map, w, by.x, by.y);
+  }
   return lost;
+}
+
+/**
+ * One step of angry wild Pokémon `w` against trainer `foe`: it closes in to its move's reach, or backs off to it,
+ * and uses its move on them whenever it can, pushing a 'wildAttack' event to `out`.
+ */
+function fightBack(sim, w, foe, dt, out) {
+  const move = MOVES[w.move];
+  const dx = foe.x - w.x;
+  const dy = foe.y - w.y;
+  const d = Math.hypot(dx, dy) || 1e-6;
+  const ux = dx / d;
+  const uy = dy / d;
+  w.target = null;
+  w.fleeing = false;
+  const want = move.melee ? 0.9 : move.range * 0.7;
+  const go = d > want + 0.25 ? 1 : d < want - 1 ? -0.6 : 0;
+  if (go) {
+    const x = w.x + ux * go * WILD_CHASE * dt;
+    const y = w.y + uy * go * WILD_CHASE * dt;
+    if (openAt(sim.map, x, y)) {
+      w.x = x;
+      w.y = y;
+    }
+  }
+  if (w.attackCooldown > 0 || w.hurtTime > 0 || d > move.range * (move.melee ? 1 : 0.95) || !clearShot(sim.map, w.x, w.y, foe.x, foe.y)) return;
+  w.attackCooldown = move.cooldown * WILD_COOLDOWN;
+  fireMove(sim, w.move, w.x, w.y, ux, uy, -1, w.id);
+  out.push({ type: 'wildAttack', wild: w.id, dex: w.dex, move: w.move, at: foe.id, x: w.x, y: w.y, dirX: ux, dirY: uy });
 }
 
 /** A spot for a fainted wild Pokémon to come back at: open ground away from every trainer, else where it lived. */
@@ -199,8 +258,10 @@ function returnSpot(sim, w, rng) {
 }
 
 /**
- * One step of every wild Pokémon: a free one runs from trainers close by, else strolls near home; a fainted one
- * counts down to coming back. Pushes { type: 'wildReturn', wild, dex, x, y } to `out` for each that comes back.
+ * One step of every wild Pokémon: a free one fights back at whoever angered it, else runs from trainers close by,
+ * else strolls near home; a fainted one counts down to coming back. Pushes { type: 'wildAttack', wild, dex, move,
+ * at, x, y, dirX, dirY } to `out` for each move it uses and { type: 'wildReturn', wild, dex, x, y } for each that
+ * comes back.
  */
 export function stepWild(sim, dt, out = []) {
   const { map, wild, wildRng: rng } = sim;
@@ -212,11 +273,23 @@ export function stepWild(sim, dt, out = []) {
       w.returnTime -= dt;
       if (w.returnTime > 0) continue;
       const spot = returnSpot(sim, w, rng);
-      Object.assign(w, { ...wildStats(w.dex), x: spot.x, y: spot.y, px: spot.x, py: spot.y, home: { ...spot }, state: 'free', target: null, fleeing: false, wait: rng.range(...PAUSE), returnTime: 0 });
+      Object.assign(w, { ...wildStats(w.dex), ...CALM, x: spot.x, y: spot.y, px: spot.x, py: spot.y, home: { ...spot }, state: 'free', target: null, fleeing: false, wait: rng.range(...PAUSE), returnTime: 0 });
       out.push({ type: 'wildReturn', wild: w.id, dex: w.dex, x: w.x, y: w.y });
       continue;
     }
     if (w.state !== 'free') continue;
+    w.attackCooldown = Math.max(0, w.attackCooldown - dt);
+    if (w.angryAt >= 0) {
+      // Fighting back, until its foe is out, gets away, or it calms down.
+      const foe = sim.actors[w.angryAt];
+      w.angryTime -= dt;
+      const away = foe ? Math.hypot(foe.x - w.x, foe.y - w.y) > MOVES[w.move].range + WILD_LEASH : true;
+      if (!foe?.alive || away || w.angryTime <= 0 || sim.winner >= 0) Object.assign(w, CALM);
+      else {
+        fightBack(sim, w, foe, dt, out);
+        continue;
+      }
+    }
     const threat = nearestTrainer(sim.actors, w);
     if (threat && !w.fleeing) runFrom(map, w, threat.x, threat.y);
     if (!w.target) {
@@ -320,7 +393,7 @@ function swapPartner(sim, a, w, ball) {
   a.megaForm = '';
   a.canMega = megaOptions(a.dex, sim.canMegaTo).length > 0;
   const spot = releaseSpot(sim.map, a, ball);
-  Object.assign(w, { dex: old, ...wildStats(old), x: spot.x, y: spot.y, px: spot.x, py: spot.y, home: { ...spot }, target: null, fleeing: false, state: 'free', ball: -1, wait: 0, hurtTime: 0 });
+  Object.assign(w, { dex: old, ...wildStats(old), ...CALM, x: spot.x, y: spot.y, px: spot.x, py: spot.y, home: { ...spot }, target: null, fleeing: false, state: 'free', ball: -1, wait: 0, hurtTime: 0 });
   runFrom(sim.map, w, a.x, a.y);
   return old;
 }
@@ -354,6 +427,7 @@ export function stepBalls(sim, dt, out) {
         w.ball = ball.id;
         w.target = null;
         w.fleeing = false;
+        Object.assign(w, CALM);
         // Decided as it lands: a catch takes every wobble, a break-out comes after none to all of them.
         ball.caught = sim.catchRng.next() < catchChance(ball.item, w.dex, healthOf(w));
         ball.breakAfter = ball.caught ? WOBBLES : sim.catchRng.int(0, WOBBLES);

@@ -125,13 +125,14 @@ export function feedLine(n) {
     const by = n.byYou ? '<b class="you">You</b>' : `<b>${escape(n.byName)}</b>`;
     return `${place} ${by} knocked out ${n.you ? '<b>you</b>' : `<b>${escape(n.name)}</b>`}`;
   }
+  if (n.kind === 'eliminated' && n.cause === 'wild') return `${place} A wild <b>${escape(n.wildName ?? 'Pokémon')}</b> knocked out ${n.you ? '<b>you</b>' : `<b>${escape(n.name)}</b>`}`;
   if (n.kind === 'eliminated') return `${place} ${who} ${n.you ? 'were' : 'was'} caught by the storm`;
   if (n.kind === 'winner') return `${who} ${n.you ? 'are' : 'is'} the last one standing!`;
   return '';
 }
 
 /** Words that rise over a strike that cuts down a shot, one cut down, or two strikes that meet. */
-const WORDS = { cut: 'Cut!', blocked: 'Blocked', clash: 'Clash!', wildFaint: 'Fainted!', ballMiss: 'Missed!' };
+const WORDS = { cut: 'Cut!', blocked: 'Blocked', clash: 'Clash!', wildFaint: 'Fainted!', ballMiss: 'Missed!', wildAngry: '!' };
 
 /**
  * The evolution banner's words ({ you, name, fromName, toName }), while it evolves and once it has: null for a
@@ -176,11 +177,11 @@ export function effectText(effect) {
   return '';
 }
 
-/** The result screen's words for how your match ended ({ won, place, of, seconds, kos, cause, byName }). */
-export function resultText({ won, place, of, seconds, kos = 0, cause, byName }) {
+/** The result screen's words for how your match ended ({ won, place, of, seconds, kos, cause, byName, wildName }). */
+export function resultText({ won, place, of, seconds, kos = 0, cause, byName, wildName = null }) {
   const knocked = `${kos} KO${kos === 1 ? '' : 's'}`;
   if (won) return { kicker: 'Last one standing', title: 'WINNER!', detail: `You outlasted ${of - 1} trainers in ${clockText(seconds)} · ${knocked}` };
-  const kicker = cause === 'battle' && byName ? `Knocked out by ${byName}` : 'Caught by the storm';
+  const kicker = cause === 'battle' && byName ? `Knocked out by ${byName}` : cause === 'wild' ? `Knocked out by a wild ${wildName ?? 'Pokémon'}` : 'Caught by the storm';
   return { kicker, title: `#${place}`, detail: `of ${of} trainers · ${knocked} · survived ${clockText(seconds)}` };
 }
 
@@ -778,8 +779,8 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
   }
 
   /**
-   * Health bars over the hurt wild Pokémon near you (`bars` from match.js's wildBars: { x, y, height, health }),
-   * put on screen by `project`.
+   * Health bars over the hurt wild Pokémon near you (`bars` from match.js's wildBars: { x, y, height, health,
+   * angry }), put on screen by `project`; one fighting you is outlined in red.
    */
   function drawWildBars(bars, project) {
     let used = 0;
@@ -792,7 +793,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
         el.className = 'hud-wild-bar';
         el.innerHTML = '<i></i>';
         wildBarsEl.append(el);
-        view = wildBars[used] = { el, fill: el.firstChild, level: '', width: -1 };
+        view = wildBars[used] = { el, fill: el.firstChild, level: '', width: -1, angry: false };
       }
       used++;
       view.el.hidden = false;
@@ -804,6 +805,7 @@ export function createHud(root, { debug = false, mobile = false, attackButton = 
       }
       const level = bar.health > 0.5 ? 'high' : bar.health > 0.2 ? 'mid' : 'low';
       if (level !== view.level) view.el.dataset.level = view.level = level;
+      if (Boolean(bar.angry) !== view.angry) view.el.classList.toggle('angry', (view.angry = Boolean(bar.angry)));
     }
     for (let i = used; i < wildBars.length; i++) wildBars[i].el.hidden = true;
   }

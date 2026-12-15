@@ -167,6 +167,9 @@ describe('battle HUD text', () => {
       detail: 'of 24 trainers · 1 KO · survived 3:20',
     });
     expect(resultText({ won: false, place: 3, of: 24, seconds: 61, kos: 0, cause: 'storm' }).kicker).toBe('Caught by the storm');
+    expect(resultText({ won: false, place: 14, of: 24, seconds: 90, cause: 'wild', wildName: 'Gyarados' }).kicker).toBe('Knocked out by a wild Gyarados');
+    expect(feedLine({ kind: 'eliminated', id: 4, name: 'Sam', place: 14, cause: 'wild', wildName: 'Gyarados', by: -1 })).toBe('<span class="place">#14</span> A wild <b>Gyarados</b> knocked out <b>Sam</b>');
+    expect(feedLine({ kind: 'eliminated', id: 0, name: 'Kai', you: true, place: 14, cause: 'wild', wildName: null, by: -1 })).toContain('A wild <b>Pokémon</b> knocked out <b>you</b>');
     expect(resultText({ won: true, place: 1, of: 24, seconds: 400, kos: 5 }).detail).toBe('You outlasted 23 trainers in 6:40 · 5 KOs');
   });
 

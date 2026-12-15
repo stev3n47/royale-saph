@@ -199,7 +199,7 @@ export function createSim({ map, seed, actorCount = ACTOR_COUNT, storm: stormOpt
     /** Rain strikes on their way down (specials.js): { id, owner, move, x, y, delay, total }. */
     strikes: [],
     nextShot: 0,
-    /** Wild Pokémon (wild.js): { id, dex, x, y, px, py, home, wait, target, fleeing, state, ball }. */
+    /** Wild Pokémon (wild.js): { id, dex, types, move, hp, maxHp, x, y, state, angryAt, ... }. */
     wild,
     wildRng,
     /** Poké Balls on their way or wobbling (wild.js): { id, owner, wild, item, x, y, t, flight, landed, ... }. */
@@ -388,9 +388,11 @@ function battle(sim, dt) {
       const w = o.wild;
       if (w.state !== 'free' || sim.winner >= 0) continue;
       const owner = actors[shot.owner];
+      const was = w.angryAt;
       const lost = hurtWild(sim, w, owner?.alive ? owner : null, o.damage, o.dirX, o.dirY);
       const fainted = w.state === 'fainted';
       emit(sim, { type: 'wildHit', shot: shot.id, wild: w.id, dex: w.dex, by: shot.owner, move: shot.move, damage: o.damage, effect: o.effect, hp: w.hp, maxHp: w.maxHp, x: w.x, y: w.y, dirX: o.dirX, dirY: o.dirY });
+      if (w.angryAt >= 0 && w.angryAt !== was) emit(sim, { type: 'wildAngry', wild: w.id, dex: w.dex, at: w.angryAt, x: w.x, y: w.y });
       if (owner?.alive) {
         gainExp(owner, lost * EXP_WILD + (fainted ? EXP_WILD_FAINT : 0));
         charge(sim, owner, lost * CHARGE_DEALT * WILD_CHARGE);
@@ -401,7 +403,9 @@ function battle(sim, dt) {
     const target = o.target;
     // A shot already in flight when the match was won lands harmlessly.
     if (!target.alive || sim.winner >= 0) continue;
-    const owner = actors[shot.owner];
+    // A wild Pokémon's shot has no trainer behind it: no one earns from it, and a knockout is the wild one's.
+    const wild = shot.wild >= 0 ? sim.wild[shot.wild] : null;
+    const owner = wild ? null : actors[shot.owner];
     const lost = Math.min(target.hp, o.damage);
     target.hp = Math.max(0, target.hp - o.damage);
     target.hurtTime = HURT_SECONDS;
@@ -415,6 +419,7 @@ function battle(sim, dt) {
       id: target.id,
       by: shot.owner,
       move: shot.move,
+      ...(wild ? { wild: wild.id, dex: wild.dex } : {}),
       damage: o.damage,
       effect: o.effect,
       hp: target.hp,
@@ -432,7 +437,8 @@ function battle(sim, dt) {
     } else {
       if (owner) owner.kos++;
       gainExp(owner, EXP_KO);
-      eliminate(sim, target, 'battle', shot.owner);
+      if (wild) eliminate(sim, target, 'wild', -1, { wild: wild.id, dex: wild.dex });
+      else eliminate(sim, target, 'battle', shot.owner);
     }
   }
 }
@@ -517,10 +523,11 @@ function catchWild(sim, dt) {
 }
 
 /**
- * Takes `a` out of the match, placed by how many were left, and crowns the last one standing. `by` is the
- * rival who knocked them out, or -1.
+ * Takes `a` out of the match, placed by how many were left, and crowns the last one standing. `cause` is 'battle',
+ * 'storm' or 'wild'; `by` is the rival who knocked them out, or -1; `extra` goes on the event ({ wild, dex } for
+ * the wild Pokémon that did).
  */
-function eliminate(sim, a, cause, by = -1) {
+function eliminate(sim, a, cause, by = -1, extra = null) {
   const place = sim.alive;
   a.hp = 0;
   a.place = place;
@@ -528,7 +535,7 @@ function eliminate(sim, a, cause, by = -1) {
   a.by = by;
   a.state = 'idle';
   a.intent.mx = a.intent.my = 0;
-  emit(sim, { type: 'eliminated', id: a.id, cause, by, place, x: a.x, y: a.y });
+  emit(sim, { type: 'eliminated', id: a.id, cause, by, place, x: a.x, y: a.y, ...extra });
   if (place - 1 === 1) {
     const winner = sim.actors.find((other) => other.alive);
     winner.place = 1;

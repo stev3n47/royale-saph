@@ -270,7 +270,7 @@ const lookOf = (type) => TYPE_LOOK[type] ?? TYPE_LOOK.normal;
  * @param {import('three').Camera} options.camera
  * @param {{ positionOf(i: number): number[] | null, attack(i, dirX, dirY, melee): void, hurt(i): void }} [options.partners]
  * @param {{ hurt(i): void, aim(i, dirX, dirY): void }} [options.actors]
- * @param {{ hurt(i): void }} [options.wild] - the wild Pokémon (wildPokemon.js)
+ * @param {{ hurt(i): void, attack(i, dirX, dirY, melee): void }} [options.wild] - the wild Pokémon (wildPokemon.js)
  * @param {{ play(name: string, x: number, y: number, options?: object): boolean }} [options.vfx]
  * @param {number} [options.seed]
  */
@@ -447,6 +447,11 @@ export function createBattleViews(scene, sim, { camera, partners, actors, wild, 
           actors?.hurt(e.id);
           partners?.hurt(e.id);
           if (!MOVE_INFO[e.move].pierce) views.delete(e.shot);
+        } else if (e.type === 'wildAttack') {
+          // A wild Pokémon fighting back: it lunges, with a puff of its move's colours.
+          const move = MOVE_INFO[e.move];
+          wild?.attack(e.wild, e.dirX, e.dirY, move.melee);
+          for (let i = 0; i < 4; i++) spark(e.x + e.dirX * 0.3, e.y + e.dirY * 0.3, SHOT_HEIGHT, e.dirX * (1 + rand() * 2) + (rand() - 0.5), e.dirY * (1 + rand() * 2) + (rand() - 0.5), rand(), 0.2, 0.12, move.type);
         } else if (e.type === 'wildHit') {
           // A wild Pokémon hit: the same burst, and it flinches.
           if (!MOVE_INFO[e.move].strikes) impact(e, e.effect === 'super');
