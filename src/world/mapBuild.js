@@ -342,8 +342,8 @@ export function buildWorld(scene, map, library) {
   const time = { value: 0 };
   const focus = seeThroughFocus();
   const treeSpots = map.trees.map((t) => [t.x + 0.5, t.y + 0.5]);
-  // Trees and grass are drawn as the sprites they are: cards facing the camera, at their own size.
-  // Back rows first, so a forest's cards stack like the sprites they are.
+  // Trees and grass are drawn as the sprites they are: cards facing the camera, at their own size; or, in the
+  // sprite-stacking preview, as voxel models. Back rows first, so a forest's cards stack like the sprites they are.
   treeSpots.sort((a, b) => a[1] - b[1]);
   const grassSpots = [];
   for (let i = 0; i < map.tiles.length; i++) {
