@@ -4,7 +4,7 @@
 import { Group } from 'three';
 import { WOBBLE_SECONDS } from '../gameplay/wild.js';
 import { BALL_SHEET, ballTexture } from './ballSprites.js';
-import { createSpriteCard } from './spriteCard.js';
+import { createCard } from './cards.js';
 
 /** How much bigger than its 8 pixels a thrown ball is drawn, to be seen at a distance. */
 const BALL_SCALE = 1.75;
@@ -35,7 +35,7 @@ export function createBallViews(scene, sim) {
   function viewFor(ball) {
     let view = views.get(ball.id);
     if (!view) {
-      const card = createSpriteCard();
+      const card = createCard();
       card.show(ballTexture(ball.item), BALL_SHEET, 0, 0, { scale: BALL_SCALE, foot: BALL_SHEET.frameHeight / 2 }); // standing on its bottom row
       card.mesh.name = `ball-${ball.id}`;
       group.add(card.mesh);

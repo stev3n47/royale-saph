@@ -18,7 +18,8 @@ import {
   Vector3,
 } from 'three';
 import { createRng } from '../core/rng.js';
-import { configurePixelTexture } from '../assets/pixelTexture.js';
+import { configurePixelTexture, imagePixels } from '../assets/pixelTexture.js';
+import { LOOK } from '../engine/look.js';
 import { CARD_STRETCH } from '../engine/spriteCard.js';
 import { PPU } from '../engine/spriteAnim.js';
 import { WALL_HEIGHT, WATER_LEVEL } from './dimensions.js';
@@ -27,10 +28,12 @@ import { buildHgssHouses } from './hgssHouses.js';
 import { buildHouses } from './houses.js';
 import { buildRooms } from './interiors.js';
 import { addSeeThrough, seeThroughFocus } from './seeThrough.js';
+import { stackMeshes } from './stacks.js';
 import { addWind, windDepthMaterial } from './wind.js';
 import { NOISE_GLSL } from './shaderNoise.js';
 import { buildGround, buildShore, groundMask, groundWeights, shoreField } from './terrain.js';
 import { TILE } from './tiles.js';
+import { buildTree, buildTuft, grassPalette, treePalette } from './voxels.js';
 import { createWater } from './water.js';
 
 export { WATER_LEVEL };
@@ -196,6 +199,16 @@ function cutoutMesh(entry, positions, rng, { scale, castShadow, jitter = 0.08, w
   return mesh;
 }
 
+/** Voxel models already built, by kind and colours: the same few serve every match. */
+const voxelCache = new Map();
+
+/** `count` voxel models of a `kind` made by `build(seed, palette)`, built once for each set of colours. */
+function voxelModels(kind, palette, count, build) {
+  const key = `${kind}:${JSON.stringify(palette)}`;
+  if (!voxelCache.has(key)) voxelCache.set(key, Array.from({ length: count }, (_, i) => build(i * 7919 + 13, palette)));
+  return voxelCache.get(key);
+}
+
 /** Share of open grass tiles that get a patch of flowers or a tuft. */
 const DECOR_SHARE = 0.05;
 
@@ -332,16 +345,28 @@ export function buildWorld(scene, map, library) {
   // Trees and grass are drawn as the sprites they are: cards facing the camera, at their own size.
   // Back rows first, so a forest's cards stack like the sprites they are.
   treeSpots.sort((a, b) => a[1] - b[1]);
-  const treeWind = { time, strength: 0.008, key: 'tree-card' };
-  group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => { const k = r.range(1.2, 1.4); return [k, k]; }, castShadow: true, jitter: 0.12, wind: treeWind, focus }));
   const grassSpots = [];
   for (let i = 0; i < map.tiles.length; i++) {
     if (map.tiles[i] === TILE.TALL_GRASS) grassSpots.push([(i % map.size) + 0.5, Math.floor(i / map.size) + 0.5]);
   }
   // A row of tufts per tile, half a tile apart, so the field reads as HGSS's tall grass.
   const rows = grassSpots.flatMap(([x, y]) => [[x, y - 0.25], [x, y + 0.25]]);
-  const grassWind = { time, strength: 0.05, key: 'tall-grass-card' };
-  group.add(cutoutMesh(env.tall_grass, rows, rng, { scale: (r) => [r.range(1.0, 1.1), r.range(0.8, 1.0)], castShadow: false, jitter: 0.04, wind: grassWind }));
+  if (LOOK.stacked) {
+    // The sprite-stacking preview: voxel trees and tufts in the colours of the island's own art, a few of each.
+    const treeColours = treePalette(imagePixels(env.tree.texture.image));
+    const trees = voxelModels('tree', treeColours, 4, buildTree);
+    const treeWind = { time, strength: 0.01, key: 'tree-stack' };
+    for (const mesh of stackMeshes(trees, treeSpots, rng, { scale: (r) => r.range(1.0, 1.15), castShadow: true, jitter: 0.12, wind: treeWind, focus, owned })) group.add(mesh);
+    const grassColours = grassPalette(imagePixels(env.tall_grass.texture.image));
+    const tufts = voxelModels('tuft', grassColours, 3, buildTuft);
+    const grassWind = { time, strength: 0.05, key: 'tall-grass-stack' };
+    for (const mesh of stackMeshes(tufts, rows, rng, { scale: (r) => r.range(0.95, 1.08), castShadow: true, jitter: 0.04, turn: 0.15, wind: grassWind, owned })) group.add(mesh);
+  } else {
+    const treeWind = { time, strength: 0.008, key: 'tree-card' };
+    group.add(cutoutMesh(env.tree, treeSpots, rng, { scale: (r) => { const k = r.range(1.2, 1.4); return [k, k]; }, castShadow: true, jitter: 0.12, wind: treeWind, focus }));
+    const grassWind = { time, strength: 0.05, key: 'tall-grass-card' };
+    group.add(cutoutMesh(env.tall_grass, rows, rng, { scale: (r) => [r.range(1.0, 1.1), r.range(0.8, 1.0)], castShadow: false, jitter: 0.04, wind: grassWind }));
+  }
   if (library.decor) group.add(decorMesh(map, library.decor, rng.fork('decor')));
 
   scene.add(group);
