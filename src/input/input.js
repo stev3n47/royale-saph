@@ -145,8 +145,11 @@ export function createInput({ mobile = false, root = document.body } = {}) {
       <button class="mega-button" type="button" aria-label="Mega Evolve" hidden>MEGA</button>
       <button class="ball-button" type="button" aria-label="Throw a Poké Ball" hidden><i class="ball-icon" aria-hidden="true"></i>BALL</button>`;
     root.append(touchRoot);
-    // The touch controls work on pointer events alone: no tap on them may zoom the page or turn into a click.
-    touchRoot.addEventListener('touchend', (event) => event.cancelable && event.preventDefault(), { passive: false });
+    // The touch controls work on pointer events alone, which browsers send before touch events: no touch on them may
+    // zoom the page, select text, show a callout or turn into a click. Cancelling the touch from its start is what
+    // stops iOS Safari's double-tap zoom for sure; touch-action alone did not.
+    const cancel = (event) => event.cancelable && event.preventDefault();
+    for (const type of ['touchstart', 'touchend']) touchRoot.addEventListener(type, cancel, { passive: false });
     const base = touchRoot.querySelector('.joystick');
     const knob = touchRoot.querySelector('.joystick-knob');
     const release = () => {
