@@ -8,7 +8,8 @@ import { REQUEST_MS, limitConcurrency, withTimeout } from '../assets/remote.js';
 import { GEN4_TRAINERS, TRAINER_ROLES, trainerDir } from '../assets/arenaAssets.js';
 import { createSheetLoader } from '../assets/spriteSheets.js';
 import { BALL_SHEET, ballTexture } from './ballSprites.js';
-import { createSpriteCard, sheetTexture } from './spriteCard.js';
+import { createCard } from './cards.js';
+import { sheetTexture } from './spriteCard.js';
 import { pmdColumn, pmdRow } from './spriteAnim.js';
 import { facingFor } from './spritePokemon.js';
 
@@ -64,10 +65,10 @@ export function createSpriteTrainerKind(id, sheets, body) {
 
 /** One trainer in the scene. */
 export function createSpriteTrainerView(kind, { seed = 1 } = {}) {
-  const card = createSpriteCard();
+  const card = createCard();
   const root = new Group();
   root.add(card.mesh);
-  const ball = createSpriteCard();
+  const ball = createCard();
   root.add(ball.mesh);
   ball.mesh.visible = false;
   let ticks = (seed % 97) * 3;

@@ -90,15 +90,11 @@ export function flashLevel(t, seconds = FLASH_SECONDS) {
 }
 
 /**
- * One card. `show(texture, sheet, column, row, { scale, foot })` sets its frame; `flash()` blinks it white and
- * `tick(dt)` runs the blink; `glow(level)` holds it white, 0 to 1, as an evolution does; `aura(colour, level)` lights
- * it faintly in a colour, under any white; `mesh` goes in the scene.
+ * The hit-flash, held glow and faint aura of a card's `material` (a lit material with an emissive colour): what
+ * every kind of card does with them. `flash()` blinks it white and `tick(dt)` runs the blink; `glow(level)` holds
+ * it white, 0 to 1; `aura(colour, level)` lights it faintly in a colour, under any white.
  */
-export function createSpriteCard({ tint = null } = {}) {
-  const geometry = cardGeometry();
-  const material = new MeshLambertMaterial({ alphaTest: 0.5, side: FrontSide });
-  material.shadowSide = DoubleSide; // a front-facing card turned from the light would cast nothing
-  if (tint) material.color = new Color(tint);
+export function cardFlash(material) {
   // The flash is emissive white over the sprite's own pixels: the cut-out keeps its outline.
   material.emissive = new Color(0xffffff);
   material.emissiveIntensity = 0;
@@ -108,6 +104,8 @@ export function createSpriteCard({ tint = null } = {}) {
   let blink = 0; // the hit-flash's level this frame
   let held = 0; // white held by glow()
   let auraLevel = 0; // the faint colour of aura()
+  let flashAt = -1; // seconds into the current flash, or -1
+  let fresh = false; // flashed since the last tick: the next frame is white, however long it is
   const setFlash = (level) => {
     blink = level;
     const whiteness = Math.max(blink, held);
@@ -120,45 +118,7 @@ export function createSpriteCard({ tint = null } = {}) {
     }
     material.color.copy(base).multiplyScalar(1 - whiteness * 0.96);
   };
-  const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, alphaTest: 0.5, side: DoubleSide });
-  const mesh = new Mesh(geometry, material);
-  mesh.customDepthMaterial = depth;
-  mesh.castShadow = true;
-  mesh.receiveShadow = false;
-  mesh.frustumCulled = false; // the bounds change with every frame
-  mesh.visible = false; // until it has a frame
-  let shown = null;
-  let shownKey = '';
-  let flashAt = -1; // seconds into the current flash, or -1
-  let fresh = false; // flashed since the last tick: the next frame is white, however long it is
-
   return {
-    mesh,
-    material,
-    /** World height of the frame shown, from the ground up. */
-    top: 0,
-    show(texture, sheet, column, row, { scale = 1, foot = 0 } = {}) {
-      const key = `${column},${row},${scale},${foot}`;
-      if (sheet === shown && key === shownKey) return;
-      if (material.map !== texture) {
-        const first = !material.map;
-        material.map = texture;
-        depth.map = texture;
-        if (first) {
-          material.needsUpdate = true;
-          depth.needsUpdate = true;
-        }
-      }
-      const frame = cardFrame(sheet, column, row, { scale, foot });
-      geometry.attributes.position.array.set(frame.positions);
-      geometry.attributes.uv.array.set(frame.uvs);
-      geometry.attributes.position.needsUpdate = true;
-      geometry.attributes.uv.needsUpdate = true;
-      this.top = frame.top;
-      shown = sheet;
-      shownKey = key;
-      mesh.visible = true;
-    },
     /** Starts a hit-flash, from the top if one is running. */
     flash() {
       flashAt = 0;
@@ -191,6 +151,64 @@ export function createSpriteCard({ tint = null } = {}) {
       setFlash(flashLevel(flashAt));
       if (flashAt >= FLASH_SECONDS) flashAt = -1;
     },
+  };
+}
+
+/**
+ * One card. `show(texture, sheet, column, row, { scale, foot })` sets its frame; `flash()` blinks it white and
+ * `tick(dt)` runs the blink; `glow(level)` holds it white, 0 to 1, as an evolution does; `aura(colour, level)` lights
+ * it faintly in a colour, under any white; `mesh` goes in the scene.
+ */
+export function createSpriteCard({ tint = null } = {}) {
+  const geometry = cardGeometry();
+  const material = new MeshLambertMaterial({ alphaTest: 0.5, side: FrontSide });
+  material.shadowSide = DoubleSide; // a front-facing card turned from the light would cast nothing
+  if (tint) material.color = new Color(tint);
+  const flash = cardFlash(material);
+  const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, alphaTest: 0.5, side: DoubleSide });
+  const mesh = new Mesh(geometry, material);
+  mesh.customDepthMaterial = depth;
+  mesh.castShadow = true;
+  mesh.receiveShadow = false;
+  mesh.frustumCulled = false; // the bounds change with every frame
+  mesh.visible = false; // until it has a frame
+  let shown = null;
+  let shownKey = '';
+
+  return {
+    mesh,
+    material,
+    /** World height of the frame shown, from the ground up. */
+    top: 0,
+    show(texture, sheet, column, row, { scale = 1, foot = 0 } = {}) {
+      const key = `${column},${row},${scale},${foot}`;
+      if (sheet === shown && key === shownKey) return;
+      if (material.map !== texture) {
+        const first = !material.map;
+        material.map = texture;
+        depth.map = texture;
+        if (first) {
+          material.needsUpdate = true;
+          depth.needsUpdate = true;
+        }
+      }
+      const frame = cardFrame(sheet, column, row, { scale, foot });
+      geometry.attributes.position.array.set(frame.positions);
+      geometry.attributes.uv.array.set(frame.uvs);
+      geometry.attributes.position.needsUpdate = true;
+      geometry.attributes.uv.needsUpdate = true;
+      this.top = frame.top;
+      shown = sheet;
+      shownKey = key;
+      mesh.visible = true;
+    },
+    flash: () => flash.flash(),
+    get flashing() {
+      return flash.flashing;
+    },
+    glow: (level) => flash.glow(level),
+    aura: (colour, level) => flash.aura(colour, level),
+    tick: (dt) => flash.tick(dt),
     dispose() {
       geometry.dispose();
       material.dispose();

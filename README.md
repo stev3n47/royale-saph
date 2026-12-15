@@ -108,6 +108,7 @@ The pause menu has volume, music and effects sliders, kept between visits, and t
 - `?debug=1`: FPS, draw calls, seed, quality tier and asset report overlay. In a match, V plays the next effect from the effect gallery at the player.
 - `?quality=high|med|low`: fix the quality tier. Without it, the game starts on `high` (desktop) or `med` (touch) and drops a tier when the frame rate stays low.
 - `?storm=off`: no storm. The island stays safe and the match never ends.
+- `?look=stack`: the sprite-stacking preview (see below). Without it, the game uses its usual look of flat cards.
 
 ### Assets
 
@@ -137,6 +138,16 @@ The island stands on land shaped from the map (`src/world/terrain.js`). The map 
 
 `window.__GAME__.pokemon` shows the Pokémon source and how many species it offers, `window.__GAME__.partners` what loaded in the current match and how many partners and wild Pokémon are out, `window.__GAME__.trainers` whether the Gen 4 trainers loaded, and `window.__GAME__.hgss` the island's art and buildings.
 
+### Sprite-stacking preview
+
+`?look=stack` swaps in a preview of sprite stacking, also called voxel stacking or 2.5D slice stacking: models drawn as a stack of flat horizontal slices, one per layer, which line up under the tilted camera into solid little voxel models. It is a preview to compare with the usual look and is off by default.
+
+- **Trees and tall grass** are voxel models built in code (`src/world/voxels.js`) in the colours of the island's own tree and grass art. Trees are HeartGold/SoulSilver-style conifers: a short trunk under tiers of pointed, scalloped boughs, each lit on its sunny side and dark under the tier above. Tufts of tall grass are rows of leaning blades, dark at their roots and light at their tips. Each model is a stack of slices, one quad per layer cut to that layer's voxels, read from one texture of all its layers (`src/world/stacks.js`). A few of each are built once and placed many times, turned a little and scaled, as instanced meshes. They sway in the wind, cast true shadows, and trees in the camera's way dissolve as the cards do.
+- **Trainers, Pokémon and Poké Balls** keep their sprites and animations, puffed out into volumes (`src/engine/puff.js`). Each pixel gets a thickness, deepest in the middle of the body and thin at its edges, from its distance to the sprite's edge. Each frame is drawn as a stack of slices, one per row of pixels (`src/engine/stackCard.js`), and the shader keeps only the voxels within each pixel's thickness. The sprite's own pixels show on the volume's skin. Inside it, each pixel shows the body's colour there, with outlines and thin lines left out, so lines do not smear across the top. The rounded sides take the sun.
+- **Houses, the ground, flowers, effects and the HUD** are as in the usual look.
+
+Sprite stacking draws many slices on top of each other, so it costs more fill rate than flat cards. On phones it may run slower than the usual look. `window.__GAME__.look` says which look is in use.
+
 ### Retired looks
 
 Two earlier looks were retired and their code removed; they are no longer maintained:
@@ -161,8 +172,8 @@ To bring either back into the game, revert the retirement commit (`git log --gre
 - `public/assets/`: game assets and `manifest.json`.
 - `tools/assets/`: the asset pipeline.
 - `src/core/`, `src/gameplay/`: the fixed-step simulation, the storm (`storm.js`), battles (`battle.js`, with moves and specials in `moves.js`, the type chart in `types.js` and each species' types in `speciesTypes.js`), specials (`specials.js`), evolving and Mega Evolution (`evolution.js`, with each species' evolutions in `evolutions.js`), the wild Pokémon, battling and catching them (`wild.js`), whom to watch once you are out (`spectate.js`) and the bots (`ai.js`) included. It never imports three.js.
-- `src/world/`: island generation (`mapGen.js`, plain data, rooms included); the land, coast and sea (`terrain.js`, `water.js`); its meshes (`mapBuild.js`), with HeartGold/SoulSilver's buildings (`hgssHouses.js`, loaded by `glbModels.js`) or the houses built in code (`houses.js`); the wind and see-through trees (`wind.js`, `seeThrough.js`); the rooms inside the houses you can enter (`interiors.js`); and the storm's wall and tint (`stormView.js`).
-- `src/engine/`: renderer, camera, lighting, billboards, drifting motes and post-processing; `src/engine/vfx/` for effects; `spriteCard.js` (a lit pixel-art card), `spritePokemon.js` and `spriteTrainers.js` for Pokémon and trainers; `actorViews.js` for the trainers in a match; `species.js`, `partners.js`, `trail.js` and `wildPokemon.js` for the Pokémon in a match; `lootViews.js` for the items on the floors; `battleViews.js` for moves in flight and where they land; `ballSprites.js` and `ballViews.js` for thrown Poké Balls.
+- `src/world/`: island generation (`mapGen.js`, plain data, rooms included); the land, coast and sea (`terrain.js`, `water.js`); its meshes (`mapBuild.js`), with HeartGold/SoulSilver's buildings (`hgssHouses.js`, loaded by `glbModels.js`) or the houses built in code (`houses.js`); the wind and see-through trees (`wind.js`, `seeThrough.js`); the sprite-stacking preview's voxel trees and grass and their slices (`voxels.js`, `stacks.js`); the rooms inside the houses you can enter (`interiors.js`); and the storm's wall and tint (`stormView.js`).
+- `src/engine/`: renderer, camera, lighting, billboards, drifting motes and post-processing; `src/engine/vfx/` for effects; `spriteCard.js` (a lit pixel-art card), `look.js`, `cards.js`, `puff.js` and `stackCard.js` (the sprite-stacking preview's puffed, stacked cards), `spritePokemon.js` and `spriteTrainers.js` for Pokémon and trainers; `actorViews.js` for the trainers in a match; `species.js`, `partners.js`, `trail.js` and `wildPokemon.js` for the Pokémon in a match; `lootViews.js` for the items on the floors; `battleViews.js` for moves in flight and where they land; `ballSprites.js` and `ballViews.js` for thrown Poké Balls.
 - `public/vendor/`: third-party runtime files and their licences. Engine-owned, unlike `public/assets/`.
 - `src/assets/`: manifest loading, procedural placeholders, colour keying, loading from other sites (`remote.js`), which Pokémon a match has (`roster.js`), the sprite sources (`spriteCollab.js` with `spriteCollabIndex.js`, `animData.js` and `spriteSheets.js` for SpriteCollab; `arenaAssets.js` and `hgssEnv.js` for pokemon-arena's trainers and island art) and the pixel art painted in code (`pixelEnv.js`, with `noise.js`).
 - `scripts/`: build and check scripts, including `build-species-types.mjs` and `build-evolutions.mjs` (regenerate `src/gameplay/speciesTypes.js` and `src/gameplay/evolutions.js` from PokeAPI's data) and `build-sprite-collab.mjs` (regenerates `src/assets/spriteCollabIndex.js` and `docs/SPRITE_CREDITS.md` from SpriteCollab's tracker and credits).

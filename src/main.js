@@ -9,6 +9,7 @@ import { createAudio } from './audio/audio.js';
 import { DECISIVE_AT, FINAL_AT, trackFor } from './audio/soundMap.js';
 import { parseSeed } from './core/rng.js';
 import { createQualityController, createRenderer, initialTier, isCoarsePointer, pixelRatioFor } from './engine/renderer.js';
+import { LOOK, lookFromSearch } from './engine/look.js';
 import { openSpritePokemon } from './engine/spritePokemon.js';
 import { loadSpriteTrainers } from './engine/spriteTrainers.js';
 import { createInput, preventZoom } from './input/input.js';
@@ -26,6 +27,8 @@ const debug = params.get('debug') === '1';
 const stormOn = params.get('storm') !== 'off';
 const mobile = isCoarsePointer();
 const startTier = initialTier(location.search, mobile);
+// ?look=stack: the sprite-stacking preview, before anything is built.
+LOOK.stacked = lookFromSearch(location.search) === 'stack';
 
 const canvas = document.getElementById('game');
 const ui = document.getElementById('ui');
@@ -39,6 +42,7 @@ const game = {
   fps: 0,
   assetReport: null,
   tier: startTier.tier,
+  look: LOOK.stacked ? 'stack' : 'card', // ?look=stack draws the sprite-stacking preview
   drawCalls: 0,
   selection: null,
   hgss: null, // the island's art: { island: 'ok'|'failed', buildings: { status: 'ok'|'partial'|'failed', loaded, failed } }

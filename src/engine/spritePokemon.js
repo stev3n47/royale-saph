@@ -7,7 +7,8 @@
 import { Group } from 'three';
 import { animTicks, onceColumn } from '../assets/animData.js';
 import { openSpriteCollab } from '../assets/spriteCollab.js';
-import { createSpriteCard, sheetTexture } from './spriteCard.js';
+import { createCard } from './cards.js';
+import { sheetTexture } from './spriteCard.js';
 import { PPU, facing8Index, pmdColumn, pmdRow } from './spriteAnim.js';
 
 const IDLE_SPEED = 0.25; // units per second
@@ -72,7 +73,7 @@ export function createSpriteSpecies(model) {
  */
 export function createSpritePokemonView(species, { scale = 1 / PPU, seed = 1, yaw = 0 } = {}) {
   const size = scale * PPU; // card scale: 1 is a texel a pixel
-  const card = createSpriteCard();
+  const card = createCard();
   card.mesh.name = species.id;
   const root = new Group();
   root.add(card.mesh);
