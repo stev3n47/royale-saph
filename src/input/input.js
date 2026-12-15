@@ -21,6 +21,8 @@ const DOUBLE_TAP_MS = 350;
 /**
  * Keeps the page from zooming: iOS Safari zooms on a double tap and a pinch whatever the viewport says, so the
  * second tap of a quick pair is kept from it (sliders and text fields aside), and so is Safari's pinch gesture.
+ * Keeping it from zooming also keeps the browser from clicking, so a quick second tap on a button (stepping through
+ * trainers to watch, say) clicks it here. The touch controls work on pointer events and need no click.
  */
 export function preventZoom(target = document) {
   let lastTap = -Infinity;
@@ -29,7 +31,11 @@ export function preventZoom(target = document) {
     (event) => {
       const quick = event.timeStamp - lastTap < DOUBLE_TAP_MS;
       lastTap = event.timeStamp;
-      if (quick && !event.target?.closest?.('input, textarea, select')) event.preventDefault();
+      const el = event.target?.closest ? event.target : event.target?.parentElement;
+      if (!quick || el?.closest('input, textarea, select')) return;
+      event.preventDefault();
+      const button = el?.closest('button, a[href]');
+      if (button && !button.disabled && !button.closest('.touch-controls')) button.click();
     },
     { passive: false },
   );
